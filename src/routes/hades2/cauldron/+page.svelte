@@ -34,6 +34,11 @@
   }
 
   let searchQuery = $state("");
+  let alchemyExpanded = $state(false);
+
+  const visibleAlchemy = $derived(
+    alchemyExpanded ? alchemyRecipes : alchemyRecipes.slice(0, 2),
+  );
 
   const incantationIndex = incantations.map(([id, item]) => ({
     id,
@@ -106,7 +111,7 @@
       ></div>
     </div>
     <span
-      class="text-[#ccff90] font-serif text-xs sm:text-sm lg:text-base uppercase tracking-wide leading-tight break-words min-w-0"
+      class="text-[#ccff90] font-serif text-xs sm:text-sm lg:text-base uppercase tracking-wide leading-tight wrap-break-word min-w-0"
     >
       {name}
     </span>
@@ -215,83 +220,123 @@
         Alchemy
       </h2>
       <div
-        class="lg:border lg:border-[#1c3623] lg:border-l-[3px] lg:bg-linear-to-r lg:from-[#0a140d] lg:to-[#0d1c13] lg:rounded-md lg:shadow-[0_2px_10px_rgba(0,0,0,0.5)] lg:overflow-hidden"
+        class="lg:border lg:border-[#1c3623] lg:border-l-[3px] lg:bg-linear-to-r lg:from-[#0a140d] lg:to-[#0d1c13] lg:rounded-md lg:shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
         style="border-left-color: #46f08f;"
       >
-        <div class="lg:hidden p-1.5 space-y-1.5 text-xs sm:text-sm leading-snug">
-          {#each alchemyRecipes as [, recipe] (recipe.name)}
-            {@render mobileCardShell(alchemyCard)}
-            {#snippet alchemyCard()}
-              {@render mobileCardHeader(
-                recipe.name,
-                recipe.image_path,
-                loadAlchemyImage,
-                recipe.description_rich,
-              )}
-              <div class="w-full h-px bg-white/5 my-2.5"></div>
-              <div class="grid grid-cols-[1fr_auto] gap-3 items-end">
-                <div class="min-w-0">
-                  {@render mobileMetaLabel("Cost")}
-                  {@render resourceChips(recipe.cost, "start")}
+        <!-- Collapsible wrapper -->
+        <div
+          class="relative {alchemyExpanded
+            ? ''
+            : 'max-h-[280px] lg:max-h-[180px] overflow-hidden'}"
+        >
+          <!-- Mobile cards -->
+          <div
+            class="lg:hidden p-1.5 space-y-1.5 text-xs sm:text-sm leading-snug"
+          >
+            {#each visibleAlchemy as [, recipe] (recipe.name)}
+              {@render mobileCardShell(alchemyCard)}
+              {#snippet alchemyCard()}
+                {@render mobileCardHeader(
+                  recipe.name,
+                  recipe.image_path,
+                  loadAlchemyImage,
+                  recipe.description_rich,
+                )}
+                <div class="w-full h-px bg-white/5 my-2.5"></div>
+                <div class="grid grid-cols-[1fr_auto] gap-3 items-end">
+                  <div class="min-w-0">
+                    {@render mobileMetaLabel("Cost")}
+                    {@render resourceChips(recipe.cost, "start")}
+                  </div>
+                  <div class="shrink-0 text-right">
+                    <span
+                      class="text-[0.65rem] uppercase tracking-wider text-[#8da693] font-sans block mb-1"
+                    >
+                      Time
+                    </span>
+                    {@render timeValue(recipe.preparation_time)}
+                  </div>
                 </div>
-                <div class="shrink-0 text-right">
-                  <span
-                    class="text-[0.65rem] uppercase tracking-wider text-[#8da693] font-sans block mb-1"
+              {/snippet}
+            {/each}
+          </div>
+
+          <!-- Desktop table -->
+          <table
+            class="hidden lg:table w-full table-fixed text-xs lg:text-sm text-left text-[#b3c2b7] font-sans leading-snug"
+          >
+            <colgroup>
+              <col class="w-[40%]" />
+              <col class="w-[28%]" />
+              <col class="w-[24%]" />
+              <col class="w-[8%]" />
+            </colgroup>
+            <thead>
+              <tr
+                class="border-b border-white/5 text-[#8da693] text-[0.7rem] lg:text-xs uppercase tracking-wider"
+              >
+                <th class="py-2 px-2.5 font-normal">Recipe</th>
+                <th class="py-2 px-2.5 font-normal text-center">Effect</th>
+                <th class="py-2 px-2.5 font-normal text-center">Cost</th>
+                <th class="py-2 px-2.5 font-normal text-center">Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each visibleAlchemy as [, recipe] (recipe.name)}
+                <tr class="border-b border-white/5 last:border-0">
+                  <td class="py-2 px-2.5 align-middle min-w-0">
+                    {@render itemIcon(
+                      recipe.name,
+                      recipe.image_path,
+                      loadAlchemyImage,
+                    )}
+                  </td>
+                  <td
+                    class="py-2 px-2.5 align-middle text-center leading-snug min-w-0 text-[#e5f4e7]"
                   >
-                    Time
-                  </span>
-                  {@render timeValue(recipe.preparation_time)}
-                </div>
-              </div>
-            {/snippet}
-          {/each}
+                    <BoonDescriptionRich
+                      parts={recipe.description_rich}
+                      imageClass="inline-block h-[1.45em] w-auto object-contain align-middle"
+                    />
+                  </td>
+                  <td class="py-2 px-2.5 align-middle text-center">
+                    {@render resourceChips(recipe.cost)}
+                  </td>
+                  <td
+                    class="py-2 px-2.5 align-middle text-center whitespace-nowrap"
+                  >
+                    {@render timeValue(recipe.preparation_time)}
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+
+          <!-- Gradient fade when collapsed -->
+          {#if !alchemyExpanded}
+            <div
+              class="absolute bottom-0 left-0 right-0 h-16 lg:h-12 bg-linear-to-t from-[#0a140d] lg:from-[#0d1c13] to-transparent pointer-events-none"
+            ></div>
+          {/if}
         </div>
 
-        <table
-          class="hidden lg:table w-full table-fixed text-xs lg:text-sm text-left text-[#b3c2b7] font-sans leading-snug"
-        >
-          <colgroup>
-            <col class="w-[40%]" />
-            <col class="w-[28%]" />
-            <col class="w-[24%]" />
-            <col class="w-[8%]" />
-          </colgroup>
-          <thead>
-            <tr
-              class="border-b border-white/5 text-[#8da693] text-[0.7rem] lg:text-xs uppercase tracking-wider"
+        <!-- Expand / Collapse button -->
+        <div class="flex justify-center py-2 border-t border-white/5">
+          <button
+            class="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs uppercase tracking-wider text-[#8da693] hover:text-[#ccff90] bg-transparent border border-[#2d5a3c] hover:border-[#46f08f] rounded transition-colors cursor-pointer font-sans"
+            onclick={() => (alchemyExpanded = !alchemyExpanded)}
+          >
+            {alchemyExpanded ? "Collapse" : "Expand"}
+            <span
+              class="text-[0.65rem] leading-none transition-transform {alchemyExpanded
+                ? 'rotate-180'
+                : ''}"
+              aria-hidden="true"
             >
-              <th class="py-2 px-2.5 font-normal">Recipe</th>
-              <th class="py-2 px-2.5 font-normal text-center">Effect</th>
-              <th class="py-2 px-2.5 font-normal text-center">Cost</th>
-              <th class="py-2 px-2.5 font-normal text-center">Time</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each alchemyRecipes as [, recipe] (recipe.name)}
-              <tr class="border-b border-white/5 last:border-0">
-                <td class="py-2 px-2.5 align-middle min-w-0">
-                  {@render itemIcon(
-                    recipe.name,
-                    recipe.image_path,
-                    loadAlchemyImage,
-                  )}
-                </td>
-                <td class="py-2 px-2.5 align-middle text-center leading-snug min-w-0 text-[#e5f4e7]">
-                  <BoonDescriptionRich
-                    parts={recipe.description_rich}
-                    imageClass="inline-block h-[1.45em] w-auto object-contain align-middle"
-                  />
-                </td>
-                <td class="py-2 px-2.5 align-middle text-center">
-                  {@render resourceChips(recipe.cost)}
-                </td>
-                <td class="py-2 px-2.5 align-middle text-center whitespace-nowrap">
-                  {@render timeValue(recipe.preparation_time)}
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
+              ▼
+            </span>
+          </button>
+        </div>
       </div>
     </section>
 
