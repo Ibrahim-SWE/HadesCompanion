@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { browser } from "$app/environment";
+  import { onMount } from "svelte";
   import BoonDescriptionRich from "$lib/components/BoonDescriptionRich.svelte";
   import Container from "$lib/components/Container.svelte";
   import LazyEnhancedImg from "$lib/components/LazyEnhancedImg.svelte";
@@ -40,6 +42,87 @@
     alchemyExpanded ? alchemyRecipes : alchemyRecipes.slice(0, 2),
   );
 
+  // --- Incantation tracking state ---
+  const INCANTATIONS_STORAGE_KEY = "hades2:unlocked-incantations";
+  const FILTER_STORAGE_KEY = "hades2:incantations-filter";
+
+  let unlockedIncantations = $state<string[]>([]);
+  let unlockedSet = $derived(new Set(unlockedIncantations));
+  let incantationFilter = $state<"all" | "locked" | "unlocked">("all");
+  let showResetConfirm = $state(false);
+
+  // --- localStorage persistence ---
+  onMount(() => {
+    try {
+      const raw = localStorage.getItem(INCANTATIONS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          unlockedIncantations = parsed.filter(
+            (v): v is string => typeof v === "string",
+          );
+        }
+      }
+    } catch {}
+    try {
+      const filterRaw = localStorage.getItem(FILTER_STORAGE_KEY);
+      if (
+        filterRaw === "all" ||
+        filterRaw === "locked" ||
+        filterRaw === "unlocked"
+      ) {
+        incantationFilter = filterRaw;
+      }
+    } catch {}
+  });
+
+  $effect(() => {
+    if (!browser) return;
+    try {
+      localStorage.setItem(
+        INCANTATIONS_STORAGE_KEY,
+        JSON.stringify(unlockedIncantations),
+      );
+    } catch {}
+  });
+
+  $effect(() => {
+    if (!browser) return;
+    try {
+      localStorage.setItem(FILTER_STORAGE_KEY, incantationFilter);
+    } catch {}
+  });
+
+  // --- Toggle logic ---
+  function toggleIncantation(name: string) {
+    if (unlockedSet.has(name)) {
+      unlockedIncantations = unlockedIncantations.filter((n) => n !== name);
+    } else {
+      unlockedIncantations = [...unlockedIncantations, name];
+    }
+  }
+
+  function requestReset() {
+    showResetConfirm = true;
+  }
+
+  function confirmReset() {
+    unlockedIncantations = [];
+    showResetConfirm = false;
+  }
+
+  function cancelReset() {
+    showResetConfirm = false;
+  }
+
+  function handleIncantationKeydown(event: KeyboardEvent, name: string) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      toggleIncantation(name);
+    }
+  }
+
+  // --- Derived filter, progress, and preresolvers ---
   const incantationIndex = incantations.map(([id, item]) => ({
     id,
     item,
@@ -55,13 +138,46 @@
 
   const filteredIncantations = $derived.by(() => {
     const query = searchQuery.toLowerCase().trim();
-    if (!query) return incantationIndex;
-
-    const words = query.split(/\s+/);
-    return incantationIndex.filter((entry) =>
-      words.every((word) => entry.searchText.includes(word)),
-    );
+    return incantationIndex.filter((entry) => {
+      // Apply lock filter
+      if (
+        incantationFilter === "locked" &&
+        unlockedSet.has(entry.item.name)
+      ) return false;
+      if (
+        incantationFilter === "unlocked" &&
+        !unlockedSet.has(entry.item.name)
+      ) return false;
+      // Apply search query
+      if (query) {
+        const words = query.split(/\s+/);
+        return words.every((word) => entry.searchText.includes(word));
+      }
+      return true;
+    });
   });
+
+  let unlockedCount = $derived(unlockedIncantations.length);
+  let totalCount = $derived(incantations.length);
+  let progressPercent = $derived(
+    totalCount === 0 ? 0 : Math.round((unlockedCount / totalCount) * 100),
+  );
+
+  let progressFromColor = $derived(
+    `hsl(140 ${50 + progressPercent * 0.4}% ${22 + progressPercent * 0.3}%)`,
+  );
+  let progressToColor = $derived(
+    `hsl(140 ${65 + progressPercent * 0.3}% ${35 + progressPercent * 0.35}%)`,
+  );
+  let progressGlow = $derived(
+    `0 0 ${2 + progressPercent * 0.4}px hsla(140, 90%, 55%, ${progressPercent * 0.006})`,
+  );
+
+  const filterButtons: { id: typeof incantationFilter; label: string }[] = [
+    { id: "all", label: "Show All" },
+    { id: "locked", label: "Show Locked" },
+    { id: "unlocked", label: "Show Unlocked" },
+  ];
 </script>
 
 {#snippet resourceChips(costs: ResourceCost[], align: "start" | "center" = "center")}
@@ -163,9 +279,11 @@
   </span>
 {/snippet}
 
-{#snippet mobileCardShell(children: Snippet)}
+{#snippet mobileCardShell(children: Snippet, isUnlocked: boolean)}
   <article
-    class="bg-linear-to-r from-[#0a140d] to-[#0d1c13] border border-[#1c3623] border-l-[3px] rounded-md p-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
+    class="bg-linear-to-r border border-[#1c3623] border-l-[3px] rounded-md p-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.5)] transition-all {isUnlocked
+      ? 'from-[#1e4a30] to-[#2d6a45] brightness-125 shadow-[0_2px_10px_rgba(0,0,0,0.5),0_0_18px_rgba(70,240,143,0.35)]'
+      : 'from-[#0c100d] to-[#0f140f] opacity-85 saturate-75'} cursor-pointer hover:border-[#46f08f]/50 hover:shadow-[0_2px_14px_rgba(70,240,143,0.1)]"
     style="border-left-color: #46f08f;"
   >
     {@render children()}
@@ -234,7 +352,7 @@
             class="lg:hidden p-1.5 space-y-1.5 text-xs sm:text-sm leading-snug"
           >
             {#each visibleAlchemy as [, recipe] (recipe.name)}
-              {@render mobileCardShell(alchemyCard)}
+              {@render mobileCardShell(alchemyCard, false)}
               {#snippet alchemyCard()}
                 {@render mobileCardHeader(
                   recipe.name,
@@ -346,59 +464,147 @@
       >
         Incantations
       </h2>
-      <div class="flex flex-col items-center gap-1.5 mb-2">
-        <label
-          class="flex w-full items-center gap-2 rounded-md border border-[#2d5a3c] bg-[#153320] px-3 py-2 shadow-[inset_0_1px_0_rgba(70,240,143,0.08)]"
+
+      <!-- Filter buttons -->
+      <nav
+        class="flex gap-1.5 mb-2 flex-wrap justify-center"
+        aria-label="Filter incantations"
+      >
+        <div
+          class="flex flex-wrap gap-1.5 justify-center"
+          role="group"
+          aria-label="Incantation filters"
         >
-          <span class="text-[#46f08f] text-sm shrink-0" aria-hidden="true">⌕</span>
-          <input
-            class="min-w-0 w-full bg-transparent text-sm sm:text-base text-[#e5f4e7] placeholder:text-[#8da693] focus:outline-none font-sans"
-            type="search"
-            bind:value={searchQuery}
-            placeholder="Search incantations..."
-          />
-        </label>
-        {#if searchQuery.trim()}
-          <span class="text-xs text-[#8da693] font-sans">
-            {filteredIncantations.length} of {incantations.length}
-          </span>
-        {/if}
+          {#each filterButtons as filter, i (filter.id)}
+            <button
+              type="button"
+              onclick={() => (incantationFilter = filter.id)}
+              aria-pressed={incantationFilter === filter.id ? "true" : "false"}
+              class="px-2.5 py-1 rounded border text-[0.7rem] uppercase tracking-widest font-sans transition-all {incantationFilter ===
+              filter.id
+                ? 'border-[#46f08f] bg-[#46f08f]/15 text-[#ccff90] shadow-[0_0_10px_rgba(70,240,143,0.25)]'
+                : 'border-[#1c3623] bg-[#0a140d] text-[#8da693] hover:border-[#46f08f]/50 hover:text-[#ccff90]'}"
+            >
+              {filter.label}
+            </button>
+            {#if i === 0}
+              <label
+                class="flex items-center gap-2 rounded border border-[#1c3623] bg-[#0a140d] px-2.5 py-1 shadow-[inset_0_1px_0_rgba(70,240,143,0.08)]"
+              >
+                <span
+                  class="text-[#46f08f] text-xs shrink-0"
+                  aria-hidden="true"
+                  >⌕</span
+                >
+                <input
+                  type="search"
+                  bind:value={searchQuery}
+                  placeholder="Search incantations…"
+                  aria-label="Search incantations"
+                  class="min-w-0 w-28 sm:w-44 bg-transparent text-[0.7rem] font-sans text-[#e5f4e7] placeholder:text-[#5f7a66] focus:outline-none"
+                />
+              </label>
+            {/if}
+          {/each}
+          <button
+            type="button"
+            onclick={requestReset}
+            class="px-2.5 py-1 rounded border border-[#ff5e7e]/40 text-[0.7rem] uppercase tracking-widest font-sans bg-[#2a0d12] text-[#ff8aa0] transition-all hover:border-[#ff5e7e] hover:text-[#ffadb8] hover:shadow-[0_0_10px_rgba(255,94,126,0.25)]"
+          >
+            Reset Progress
+          </button>
+        </div>
+      </nav>
+
+      <!-- Progress bar -->
+      <div class="flex items-center gap-2.5 mb-2">
+        <div
+          class="flex-1 h-2 rounded-full bg-[#0a140d] border border-[#1c3623] overflow-hidden"
+          role="progressbar"
+          aria-valuenow={unlockedCount}
+          aria-valuemin="0"
+          aria-valuemax={totalCount}
+          aria-label="Incantation unlock progress"
+        >
+          <div
+            class="h-full transition-all duration-500"
+            style="width: {progressPercent}%; background: linear-gradient(to right, {progressFromColor}, {progressToColor}); box-shadow: {progressGlow};"
+          ></div>
+        </div>
+        <span
+          class="text-[0.7rem] font-sans text-[#a4bea9] tabular-nums whitespace-nowrap tracking-wide"
+        >
+          {unlockedCount} / {totalCount} unlocked ({progressPercent}%)
+        </span>
       </div>
+
       <div
         class="lg:border lg:border-[#1c3623] lg:border-l-[3px] lg:bg-linear-to-r lg:from-[#0a140d] lg:to-[#0d1c13] lg:rounded-md lg:shadow-[0_2px_10px_rgba(0,0,0,0.5)] lg:overflow-hidden"
         style="border-left-color: #46f08f;"
       >
+        <!-- Mobile cards -->
         <div class="lg:hidden p-1.5 space-y-1.5 text-xs sm:text-sm leading-snug">
           {#each filteredIncantations as { item } (item.name)}
-            {@render mobileCardShell(incantationCard)}
-            {#snippet incantationCard()}
-              {@render mobileCardHeader(
-                item.name,
-                item.image_path,
-                loadIncantationImage,
-                item.description_rich,
-              )}
-              <div class="w-full h-px bg-white/5 my-2.5"></div>
-              <div class="space-y-2.5">
-                <div class="min-w-0">
-                  {@render mobileMetaLabel("Requirements")}
-                  {@render resourceChips(item.unlock_requirements, "start")}
+            {@const isUnlocked = unlockedSet.has(item.name)}
+            <div
+              role="button"
+              tabindex="0"
+              aria-pressed={isUnlocked ? "true" : "false"}
+              aria-label="{item.name} — {isUnlocked
+                ? 'unlocked, click to mark locked'
+                : 'locked, click to mark unlocked'}"
+              onclick={() => toggleIncantation(item.name)}
+              onkeydown={(e) => handleIncantationKeydown(e, item.name)}
+            >
+              {@render mobileCardShell(mobileIncantationCard, isUnlocked)}
+              {#snippet mobileIncantationCard()}
+                {@render mobileCardHeader(
+                  item.name,
+                  item.image_path,
+                  loadIncantationImage,
+                  item.description_rich,
+                )}
+                <div class="w-full h-px bg-white/5 my-2.5"></div>
+                <div class="space-y-2.5">
+                  <div class="min-w-0">
+                    {@render mobileMetaLabel("Requirements")}
+                    {@render resourceChips(item.unlock_requirements, "start")}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 mb-1">
+                      {@render mobileMetaLabel("Prerequisites")}
+                      {#if isUnlocked}
+                        <span
+                          class="text-[#46f08f] text-[0.6rem] uppercase tracking-wider font-sans"
+                        >
+                          ✓ unlocked
+                        </span>
+                      {/if}
+                    </div>
+                    <p class="m-0 text-[#e5f4e7] font-sans leading-snug">
+                      {@render prerequisitesRich(item.prerequisites_rich)}
+                    </p>
+                  </div>
                 </div>
-                <div class="min-w-0">
-                  {@render mobileMetaLabel("Prerequisites")}
-                  <p class="m-0 text-[#e5f4e7] font-sans leading-snug">
-                    {@render prerequisitesRich(item.prerequisites_rich)}
-                  </p>
-                </div>
-              </div>
-            {/snippet}
+              {/snippet}
+            </div>
           {:else}
             <p class="py-6 px-3 text-center text-[#8da693] font-sans m-0">
-              No incantations match your search.
+              {#if searchQuery.trim()}
+                No incantations match "{searchQuery.trim()}".
+              {:else if incantationFilter === "unlocked"}
+                No unlocked incantations yet. Click an incantation above to mark it as
+                unlocked.
+              {:else if incantationFilter === "locked"}
+                Every incantation is unlocked. Nice work.
+              {:else}
+                No incantations to show.
+              {/if}
             </p>
           {/each}
         </div>
 
+        <!-- Desktop table -->
         <table
           class="hidden lg:table w-full table-fixed text-xs lg:text-sm text-left text-[#b3c2b7] font-sans leading-snug"
         >
@@ -420,13 +626,33 @@
           </thead>
           <tbody>
             {#each filteredIncantations as { item } (item.name)}
-              <tr class="border-b border-white/5 last:border-0">
+              {@const isUnlocked = unlockedSet.has(item.name)}
+              <tr
+                role="button"
+                tabindex="0"
+                aria-pressed={isUnlocked ? "true" : "false"}
+                aria-label="{item.name} — {isUnlocked
+                  ? 'unlocked, click to mark locked'
+                  : 'locked, click to mark unlocked'}"
+                onclick={() => toggleIncantation(item.name)}
+                onkeydown={(e) => handleIncantationKeydown(e, item.name)}
+                class="border-b border-white/5 last:border-0 cursor-pointer transition-all {isUnlocked
+                  ? 'brightness-110 bg-[#1a3a25]/60'
+                  : 'opacity-85 saturate-75'} hover:bg-white/2"
+              >
                 <td class="py-2 px-2.5 align-middle min-w-0">
-                  {@render itemIcon(
-                    item.name,
-                    item.image_path,
-                    loadIncantationImage,
-                  )}
+                  <div class="flex items-center gap-2">
+                    {#if isUnlocked}
+                      <span class="text-[#46f08f] text-xs shrink-0" aria-hidden="true">✓</span>
+                    {/if}
+                    <div class="min-w-0 flex-1">
+                      {@render itemIcon(
+                        item.name,
+                        item.image_path,
+                        loadIncantationImage,
+                      )}
+                    </div>
+                  </div>
                 </td>
                 <td class="py-2 px-2.5 align-middle text-center leading-snug min-w-0 text-[#e5f4e7]">
                   <BoonDescriptionRich
@@ -440,7 +666,9 @@
                 <td
                   class="py-2 px-2.5 align-middle text-center min-w-0 text-[#e5f4e7] leading-snug"
                 >
-                  {@render prerequisitesRich(item.prerequisites_rich)}
+                  <p class="m-0 font-sans leading-snug">
+                    {@render prerequisitesRich(item.prerequisites_rich)}
+                  </p>
                 </td>
               </tr>
             {:else}
@@ -449,7 +677,16 @@
                   colspan="4"
                   class="py-6 px-3 text-center text-[#8da693] font-sans"
                 >
-                  No incantations match your search.
+                  {#if searchQuery.trim()}
+                    No incantations match "{searchQuery.trim()}".
+                  {:else if incantationFilter === "unlocked"}
+                    No unlocked incantations yet. Click an incantation above to mark it as
+                    unlocked.
+                  {:else if incantationFilter === "locked"}
+                    Every incantation is unlocked. Nice work.
+                  {:else}
+                    No incantations to show.
+                  {/if}
                 </td>
               </tr>
             {/each}
@@ -459,3 +696,94 @@
     </section>
   </div>
 </Container>
+
+<!-- Reset confirmation dialog -->
+<svelte:window
+  onkeydown={(e) => {
+    if (showResetConfirm && e.key === "Escape") cancelReset();
+  }}
+/>
+
+{#if showResetConfirm}
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-[fade-in_0.15s_ease-out]"
+    role="presentation"
+    onclick={cancelReset}
+    onkeydown={(e) => {
+      if (e.key === "Escape") cancelReset();
+    }}
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reset-confirm-title"
+      aria-describedby="reset-confirm-body"
+      tabindex="-1"
+      class="bg-linear-to-b from-[#0a140d] to-[#0d1c13] border border-[#ff5e7e]/40 rounded-lg p-4 sm:p-5 max-w-sm w-full shadow-[0_0_30px_rgba(255,94,126,0.25),0_8px_30px_rgba(0,0,0,0.6)] animate-[pop-in_0.18s_ease-out] focus:outline-none"
+      onclick={(e) => e.stopPropagation()}
+      onkeydown={(e) => {
+        if (e.key === "Escape") cancelReset();
+      }}
+    >
+      <div class="flex items-start gap-3 mb-3">
+        <div
+          class="w-9 h-9 shrink-0 rounded-full border border-[#ff5e7e]/50 bg-[#2a0d12] flex items-center justify-center text-[#ff8aa0] text-lg font-serif"
+          aria-hidden="true"
+        >
+          !
+        </div>
+        <div class="min-w-0">
+          <h2
+            id="reset-confirm-title"
+            class="text-[#ffadb8] font-serif text-base sm:text-lg uppercase tracking-widest m-0 leading-tight"
+          >
+            Are you sure?
+          </h2>
+          <p
+            id="reset-confirm-body"
+            class="text-[#a4bea9] font-sans text-xs sm:text-sm leading-snug m-0 mt-1"
+          >
+            This will clear all unlocked incantations. This cannot be undone.
+          </p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-4">
+        <button
+          type="button"
+          onclick={cancelReset}
+          class="px-3 py-1.5 rounded border border-[#1c3623] text-[0.7rem] uppercase tracking-widest font-sans bg-[#0a140d] text-[#8da693] cursor-pointer transition-all hover:border-[#46f08f]/50 hover:text-[#ccff90]"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onclick={confirmReset}
+          class="px-3 py-1.5 rounded border border-[#ff5e7e] text-[0.7rem] uppercase tracking-widest font-sans bg-[#2a0d12] text-[#ffadb8] cursor-pointer transition-all hover:bg-[#3a1018] hover:shadow-[0_0_12px_rgba(255,94,126,0.4)]"
+        >
+          Reset
+        </button>
+      </div>
+    </div>
+  </div>
+{/if}
+
+<style>
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+</style>
