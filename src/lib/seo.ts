@@ -103,11 +103,16 @@ export const PAGE_SEO = {
 export function godPageSeo(
   godName: string,
   subtitle: string,
+  description: string,
   ogImage?: string,
 ): SeoMeta {
+  const truncated =
+    description.length > 155
+      ? description.slice(0, 152) + "..."
+      : description;
   return {
     title: seoTitle(godName, "Gods & Characters"),
-    description: `${godName}, ${subtitle}. View boons, offerings, keepsakes, and curses in Hades 2.`,
+    description: truncated,
     canonicalPath: `/hades2/gods/${encodeURIComponent(godName)}`,
     ogImage,
   };

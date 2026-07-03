@@ -23,8 +23,8 @@ export const load: PageLoad = async ({ params }) => {
   return {
     godName,
     seo: withJsonLd(
-      godPageSeo(godName, godData.title, ogImage),
-      jsonLdForGod(godName),
+      godPageSeo(godName, godData.title, godData.description, ogImage),
+      jsonLdForGod(godName, godData.description),
     ),
   };
 };

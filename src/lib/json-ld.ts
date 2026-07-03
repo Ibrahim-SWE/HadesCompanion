@@ -125,7 +125,7 @@ export function jsonLdForGodsList(): JsonLd[] {
   );
 }
 
-export function jsonLdForGod(godName: string): JsonLd[] {
+export function jsonLdForGod(godName: string, description: string): JsonLd[] {
   return [
     breadcrumbJsonLd([
       { name: "Home", path: "/" },
@@ -135,6 +135,11 @@ export function jsonLdForGod(godName: string): JsonLd[] {
         path: `/hades2/gods/${encodeURIComponent(godName)}`,
       },
     ]),
+    withContext("Thing", {
+      name: godName,
+      description,
+      url: absoluteUrl(`/hades2/gods/${encodeURIComponent(godName)}`),
+    }),
   ];
 }
 

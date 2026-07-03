@@ -41,6 +41,7 @@ export type GodKeepsakeAndCurses = {
 
 export type GodDetails = {
   title: string;
+  description: string;
   type?: "god" | "character";
   hades_1: GodKeepsakeAndCurses | null;
   hades_2: GodKeepsakeAndCurses | null;

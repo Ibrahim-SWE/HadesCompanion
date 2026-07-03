@@ -24,26 +24,28 @@
 
 <Container>
   <div class="max-w-300 mx-auto text-[#e5f4e7] p-2 sm:p-4 font-serif">
-    <a
-      href={resolve('/hades2/gods')}
-      class="inline-flex items-center text-sm font-sans uppercase tracking-widest text-[#8da693] hover:text-[#46f08f] transition-colors mb-6 group"
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        class="h-4 w-4 mr-2 transform group-hover:-translate-x-1 transition-transform"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
+    <nav aria-label="breadcrumb">
+      <a
+        href={resolve('/hades2/gods')}
+        class="inline-flex items-center text-sm font-sans uppercase tracking-widest text-[#8da693] hover:text-[#46f08f] transition-colors mb-6 group"
       >
-        <path
-          stroke-linecap="square"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M10 19l-7-7m0 0l7-7m-7 7h18"
-        />
-      </svg>
-      All Gods & Characters
-    </a>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="h-4 w-4 mr-2 transform group-hover:-translate-x-1 transition-transform"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            stroke-linecap="square"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M10 19l-7-7m0 0l7-7m-7 7h18"
+          />
+        </svg>
+        All Gods & Characters
+      </a>
+    </nav>
 
     <header
       class="flex flex-col md:flex-row gap-6 lg:gap-10 items-start md:items-stretch mb-10 bg-linear-to-r from-[#0a140d] to-[#0d1c13] border border-[#1c3623] border-l-4 rounded-xl p-6 shadow-[0_4px_15px_rgba(0,0,0,0.5)] relative overflow-hidden"
@@ -84,6 +86,9 @@
           </h1>
           <p class="text-lg text-[#8da693] font-sans mt-2 tracking-wide">
             {godData.title}
+          </p>
+          <p class="text-sm text-[#a8c4b0] font-sans mt-3 leading-relaxed max-w-prose">
+            {godData.description}
           </p>
         </div>
 
