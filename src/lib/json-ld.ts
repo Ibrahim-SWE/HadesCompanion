@@ -103,7 +103,39 @@ function sortedKeys(records: Record<string, unknown>): ListItemInput[] {
 }
 
 export function jsonLdForHome(): JsonLd[] {
-  return [websiteJsonLd()];
+  const sectionItems: { name: string; path: string }[] = [
+    { name: "Gods & Characters", path: "/hades2/gods" },
+    { name: "Boons", path: "/hades2/boons" },
+    { name: "Weapons", path: "/hades2/weapons" },
+    { name: "Arcana Cards", path: "/hades2/cards" },
+    { name: "Keepsakes", path: "/hades2/keepsakes" },
+    { name: "Curses", path: "/hades2/curses" },
+    { name: "Animal Familiars", path: "/hades2/animals" },
+    { name: "Gathering Tools", path: "/hades2/tools" },
+    { name: "The Cauldron", path: "/hades2/cauldron" },
+  ];
+
+  return [
+    websiteJsonLd(),
+    withContext("ItemList", {
+      "@id": `${absoluteUrl("/")}#itemList`,
+      name: PAGE_SEO.home.title,
+      description: PAGE_SEO.home.description,
+      numberOfItems: sectionItems.length,
+      itemListElement: sectionItems.map((item, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: item.name,
+        url: absoluteUrl(item.path),
+      })),
+    }),
+    withContext("WebPage", {
+      name: PAGE_SEO.home.title,
+      description: PAGE_SEO.home.description,
+      url: absoluteUrl("/"),
+      mainEntity: { "@id": `${absoluteUrl("/")}#itemList` },
+    }),
+  ];
 }
 
 export function jsonLdForGodsList(): JsonLd[] {

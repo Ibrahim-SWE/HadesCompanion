@@ -139,25 +139,31 @@
     <p
       class="text-base sm:text-lg text-[#8da693] max-w-2xl font-sans tracking-wide leading-relaxed"
     >
-      Everything you need to plan and optimize your runs. Discover boons,
-      weapons, arcana cards, and more.
+      Browse weapons, keepsakes, arcana cards, curses, animal familiars, gathering
+      tools, and cauldron recipes and incantations — all in one place. Track your progress toward
+      unlocking everything the Crossroads has to offer. Hades 2 Companion is your
+      complete reference for planning and optimizing every run through the
+      Underworld and beyond.
     </p>
   </header>
 
-  <div
-    class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 w-full"
-  >
-    {#each features as f (f.title)}
-      {@const featured = f.featured ?? false}
-      {@const spanClass = f.colSpan === 2 ? "col-span-2" : ""}
+  <section aria-labelledby="sections-heading">
+    <h2 id="sections-heading" class="sr-only">Site Sections</h2>
+    <div
+      class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 w-full"
+    >
+      {#each features as f (f.title)}
+        {@const featured = f.featured ?? false}
+        {@const spanClass = f.colSpan === 2 ? "col-span-2" : ""}
 
-      <a href={resolve(f.route)} class="{spanClass} flex min-w-0 h-full">
-        {#snippet cardContent()}
-          {@render cardBody(f.title, f.desc, featured)}
-          {@render exploreFooter()}
-        {/snippet}
-        {@render cardShell(featured, cardContent)}
-      </a>
-    {/each}
-  </div>
+        <a href={resolve(f.route)} class="{spanClass} flex min-w-0 h-full">
+          {#snippet cardContent()}
+            {@render cardBody(f.title, f.desc, featured)}
+            {@render exploreFooter()}
+          {/snippet}
+          {@render cardShell(featured, cardContent)}
+        </a>
+      {/each}
+    </div>
+  </section>
 </div>
