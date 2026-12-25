@@ -10,7 +10,10 @@ export default defineConfig({
   plugins: [
     tailwindcss(),
     enhancedImages(),
-    sveltekit({ adapter: adapter({ remoteBindings: false }) }),
+    sveltekit({
+      serviceWorker: { register: false },
+      adapter: adapter({ remoteBindings: false }),
+    }),
   ],
   server: {
     watch: usePolling

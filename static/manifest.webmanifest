@@ -1,0 +1,14 @@
+{
+ "name":"Hades Companion",
+ "short_name":"Companion",
+ "id":"/",
+ "start_url":"/",
+ "scope":"/",
+ "display":"standalone",
+ "background_color":"#090c0c",
+ "theme_color":"#120f0e",
+ "icons":[
+  {"src":"/icon-192.png","type":"image/png","sizes":"192x192"},
+  {"src":"/favicon.png","type":"image/png","sizes":"512x512"}
+ ]
+}

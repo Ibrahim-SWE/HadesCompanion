@@ -1,0 +1,5 @@
+{
+  "extends": "$app/tsconfig/service-worker",
+  "compilerOptions": { "lib": ["ESNext", "WebWorker"], "strict": true },
+  "include": ["./index.ts"]
+}
