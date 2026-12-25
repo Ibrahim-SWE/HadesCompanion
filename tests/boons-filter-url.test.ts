@@ -1,3 +1,4 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
   decodeFilterMask,
@@ -10,16 +11,6 @@ import {
   serializeBoonFiltersToSearchParams,
   type BoonFilterState,
 } from "../src/lib/boons-filter-url.ts";
-
-function test(name: string, fn: () => void) {
-  try {
-    fn();
-    console.log(`✓ ${name}`);
-  } catch (error) {
-    console.error(`✗ ${name}`);
-    throw error;
-  }
-}
 
 const fullState: BoonFilterState = {
   selectedGods: [
@@ -106,5 +97,3 @@ test("element None maps to null and back", () => {
   const decoded = decodeFilterMask(code);
   assert.deepEqual(decoded?.selectedElements, [null]);
 });
-
-console.log("\nAll boons filter URL codec tests passed.");

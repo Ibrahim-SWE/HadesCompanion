@@ -1,3 +1,4 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { buildArcanaGrid } from "../src/lib/arcana-grid.ts";
 import {
@@ -19,16 +20,6 @@ const grid = buildArcanaGrid(
   >,
 );
 
-function test(name: string, fn: () => void) {
-  try {
-    fn();
-    console.log(`✓ ${name}`);
-  } catch (error) {
-    console.error(`✗ ${name}`);
-    throw error;
-  }
-}
-
 test("encode cards 1, 3, 11 as short base36 code", () => {
   const mask = buildMaskFromManualCards(
     ["The Sorceress", "The Huntress", "The Swift Runner"],
@@ -46,7 +37,9 @@ test("four manual cards in row 1 encode to one character", () => {
   const row1Manual = grid.cards
     .filter((c) => c.row === 0 && c.name !== "The Moon")
     .map((c) => c.name);
-  const code = encodeBuildMask(buildMaskFromManualCards(row1Manual, grid.nameToNumber));
+  const code = encodeBuildMask(
+    buildMaskFromManualCards(row1Manual, grid.nameToNumber),
+  );
   assert.equal(code, "f");
 });
 
@@ -76,7 +69,11 @@ test("URL uses b and g params without commas", () => {
 
 test("legacy cards=1,3,11 still parses", () => {
   const params = new URLSearchParams("cards=1,3,11&grasp=25");
-  const parsed = parseCardBuildFromSearchParams(params, grid.numberToName, grid.nameToNumber);
+  const parsed = parseCardBuildFromSearchParams(
+    params,
+    grid.numberToName,
+    grid.nameToNumber,
+  );
   assert.deepEqual(parsed.manualCards, [
     "The Sorceress",
     "The Huntress",
@@ -92,5 +89,3 @@ test("empty build clears all URL params", () => {
   );
   assert.equal(href, "/hades2/cards");
 });
-
-console.log("\nAll cards URL codec tests passed.");

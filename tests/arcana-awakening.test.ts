@@ -1,3 +1,4 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { buildArcanaGrid } from "../src/lib/arcana-grid.ts";
 import {
@@ -16,16 +17,6 @@ const grid = buildArcanaGrid(
   >,
 );
 
-function test(name: string, fn: () => void) {
-  try {
-    fn();
-    console.log(`✓ ${name}`);
-  } catch (error) {
-    console.error(`✗ ${name}`);
-    throw error;
-  }
-}
-
 test("isAwakeningCard identifies the six awakening cards", () => {
   for (const name of AWAKENING_CARD_NAMES) {
     assert.equal(isAwakeningCard(name), true);
@@ -34,10 +25,10 @@ test("isAwakeningCard identifies the six awakening cards", () => {
 });
 
 test("filterManualCards strips awakening cards", () => {
-  assert.deepEqual(
-    filterManualCards(["The Sorceress", "The Moon", "Death"]),
-    ["The Sorceress", "Death"],
-  );
+  assert.deepEqual(filterManualCards(["The Sorceress", "The Moon", "Death"]), [
+    "The Sorceress",
+    "Death",
+  ]);
 });
 
 test("The Moon awakens when a neighbor is active", () => {
@@ -81,13 +72,7 @@ test("The Centaur requires grasp tiers 1 through 5", () => {
   assert.ok(!partial.includes("The Centaur"));
 
   const full = computeAwakenedCards(
-    [
-      "The Sorceress",
-      "The Huntress",
-      "Eternity",
-      "Death",
-      "The Unseen",
-    ],
+    ["The Sorceress", "The Huntress", "Eternity", "Death", "The Unseen"],
     grid,
   );
   assert.ok(full.includes("The Centaur"));
@@ -140,5 +125,3 @@ test("awakening cards cannot be passed as manual selections", () => {
   assert.ok(!result.manual.includes("The Moon"));
   assert.ok(result.awakened.includes("The Moon"));
 });
-
-console.log("\nAll arcana awakening tests passed.");
