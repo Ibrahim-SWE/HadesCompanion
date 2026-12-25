@@ -1,22 +1,14 @@
 # Hades Companion
 
-A web application for Hades 2 players to easily find everything they need while playing the game.
+A companion web app for Hades and Hades II players.
 
 ## Features
 
-- Browse Gods, Boons, Weapons, Keepsakes, Items, Pets, etc.
-- Boons are filterable and shareable as a link or as a social media post.
-- Select Arcana Cards and share your build.
+- Browse gods, boons, weapons, aspects, Hammer upgrades, keepsakes, and curses for both games.
+- Hades II: Arcana Card builder, Animal Familiars, Gathering Tools, and the Cauldron.
+- Hades: Mirror of Night and Pact of Punishment planners, companions, and shareable escape plans.
+- Filterable boons, local profiles, and offline support when installed.
 
-## Planned Features
+## Development
 
-- ~~Make Arcana Cards selectable and shareable.~~
-- ~~Add Incantations~~
-- ~~Add Alchemy~~
-- Add Light & Dark theme toggle
-
-## Developing & Contributing
-
-This project is open-source, please feel free to contribute.
-
-##
+Use Node 24 and npm. Configure a local catalog before running `npm run build` (see `AGENTS.md`).

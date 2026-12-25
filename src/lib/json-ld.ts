@@ -8,6 +8,10 @@ import petsData from "#lib/data/hades2/pets.json";
 import toolsData from "#lib/data/hades2/tools.json";
 import weaponsData from "#lib/data/hades2/weapons.json";
 import godsData from "#lib/data/gods.json";
+import {
+  sections as hades1Sections,
+  sectionKeys as hades1SectionKeys,
+} from "#lib/games.ts";
 import { absoluteUrl, PAGE_SEO, SITE_NAME, type SeoMeta } from "#lib/seo.ts";
 
 export type JsonLd = Record<string, unknown>;
@@ -103,16 +107,9 @@ function sortedKeys(records: Record<string, unknown>): ListItemInput[] {
 }
 
 export function jsonLdForHome(): JsonLd[] {
-  const sectionItems: { name: string; path: string }[] = [
-    { name: "Gods & Characters", path: "/hades2/gods" },
-    { name: "Boons", path: "/hades2/boons" },
-    { name: "Weapons", path: "/hades2/weapons" },
-    { name: "Arcana Cards", path: "/hades2/cards" },
-    { name: "Keepsakes", path: "/hades2/keepsakes" },
-    { name: "Curses", path: "/hades2/curses" },
-    { name: "Animal Familiars", path: "/hades2/animals" },
-    { name: "Gathering Tools", path: "/hades2/tools" },
-    { name: "The Cauldron", path: "/hades2/cauldron" },
+  const gameItems: { name: string; path: string }[] = [
+    { name: "Hades", path: "/hades1" },
+    { name: "Hades II", path: "/hades2" },
   ];
 
   return [
@@ -121,8 +118,8 @@ export function jsonLdForHome(): JsonLd[] {
       "@id": `${absoluteUrl("/")}#itemList`,
       name: PAGE_SEO.home.title,
       description: PAGE_SEO.home.description,
-      numberOfItems: sectionItems.length,
-      itemListElement: sectionItems.map((item, index) => ({
+      numberOfItems: gameItems.length,
+      itemListElement: gameItems.map((item, index) => ({
         "@type": "ListItem",
         position: index + 1,
         name: item.name,
@@ -136,6 +133,65 @@ export function jsonLdForHome(): JsonLd[] {
       mainEntity: { "@id": `${absoluteUrl("/")}#itemList` },
     }),
   ];
+}
+
+export function jsonLdForHades1Home(): JsonLd[] {
+  return listPageJsonLd(
+    {
+      breadcrumbName: "Hades",
+      path: "/hades1",
+      title: "Hades Companion | Zagreus",
+      description:
+        "Prepare an escape with the Mirror, Pact, boons, gifts and Infernal Arms.",
+    },
+    hades1SectionKeys.map((key) => ({
+      name: hades1Sections[key][0],
+      path: `/hades1/${key}`,
+    })),
+  );
+}
+
+export function jsonLdForHades1Section(
+  section: string,
+  name: string,
+  description: string,
+): JsonLd[] {
+  return [
+    breadcrumbJsonLd([
+      { name: "Home", path: "/" },
+      { name: "Hades", path: "/hades1" },
+      { name, path: `/hades1/${section}` },
+    ]),
+    withContext("WebPage", {
+      name: `${name} | Hades Companion`,
+      description,
+      url: absoluteUrl(`/hades1/${section}`),
+    }),
+  ];
+}
+
+export function jsonLdForHades2Home(): JsonLd[] {
+  const sectionItems: { name: string; path: string }[] = [
+    { name: "Gods & Characters", path: "/hades2/gods" },
+    { name: "Boons", path: "/hades2/boons" },
+    { name: "Weapons", path: "/hades2/weapons" },
+    { name: "Arcana Cards", path: "/hades2/cards" },
+    { name: "Keepsakes", path: "/hades2/keepsakes" },
+    { name: "Curses", path: "/hades2/curses" },
+    { name: "Animal Familiars", path: "/hades2/animals" },
+    { name: "Gathering Tools", path: "/hades2/tools" },
+    { name: "The Cauldron", path: "/hades2/cauldron" },
+  ];
+
+  return listPageJsonLd(
+    {
+      breadcrumbName: "Hades II",
+      path: "/hades2",
+      title: PAGE_SEO.hades2Home.title,
+      description: PAGE_SEO.hades2Home.description,
+    },
+    sectionItems,
+  );
 }
 
 export function jsonLdForGodsList(): JsonLd[] {

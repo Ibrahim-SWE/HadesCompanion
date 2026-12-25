@@ -1,2 +1,7 @@
+import { jsonLdForHades2Home, withJsonLd } from "#lib/json-ld.ts";
 import { PAGE_SEO } from "#lib/seo.ts";
-export const load = () => ({seo:{...PAGE_SEO.home,title:"Hades II Companion",canonicalPath:"/hades2"}});
+import type { PageLoad } from "./$types";
+
+export const load: PageLoad = () => ({
+  seo: withJsonLd(PAGE_SEO.hades2Home, jsonLdForHades2Home()),
+});

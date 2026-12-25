@@ -31,6 +31,12 @@ export const PAGE_SEO = {
       "Everything you need to plan and optimize your Hades and Hades II runs. Discover boons, weapons, arcana cards, keepsakes, and more.",
     canonicalPath: "/",
   },
+  hades2Home: {
+    title: seoTitle("Hades II"),
+    description:
+      "Everything you need to plan and optimize your Hades II runs. Discover boons, weapons, arcana cards, keepsakes, familiars, tools, and the Cauldron.",
+    canonicalPath: "/hades2",
+  },
   gods: {
     title: seoTitle("Gods & Characters"),
     description:
@@ -88,13 +94,13 @@ export const PAGE_SEO = {
   notFound: {
     title: seoTitle("Page Not Found"),
     description:
-      "This path leads nowhere in the Underworld. Return to Hades 2 Companion.",
+      "This path leads nowhere in the Underworld. Return to Hades Companion.",
     canonicalPath: "/",
     noindex: true,
   },
   error: {
     title: seoTitle("Error"),
-    description: "Something went wrong. Return to Hades 2 Companion.",
+    description: "Something went wrong. Return to Hades Companion.",
     canonicalPath: "/",
     noindex: true,
   },
@@ -107,9 +113,7 @@ export function godPageSeo(
   ogImage?: string,
 ): SeoMeta {
   const truncated =
-    description.length > 155
-      ? description.slice(0, 152) + "..."
-      : description;
+    description.length > 155 ? description.slice(0, 152) + "..." : description;
   return {
     title: seoTitle(godName, "Gods & Characters"),
     description: truncated,
