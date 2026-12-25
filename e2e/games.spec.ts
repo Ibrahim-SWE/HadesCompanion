@@ -6,7 +6,6 @@ test("the selector, prerequisite search and planners work together", async ({
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await page.screenshot({ path: "test-results/home.png" });
   await page.getByRole("link", { name: /Zagreus/ }).click();
   await page.getByRole("link", { name: /Boons.*combinations/i }).click();
   await page.getByRole("searchbox").fill("Merciful End");
@@ -26,27 +25,74 @@ test("the selector, prerequisite search and planners work together", async ({
   await expect(page.locator("strong.metric")).toHaveText("30 Darkness");
   await page.getByText("Copy build link").click();
   const url = await page.evaluate(() => navigator.clipboard.readText());
+  expect(url).toContain("/hades1/mirror?build=");
   await page.goto(url);
-  if (url.startsWith("/"))
-    await page.screenshot({
-      path: "test-results/mobile" + url.replaceAll("/", "-") + ".png",
-    });
   await expect(page.getByText("Replace my build")).toBeVisible();
   await expect(page.locator("strong.metric")).toHaveText("30 Darkness");
   await page.getByText("Return to my build").click();
   await page.goto("/hades1/build");
-  await expect(page.getByText("Merciful End", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Merciful End/)).toBeVisible();
   await expect(page.getByText(/Hades · 32 Heat/)).toBeVisible();
+
+  // Trigger Save image download
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Save image" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("escape-plan.png");
+
+  // Invalid build link shows notice and clears when returning
+  await page.goto("/hades1/build?build=bad");
+  await expect(page.getByText(/Invalid build link/)).toBeVisible();
+  await page.getByRole("button", { name: "Return to my build" }).click();
+  await expect(page.getByText(/Invalid build link/)).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+test("spoilers, weapon filter mode, Routine Inspection, and Pact reset behave cleanly", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  // Staying on /hades1/weapons when selecting a weapon
+  await page.goto("/hades1/weapons");
+  await page.getByRole("combobox", { name: "Weapon" }).selectOption("stygius");
+  await expect(page).toHaveURL(/\/hades1\/weapons\?weapon=stygius/);
+  await expect(page.getByText("Hidden aspect", { exact: true })).toBeVisible();
+
+  // Spoilers mask Sigil of the Dead and Flare boons
+  await page.goto("/hades1/boons?q=Smoldering%20Air");
+  await page.getByText("Incompatible with", { exact: true }).click();
+  await expect(page.getByText("Hidden keepsake")).toBeVisible();
+  await expect(page.getByText("Sigil of the Dead")).toBeHidden();
+  await page.getByLabel("Show spoilers").check();
+  await expect(page.getByText("Sigil of the Dead")).toBeVisible();
+  await page.getByLabel("Show spoilers").uncheck();
+  await expect(page.getByText("Sigil of the Dead")).toBeHidden();
+
+  // Routine Inspection disables bottom Mirror rows and Pact reset confirms
+  await page.goto("/hades1/pact");
+  await page.getByLabel("Increase Routine Inspection").click();
+  await expect(page.locator("strong.metric")).toHaveText("2 Heat");
+  await page.goto("/hades1/mirror");
+  await expect(
+    page.getByText("Disabled by Routine Inspection").first(),
+  ).toBeVisible();
+  await expect(page.getByLabel("Increase Fated Authority")).toBeDisabled();
+  await page.goto("/hades1/pact");
+  await page.getByRole("button", { name: "Reset Pact" }).click();
+  await page.getByRole("button", { name: "Confirm reset" }).click();
+  await expect(page.locator("strong.metric")).toHaveText("0 Heat");
+  expect(errors).toEqual([]);
+});
+
 test("the installed PWA opens both catalogs and deep links without a network", async ({
   page,
   context,
 }) => {
-  page.on("pageerror", (e) => console.log(e.message));
-  page.on("response", (r) => {
-    if (r.status() >= 400) console.log(r.url(), r.status());
-  });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
@@ -56,12 +102,18 @@ test("the installed PWA opens both catalogs and deep links without a network", a
   await expect(page.getByRole("combobox", { name: "God" })).toHaveValue("Zeus");
   await page.goto("/hades2/gods/Zeus");
   await expect(page.locator("h1")).toContainText("Zeus");
-  await page.goto("/hades2/cards?b=sl");
+  await page.goto("/hades2/cards?b=sl&g=25");
   await expect(page.locator("h1")).toContainText(/Arcana/i);
+  await page.goto("/hades2/cards?cards=1,3,11&grasp=25");
+  await expect(page.locator("h1")).toContainText(/Arcana/i);
+  expect(errors).toEqual([]);
 });
-test("profiles isolate old saves and new progress on mobile", async ({
+
+test("profiles create, rename, delete, and isolate saves on mobile", async ({
   page,
 }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 375, height: 760 });
   await page.goto("/profiles?game=hades2");
   await page.evaluate(() =>
@@ -72,26 +124,32 @@ test("profiles isolate old saves and new progress on mobile", async ({
   );
   await page.reload();
   await page.getByLabel("New profile name").fill("Test");
-  await page.getByText("Create profile").click();
+  await page.getByRole("button", { name: "Create profile" }).click();
   await expect(page.locator("h2")).toHaveText("Test");
-  await page.getByText("Default", { exact: true }).click();
+
+  await page.getByRole("button", { name: "Rename" }).click();
+  await page.getByLabel("Updated profile name").fill("Renamed");
+  await page.getByRole("button", { name: "Save name" }).click();
+  await expect(page.locator("h2")).toHaveText("Renamed");
+
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Confirm delete" }).click();
+  await expect(page.locator("h2")).toHaveText("Default");
   expect(
     await page.evaluate(() =>
       localStorage.getItem("hades2:unlocked-keepsakes"),
     ),
   ).toBe('["Silver Wheel"]');
+
   for (const url of [
     "/",
     "/hades1",
     "/hades1/boons",
     "/hades1/mirror",
     "/hades2",
+    "/profiles",
   ]) {
     await page.goto(url);
-    if (url.startsWith("/"))
-      await page.screenshot({
-        path: "test-results/mobile" + url.replaceAll("/", "-") + ".png",
-      });
     await expect(page.locator("h1")).toBeVisible();
     expect
       .soft(
@@ -102,4 +160,5 @@ test("profiles isolate old saves and new progress on mobile", async ({
       )
       .toBe(true);
   }
+  expect(errors).toEqual([]);
 });

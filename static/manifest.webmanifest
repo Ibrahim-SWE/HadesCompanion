@@ -1,6 +1,8 @@
 {
   "name": "Hades Companion",
-  "short_name": "Companion",
+  "short_name": "Hades Guide",
+  "description": "Reference and build planner for Hades and Hades II, available offline when installed.",
+  "lang": "en",
   "id": "/",
   "start_url": "/",
   "scope": "/",
@@ -8,7 +10,23 @@
   "background_color": "#090c0c",
   "theme_color": "#120f0e",
   "icons": [
-    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
-    { "src": "/favicon.png", "type": "image/png", "sizes": "512x512" }
+    {
+      "src": "/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
   ]
 }

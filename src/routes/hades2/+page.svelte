@@ -128,7 +128,7 @@
 {/snippet}
 
 <div
-  class="max-w-300 mx-auto text-[#e5f4e7] pt-12 pb-24 px-6 flex flex-col items-center gap-14 font-serif min-h-screen"
+  class="max-w-300 mx-auto text-[#e5f4e7] pt-12 pb-20 px-6 flex flex-col items-center gap-14 font-serif"
 >
   <header class="flex flex-col items-center gap-5 text-center mt-8">
     <h1
@@ -156,7 +156,10 @@
         {const featured = $derived(f.featured ?? false)}
         {const spanClass = $derived(f.colSpan === 2 ? "col-span-2" : "")}
 
-        <a href={resolve(f.route)} class="{spanClass} flex min-w-0 h-full">
+        <a
+          href={resolve(f.route)}
+          class="{spanClass} group flex min-w-0 h-full focus-visible:outline-2 focus-visible:outline-[#46f08f] focus-visible:outline-offset-2 rounded-md"
+        >
           {#snippet cardContent()}
             {@render cardBody(f.title, f.desc, featured)}
             {@render exploreFooter()}

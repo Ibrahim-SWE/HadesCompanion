@@ -11,6 +11,8 @@ import {
   gods,
 } from "#lib/hades1/catalog.ts";
 import {
+  activeMirrorTalents,
+  boonConflict,
   fresh,
   encode,
   decode,
@@ -18,31 +20,46 @@ import {
   presets,
   compatible,
 } from "#lib/hades1/plan.ts";
+import { isHiddenAspect, isHiddenBoon, maskRef } from "#lib/hades1/spoilers.ts";
 
 test("switch sections without carrying game-specific configuration", () => {
   expect(switchGame("/hades2/cards")).toBe("/hades1");
   expect(switchGame("/hades1/pact")).toBe("/hades2");
   expect(switchGame("/hades2/gods/Zeus")).toBe("/hades1/gods?god=Zeus");
+  expect(switchGame("/hades1/gods/Zeus")).toBe("/hades2/gods/Zeus");
+  expect(switchGame("/hades2/gods/Hephaestus")).toBe("/hades1/gods");
   expect(switchGame("/hades2/boons")).toBe("/hades1/boons");
+  expect(switchGame("/unknown/path")).toBe("/hades1");
 });
+
 test("prerequisite groups are reachable and point to known entries", () => {
   const names = new Set(
     [...boons, ...gifts, ...mirror]
       .map((x) => x.name)
-      .concat("Aspect of Beowulf"),
+      .concat(
+        weapons.flatMap((w) => w.aspects.map((a) => `Aspect of ${a.name}`)),
+      ),
   );
   expect(boons.filter((b) => b.kind === "Duo")).toHaveLength(28);
   for (const b of boons) {
     expect(b.gods.every((god) => gods.some((g) => g.name === god))).toBe(true);
     for (const group of b.needs) {
       expect(group.options.length).toBeGreaterThanOrEqual(group.count);
-      for (const option of group.options)
+      for (const option of group.options) {
         expect(names.has(option), option).toBe(true);
+        expect(b.excludes, `${b.name}: ${option}`).not.toContain(option);
+      }
     }
   }
   expect(reverse.get("Divine Dash")).not.toContain("Merciful End");
   expect(reverse.get("Divine Strike")).toContain("Merciful End");
+  const smolderingAir = boons.find((b) => b.id === "smoldering-air")!;
+  expect(smolderingAir.excludes).toContain("Sigil of the Dead");
+  expect(smolderingAir.needs.flatMap((g) => g.options)).not.toContain(
+    "Sigil of the Dead",
+  );
 });
+
 test("all normal Heat presets and both Mirror sides total correctly", () => {
   for (const [n, r] of Object.entries(presets))
     expect(cost(pact, r)).toBe(Number(n));
@@ -60,10 +77,38 @@ test("all normal Heat presets and both Mirror sides total correctly", () => {
       .reduce((a, b) => a + b, 0),
   ).toBe(306);
 });
-test("aspect restrictions and versioned builds", () => {
+
+test("Routine Inspection disables 3 Mirror rows per rank from the bottom", () => {
+  const plan = fresh();
+  expect(activeMirrorTalents(plan)).toHaveLength(12);
+  plan.ranks["routine-inspection"] = 1;
+  expect(activeMirrorTalents(plan)).toHaveLength(9);
+  expect(activeMirrorTalents(plan).every((t) => t.row <= 9)).toBe(true);
+  plan.ranks["routine-inspection"] = 4;
+  expect(activeMirrorTalents(plan)).toHaveLength(0);
+});
+
+test("spoiler helpers mask all hidden aspects, keepsakes, and Flare boons", () => {
+  expect(isHiddenAspect("aegis", "Beowulf")).toBe(true);
+  expect(isHiddenAspect("exagryph", "Lucifer")).toBe(true);
+  expect(isHiddenAspect("stygius", "Zagreus")).toBe(false);
+  expect(maskRef("Aspect of Beowulf", false)).toBe(
+    "Hidden Shield of Chaos aspect",
+  );
+  expect(maskRef("Aspect of Lucifer", false)).toContain("Hidden");
+  expect(maskRef("Sigil of the Dead", false)).toBe("Hidden keepsake");
+  expect(maskRef("Sigil of the Dead", true)).toBe("Sigil of the Dead");
+  const flare = boons.find((b) => b.name === "Phalanx Flare")!;
+  expect(isHiddenBoon(flare)).toBe(true);
+});
+
+test("aspect restrictions, conflicts, and strict versioned build decoding", () => {
   const plan = fresh();
   const hammer = hammers.find((x) => x.name === "Greater Consecration")!;
   expect(compatible(hammer, "Zagreus")).toBe(false);
+  expect(compatible(hammer, "")).toBe(false);
+  expect(compatible(hammer, "Arthur")).toBe(true);
+
   plan.weapon = hammer.weapon;
   plan.aspect = "Arthur";
   plan.hammers.push(hammer.id);
@@ -71,7 +116,56 @@ test("aspect restrictions and versioned builds", () => {
   plan.green = [1, 4];
   plan.boons = ["divine-strike"];
   expect(decode(encode(plan))).toEqual(plan);
+
+  // Reject bad version / non-object JSON primitives
   expect(decode("2.bad")).toBeNull();
+  expect(decode("1." + btoa("null"))).toBeNull();
+  expect(decode("1." + btoa("123"))).toBeNull();
+  expect(decode("1." + btoa('"hello"'))).toBeNull();
+  expect(decode("1." + btoa("[]"))).toBeNull();
+
+  // Reject invalid aspect, empty aspect with hidden hammer, level bounds, green bounds
   expect(decode(encode({ ...plan, aspect: "Nemesis" }))).toBeNull();
+  expect(decode(encode({ ...plan, aspect: "" }))).toBeNull();
+  expect(decode(encode({ ...plan, level: 6 }))).toBeNull();
+  expect(decode(encode({ ...fresh(), level: 2 }))).toBeNull();
+  expect(decode(encode({ ...plan, green: [0] }))).toBeNull();
+  expect(decode(encode({ ...plan, green: [1, 1] }))).toBeNull();
   expect(decode(encode({ ...plan, ranks: { "hard-labor": 7 } }))).toBeNull();
+  expect(decode(encode({ ...plan, ranks: { unknown: 1 } }))).toBeNull();
+  expect(decode(encode({ ...plan, boons: ["missing-boon"] }))).toBeNull();
+  expect(decode(encode({ ...plan, keepsake: "not-a-keepsake" }))).toBeNull();
+
+  // Reject duplicate core boon slots
+  const twoAttacks = {
+    ...fresh(),
+    boons: ["divine-strike", "lightning-strike"],
+  };
+  expect(decode(encode(twoAttacks))).toBeNull();
+
+  // Reject boon conflicting with equipped aspect
+  const phalanxShot = boons.find((b) => b.name === "Phalanx Shot")!;
+  const beowulfConflict = {
+    ...fresh(),
+    weapon: "aegis",
+    aspect: "Beowulf",
+    boons: [phalanxShot.id],
+  };
+  expect(boonConflict(phalanxShot, beowulfConflict)).toBe("Aspect of Beowulf");
+  expect(decode(encode(beowulfConflict))).toBeNull();
+
+  // Reject conflicting hammers
+  const conflictingPair = hammers.find((h) => h.conflicts.length > 0)!;
+  const conflictOther = hammers.find(
+    (h) =>
+      h.weapon === conflictingPair.weapon &&
+      conflictingPair.conflicts.includes(h.name),
+  )!;
+  const badHammers = {
+    ...fresh(),
+    weapon: conflictingPair.weapon,
+    aspect: "Zagreus",
+    hammers: [conflictingPair.id, conflictOther.id],
+  };
+  expect(decode(encode(badHammers))).toBeNull();
 });

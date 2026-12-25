@@ -217,6 +217,7 @@ export function jsonLdForGod(godName: string, description: string): JsonLd[] {
   return [
     breadcrumbJsonLd([
       { name: "Home", path: "/" },
+      { name: "Hades II", path: "/hades2" },
       { name: "Gods & Characters", path: "/hades2/gods" },
       {
         name: godName,
@@ -330,7 +331,9 @@ export function jsonLdForCauldronList(): JsonLd[] {
 
   const incantationItems = Object.values(
     incantationsData as Record<string, { name: string }>,
-  ).map((incantation) => ({ name: incantation.name }));
+  )
+    .map((incantation) => ({ name: incantation.name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   return listPageJsonLd(
     {

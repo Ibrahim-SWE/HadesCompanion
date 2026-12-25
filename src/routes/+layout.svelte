@@ -67,8 +67,10 @@
   function resolveSwitchHref(path: string): ResolvedPathname {
     const target = switchGame(path);
     if (target.startsWith("/hades1/gods?god=")) {
-      const god = target.slice("/hades1/gods?god=".length);
-      return resolve(`/hades1/[section]?god=${god}`, { section: "gods" });
+      const god = decodeURIComponent(target.slice("/hades1/gods?god=".length));
+      return resolve(`/hades1/[section]?god=${encodeURIComponent(god)}`, {
+        section: "gods",
+      });
     }
     if (target.startsWith("/hades2/gods/")) {
       const god = target.slice("/hades2/gods/".length);
@@ -100,6 +102,19 @@
 
   let navLinks = $derived(first ? firstLinks : onGame ? secondLinks : []);
   let mobileMenuOpen = $state(false);
+  let headerEl = $state<HTMLElement | undefined>();
+
+  function handleWindowKeydown(e: KeyboardEvent) {
+    if (e.key === "Escape" && mobileMenuOpen) {
+      mobileMenuOpen = false;
+    }
+  }
+
+  function handleWindowClick(e: MouseEvent) {
+    if (mobileMenuOpen && headerEl && !headerEl.contains(e.target as Node)) {
+      mobileMenuOpen = false;
+    }
+  }
 
   function isActive(href: string): boolean {
     const path = page.url.pathname;
@@ -139,6 +154,7 @@
   });
 </script>
 
+<svelte:window onkeydown={handleWindowKeydown} onclick={handleWindowClick} />
 {#if seo}
   <SeoHead {...seo} />
 {/if}
@@ -159,12 +175,13 @@
 >
   <a
     href="#main-content"
-    class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-100 focus:rounded-md focus:border focus:border-[#46f08f]/50 focus:bg-[#153320] focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-widest focus:text-[#ccff90] focus:shadow-[0_4px_20px_rgba(0,0,0,0.6)] focus:outline-none"
+    class="skip-link sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-100 focus:rounded-md focus:border focus:border-[#46f08f]/50 focus:bg-[#153320] focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-widest focus:text-[#ccff90] focus:shadow-[0_4px_20px_rgba(0,0,0,0.6)] focus:outline-none"
   >
     Skip to content
   </a>
 
   <header
+    bind:this={headerEl}
     class="siteHeader sticky top-0 z-50 w-full bg-[#0a140d]/95 backdrop-blur-md border-b border-[#1c3623] shadow-[0_4px_20px_rgba(0,0,0,0.4)]"
   >
     <div
@@ -176,7 +193,7 @@
       >
         <div class="relative w-6 h-6 shrink-0">
           <div
-            class="absolute inset-0 bg-[#46f08f] rounded-full blur-sm opacity-0 group-hover:opacity-40 transition-opacity"
+            class="brand-glow absolute inset-0 bg-[#46f08f] rounded-full blur-sm opacity-0 group-hover:opacity-40 transition-opacity"
           ></div>
           <img
             src={FAVICON_PATH}
@@ -187,9 +204,9 @@
           />
         </div>
         <span
-          class="text-[#ccff90] font-serif tracking-widest uppercase text-sm md:text-base truncate max-w-37.5 sm:max-w-none shadow-black drop-shadow-md"
+          class="brand-title text-[#ccff90] font-serif tracking-widest uppercase text-sm md:text-base truncate max-w-37.5 sm:max-w-none shadow-black drop-shadow-md"
         >
-          Hades <span class="text-[#46f08f]">Companion</span>
+          Hades <span class="brand-accent text-[#46f08f]">Companion</span>
         </span>
       </a>
 
@@ -198,8 +215,12 @@
         <a
           aria-label="Player profiles"
           title="Player profiles"
-          href={resolve(`/profiles?game=${first ? "hades1" : "hades2"}`)}
-          class="text-[#dfca9d] p-1"
+          href={first
+            ? resolve("/profiles?game=hades1")
+            : onGame
+              ? resolve("/profiles?game=hades2")
+              : resolve("/profiles")}
+          class="inline-flex items-center justify-center min-w-10 min-h-10 rounded-md text-[#dfca9d] hover:opacity-80 transition-opacity"
         >
          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2z"/></svg>
         </a>
@@ -225,9 +246,10 @@
 
           <button
             type="button"
-            class="lg:hidden flex items-center justify-center w-8 h-8 rounded-md border border-[#1c3623] bg-[#0a140d] text-[#8da693] hover:bg-[#153320] hover:text-[#ccff90] hover:border-[#46f08f] transition-all"
+            class="menu-btn lg:hidden flex items-center justify-center w-10 h-10 rounded-md border border-[#1c3623] bg-[#0a140d] text-[#8da693] hover:bg-[#153320] hover:text-[#ccff90] hover:border-[#46f08f] transition-all"
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav"
             onclick={toggleMobileMenu}
           >
             {#if mobileMenuOpen}
@@ -286,6 +308,7 @@
 
       {#if mobileMenuOpen}
         <nav
+          id="mobile-nav"
           class="drawer lg:hidden border-t border-[#1c3623] bg-[#0a140d]/98 px-3 py-3 backdrop-blur-lg shadow-xl max-w-300 mx-auto w-full"
           aria-label="Main navigation"
         >
@@ -294,7 +317,7 @@
               <a
                 href={link.href}
                 aria-current={isActive(link.href) ? "page" : undefined}
-                class="block px-3 py-2.5 rounded-md text-xs font-mono uppercase tracking-widest transition-all text-center border {isActive(
+                class="drawer-link block px-3 py-2.5 rounded-md text-xs font-mono uppercase tracking-widest transition-all text-center border {isActive(
                   link.href,
                 )
                   ? 'bg-[#153320] text-[#ccff90] border-[#46f08f]/30 shadow-[0_0_8px_rgba(70,240,143,0.1)]'
@@ -331,7 +354,7 @@
           Ibrahim
         </a>
       </p>
-      <p class="m-0 opacity-60">
+      <p class="footer-disclaimer m-0">
         This is an unofficial fan project and is not affiliated with Supergiant
         Games.<br />All artworks are the copyrighted property of Supergiant
         Games.

@@ -119,13 +119,23 @@
     margin: 0 0 0.35rem;
   }
   label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.5rem;
+    padding: 0.25rem 0.5rem;
     font-size: 0.88rem;
     color: #c8c6b8;
+    cursor: pointer;
   }
   input {
+    width: 1rem;
+    height: 1rem;
     accent-color: #d6bc7b;
-    vertical-align: middle;
-    margin-right: 0.4rem;
+  }
+  input:focus-visible {
+    outline: 2px solid #d6bc7b;
+    outline-offset: 2px;
   }
   @media (max-width: 580px) {
     .choice {
