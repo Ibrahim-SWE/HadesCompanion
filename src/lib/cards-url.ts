@@ -54,8 +54,8 @@ function parseLegacyManualCards(
   const names: string[] = [];
 
   for (const token of parseCommaSeparated(params.get(LEGACY_CARDS_URL_PARAM))) {
-    const cardNumber = parseInt(token, 10);
-    if (Number.isNaN(cardNumber)) continue;
+    if (!/^\d+$/.test(token)) continue;
+    const cardNumber = Number(token);
 
     const name = numberToName.get(cardNumber);
     if (!name || names.includes(name)) continue;
@@ -72,8 +72,8 @@ function parseGraspBudget(params: URLSearchParams): number {
   const raw = params.get(GRASP_URL_PARAM) ?? params.get(LEGACY_GRASP_URL_PARAM);
   if (raw === null) return DEFAULT_GRASP_BUDGET;
 
-  const parsed = parseInt(raw, 10);
-  if (Number.isNaN(parsed)) return DEFAULT_GRASP_BUDGET;
+  if (!/^-?\d+$/.test(raw.trim())) return DEFAULT_GRASP_BUDGET;
+  const parsed = Number(raw.trim());
   return clampGraspBudget(parsed);
 }
 

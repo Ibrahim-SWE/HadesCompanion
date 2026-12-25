@@ -200,15 +200,25 @@
     return getFilterState(searchQuery);
   }
 
+  let copyError = $state(false);
+
   async function copyShareLink() {
-    await navigator.clipboard.writeText(
-      buildShareUrl(getLiveShareState(), SITE_ORIGIN),
-    );
-    linkCopied = true;
-    closeMenus();
-    setTimeout(() => {
-      linkCopied = false;
-    }, 2000);
+    copyError = false;
+    try {
+      await navigator.clipboard.writeText(
+        buildShareUrl(getLiveShareState(), SITE_ORIGIN),
+      );
+      linkCopied = true;
+      closeMenus();
+      setTimeout(() => {
+        linkCopied = false;
+      }, 2000);
+    } catch {
+      copyError = true;
+      setTimeout(() => {
+        copyError = false;
+      }, 3000);
+    }
   }
 
   function shareOn(target: "reddit" | "x") {
@@ -380,6 +390,8 @@
   <div class="relative" {@attach clickOutside(() => closeMenu(key))}>
     <button
       type="button"
+      aria-expanded={openMenu === key}
+      aria-haspopup="true"
       onclick={() => toggleMenu(key)}
       class="{filterChip} {count > 0
         ? 'bg-[#153320] border-[#46f08f]/60 text-[#ccff90]'
@@ -419,6 +431,12 @@
 )}
   <button
     type="button"
+    aria-pressed={value === true ? "true" : value === false ? "mixed" : "false"}
+    aria-label="{label}: {value === true
+      ? 'included'
+      : value === false
+        ? 'excluded'
+        : 'any'}"
     class="{filterChip} {getToggleStyles(value)}"
     onclick={() => cycleTriState(value, set)}
   >
@@ -436,6 +454,11 @@
   </button>
 {/snippet}
 
+<svelte:window
+  onkeydown={(e) => {
+    if (e.key === "Escape" && openMenu) closeMenus();
+  }}
+/>
 <Container>
   <div class="w-full max-w-300 mx-auto text-[#e5f4e7] p-2 sm:p-3 font-serif">
     <header class="flex flex-col pb-1.5 border-b border-[#58ffa5]/25 mb-2">
@@ -460,7 +483,7 @@
         {@render filterMenu("gods", "Gods & Characters", "w-44", godOptions)}
 
         <label
-          class="inline-flex min-w-28 items-center gap-2 rounded-md border border-[#2d5a3c] bg-[#153320] px-2.5 py-1.5 shadow-[inset_0_1px_0_rgba(70,240,143,0.08)] sm:min-w-40"
+          class="inline-flex min-w-28 items-center gap-2 rounded-md border border-[#2d5a3c] bg-[#153320] px-2.5 py-1.5 shadow-[inset_0_1px_0_rgba(70,240,143,0.08)] focus-within:border-[#46f08f] focus-within:ring-1 focus-within:ring-[#46f08f]/60 sm:min-w-40"
         >
           <span class="text-[#46f08f] text-xs" aria-hidden="true">⌕</span>
           <input
@@ -496,7 +519,7 @@
           type="button"
           class="{filterChip} {hasActiveFilters
             ? 'border-[#2d5a3c] bg-transparent text-[#46f08f] hover:bg-[#153320] hover:border-[#46f08f]/50'
-            : 'border-[#1c3623] bg-transparent text-[#4a5a4e] opacity-50 cursor-default'}"
+            : 'border-[#1c3623] bg-transparent text-[#8da693] opacity-75 cursor-default'}"
           disabled={!hasActiveFilters}
           onclick={clearFilters}
         >
@@ -506,13 +529,15 @@
         <div class="relative" {@attach clickOutside(() => closeMenu("share"))}>
           <button
             type="button"
+            aria-expanded={openMenu === "share"}
+            aria-haspopup="true"
             onclick={() => toggleMenu("share")}
             class="{filterChip} bg-[#0d1c13] border-[#2d5a3c] text-[#b3c2b7] hover:border-[#46f08f]/40"
           >
             <span
               class="text-[0.65rem] uppercase tracking-widest text-[#46f08f]"
             >
-              {linkCopied ? "Copied!" : "Share"}
+              {linkCopied ? "Copied!" : copyError ? "Copy failed" : "Share"}
             </span>
             <span class="text-[0.55rem] opacity-60">
               {openMenu === "share" ? "▲" : "▼"}

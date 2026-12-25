@@ -51,9 +51,11 @@
   let unlockedSet = $derived(new Set(unlockedIncantations));
   let incantationFilter = $state<"all" | "locked" | "unlocked">("all");
   let showResetConfirm = $state(false);
+  let ready = $state(false);
+  let loadedSuccessfully = false;
 
-  // --- localStorage persistence ---
-  onMount(() => {
+  function loadProgress() {
+    let ok = true;
     try {
       const raw = progress.getItem(INCANTATIONS_STORAGE_KEY);
       if (raw) {
@@ -62,10 +64,14 @@
           unlockedIncantations = parsed.filter(
             (v): v is string => typeof v === "string",
           );
+        } else {
+          ok = false;
         }
+      } else {
+        unlockedIncantations = [];
       }
     } catch {
-      /* Storage unavailable */
+      ok = false;
     }
     try {
       const filterRaw = progress.getItem(FILTER_STORAGE_KEY);
@@ -75,14 +81,35 @@
         filterRaw === "unlocked"
       ) {
         incantationFilter = filterRaw;
+      } else if (!filterRaw) {
+        incantationFilter = "all";
       }
     } catch {
-      /* Storage unavailable */
+      ok = false;
     }
+    loadedSuccessfully = ok;
+    ready = ok;
+  }
+
+  // --- localStorage persistence ---
+  onMount(() => {
+    loadProgress();
+    const onStorage = (e: StorageEvent) => {
+      if (
+        !e.key ||
+        e.key === "hades2:active" ||
+        e.key.endsWith(INCANTATIONS_STORAGE_KEY) ||
+        e.key.endsWith(FILTER_STORAGE_KEY)
+      ) {
+        loadProgress();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   });
 
   $effect(() => {
-    if (!browser) return;
+    if (!browser || !ready || !loadedSuccessfully) return;
     try {
       progress.setItem(
         INCANTATIONS_STORAGE_KEY,
@@ -94,7 +121,7 @@
   });
 
   $effect(() => {
-    if (!browser) return;
+    if (!browser || !ready || !loadedSuccessfully) return;
     try {
       progress.setItem(FILTER_STORAGE_KEY, incantationFilter);
     } catch {

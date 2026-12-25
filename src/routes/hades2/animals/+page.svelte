@@ -60,18 +60,25 @@
   let unlockedPets = $state<string[]>([]);
   let unlockedPetsSet = $derived(new Set(unlockedPets));
   let bondLevels = $state<Record<string, number>>({});
+  let ready = $state(false);
+  let loadedSuccessfully = false;
 
-  onMount(() => {
+  function loadProgress() {
+    let ok = true;
     try {
       const raw = progress.getItem(UNLOCKED_PETS_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
           unlockedPets = parsed.filter((v): v is string => typeof v === "string");
+        } else {
+          ok = false;
         }
+      } else {
+        unlockedPets = [];
       }
     } catch {
-      /* Storage unavailable */
+      ok = false;
     }
     try {
       const rawLevels = progress.getItem(BOND_LEVELS_KEY);
@@ -85,15 +92,37 @@
             }
           }
           bondLevels = cleaned;
+        } else {
+          ok = false;
         }
+      } else {
+        bondLevels = {};
       }
     } catch {
-      /* Storage unavailable */
+      ok = false;
     }
+    loadedSuccessfully = ok;
+    ready = ok;
+  }
+
+  onMount(() => {
+    loadProgress();
+    const onStorage = (e: StorageEvent) => {
+      if (
+        !e.key ||
+        e.key === "hades2:active" ||
+        e.key.endsWith(UNLOCKED_PETS_KEY) ||
+        e.key.endsWith(BOND_LEVELS_KEY)
+      ) {
+        loadProgress();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   });
 
   $effect(() => {
-    if (!browser) return;
+    if (!browser || !ready || !loadedSuccessfully) return;
     try {
       progress.setItem(UNLOCKED_PETS_KEY, JSON.stringify(unlockedPets));
     } catch {
@@ -102,7 +131,7 @@
   });
 
   $effect(() => {
-    if (!browser) return;
+    if (!browser || !ready || !loadedSuccessfully) return;
     try {
       progress.setItem(BOND_LEVELS_KEY, JSON.stringify(bondLevels));
     } catch {

@@ -39,14 +39,16 @@
     }
   }
 
-  onMount(() => {
-    if (!browser) return;
+  let ready = $state(false);
+  let loadedSuccessfully = false;
 
+  function loadProgress() {
+    let ok = true;
     try {
       const raw = progress.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") {
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
           const restored: Record<string, ToolStatus> = {};
           for (const [toolName, value] of Object.entries(parsed)) {
             if (
@@ -57,15 +59,37 @@
             }
           }
           toolStatuses = restored;
+        } else {
+          ok = false;
         }
+      } else {
+        toolStatuses = {};
       }
     } catch {
-      /* Storage unavailable */
+      ok = false;
     }
+    loadedSuccessfully = ok;
+    ready = ok;
+  }
+
+  onMount(() => {
+    if (!browser) return;
+    loadProgress();
+    const onStorage = (e: StorageEvent) => {
+      if (
+        !e.key ||
+        e.key === "hades2:active" ||
+        e.key.endsWith(STORAGE_KEY)
+      ) {
+        loadProgress();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   });
 
   $effect(() => {
-    if (!browser) return;
+    if (!browser || !ready || !loadedSuccessfully) return;
     try {
       progress.setItem(STORAGE_KEY, JSON.stringify(toolStatuses));
     } catch {

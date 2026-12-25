@@ -2,24 +2,40 @@
   import { onMount } from "svelte";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
+  import SeoHead from "#lib/components/SeoHead.svelte";
   import {
     active,
     addProfile,
-    listProfiles,
-    snapshot,
     base,
-    type Profile,
+    deleteProfile,
+    listProfiles,
+    renameProfile,
+    sanitizeFilename,
+    snapshot,
     type Game,
+    type Profile,
   } from "#lib/profiles.ts";
   import { decode } from "#lib/hades1/plan.ts";
+
   let game = $state<Game>("hades1");
   let profiles = $state<Profile[]>([base]);
-  let current = $state(base);
+  let current = $state<Profile>(base);
   let name = $state("");
+  let editName = $state("");
+  let renaming = $state(false);
+  let confirmingDelete = $state(false);
+  let fileInput = $state<HTMLInputElement | undefined>();
   let message = $state("");
-  function load(g: Game) {
+
+  function errorMessage(err: unknown): string {
+    return err instanceof Error ? err.message : "Something went wrong.";
+  }
+
+  function load(g: Game, clearMessage = true) {
     game = g;
-    message = "";
+    renaming = false;
+    confirmingDelete = false;
+    if (clearMessage) message = "";
     try {
       profiles = listProfiles(game);
       current = active(game);
@@ -27,69 +43,133 @@
       message = "Browser storage is unavailable.";
     }
   }
+
   onMount(() =>
     load(page.url.searchParams.get("game") === "hades2" ? "hades2" : "hades1"),
   );
+
   function select(profile: Profile) {
     try {
       localStorage.setItem(game + ":active", profile.id);
-      load(game);
+      load(game, false);
+      message = `Switched to ${profile.name}.`;
     } catch {
       message = "Browser storage is unavailable.";
     }
   }
+
   function create() {
     try {
-      select(addProfile(game, name));
+      const created = addProfile(game, name);
+      localStorage.setItem(game + ":active", created.id);
       name = "";
+      load(game, false);
+      message = `Created and switched to ${created.name}.`;
     } catch (e) {
-      message = String(e);
+      message = errorMessage(e);
     }
   }
-  function download() {
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(
-      new Blob([JSON.stringify(snapshot(game, current))], {
-        type: "application/json",
-      }),
-    );
-    link.download = game + "-" + current.name + ".json";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+
+  function beginRename() {
+    editName = current.name;
+    renaming = true;
+    confirmingDelete = false;
   }
+
+  function saveRename() {
+    try {
+      const updated = renameProfile(game, current.id, editName);
+      load(game, false);
+      message = `Renamed profile to ${updated.name}.`;
+    } catch (e) {
+      message = errorMessage(e);
+    }
+  }
+
+  function confirmRemove() {
+    const removedName = current.name;
+    try {
+      deleteProfile(game, current.id);
+      load(game, false);
+      message = `Deleted ${removedName}. Switched to Default.`;
+    } catch (e) {
+      message = errorMessage(e);
+    }
+  }
+
+  function download() {
+    try {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(
+        new Blob([JSON.stringify(snapshot(game, current), null, 2)], {
+          type: "application/json",
+        }),
+      );
+      link.download = `${game}-${sanitizeFilename(current.name)}.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+      message = `Exported ${current.name}.`;
+    } catch {
+      message = "Could not export profile backup.";
+    }
+  }
+
   async function upload(file?: File) {
     if (!file) return;
     try {
-      if (file.size > 1000000) throw new Error("File too large.");
-      const data = JSON.parse(await file.text());
+      if (file.size > 1_000_000) throw new Error("File is too large (max 1 MB).");
+      const data: unknown = JSON.parse(await file.text());
       if (
-        data.version !== 1 ||
-        data.game !== game ||
-        !data.values ||
-        typeof data.name !== "string" ||
-        (data.values.plan && !decode(data.values.plan))
-      )
-        throw new Error("Choose a valid backup for this game.");
-      select(
-        addProfile(
-          game,
-          name.trim() || data.name.slice(0, 30) + " (import)",
-          data.values,
-        ),
+        !data ||
+        typeof data !== "object" ||
+        Array.isArray(data)
+      ) {
+        throw new Error("Choose a valid backup file for this game.");
+      }
+      const record = data as Record<string, unknown>;
+      if (
+        record.version !== 1 ||
+        record.game !== game ||
+        typeof record.name !== "string" ||
+        !record.values ||
+        typeof record.values !== "object" ||
+        Array.isArray(record.values)
+      ) {
+        throw new Error("Choose a valid backup file for this game.");
+      }
+      const values = record.values as Record<string, unknown>;
+      if (
+        game === "hades1" &&
+        typeof values.plan === "string" &&
+        values.plan !== "" &&
+        !decode(values.plan)
+      ) {
+        throw new Error("The build plan in this backup is invalid.");
+      }
+      const imported = addProfile(
+        game,
+        name.trim() || record.name.trim().slice(0, 30) + " (import)",
+        values,
       );
+      localStorage.setItem(game + ":active", imported.id);
       name = "";
+      load(game, false);
+      message = `Imported and switched to ${imported.name}.`;
     } catch (e) {
-      message = String(e);
+      message = errorMessage(e);
+    } finally {
+      if (fileInput) fileInput.value = "";
     }
   }
 </script>
 
-<svelte:head>
-  <title>Profiles | Hades Companion</title><meta
-    name="robots"
-    content="noindex"
-  />
-</svelte:head>
+<SeoHead
+  title="Profiles | Hades Companion"
+  description="Manage local player profiles and export or import progress backups."
+  canonicalPath="/profiles"
+  noindex={true}
+/>
+
 <div class="guide">
   <h1>Player profiles</h1>
   <p>
@@ -97,30 +177,78 @@
     clearing site storage.
   </p>
   <div class="bar">
-    <button aria-pressed={game === "hades1"} onclick={() => load("hades1")}>
+    <button
+      type="button"
+      aria-pressed={game === "hades1"}
+      onclick={() => load("hades1")}
+    >
       Hades
     </button>
-    <button aria-pressed={game === "hades2"} onclick={() => load("hades2")}>
+    <button
+      type="button"
+      aria-pressed={game === "hades2"}
+      onclick={() => load("hades2")}
+    >
       Hades II
     </button>
   </div>
   <div class="tile">
+    <small>Active profile</small>
     <h2>{current.name}</h2>
     <div class="bar">
-      {#each profiles as p (p.id)}<button
+      {#each profiles as p (p.id)}
+        <button
+          type="button"
           aria-pressed={current.id === p.id}
           onclick={() => select(p)}
         >
           {p.name}
-        </button>{/each}
+        </button>
+      {/each}
     </div>
     <div class="bar">
-      <button onclick={download}>Export progress</button><a
-        href={resolve(game === "hades1" ? "/hades1" : "/hades2")}
-      >
+      <button type="button" onclick={download}>Export progress</button>
+      {#if current.id !== base.id}
+        <button type="button" onclick={beginRename}>Rename</button>
+        {#if confirmingDelete}
+          <button type="button" onclick={confirmRemove}>Confirm delete</button>
+          <button type="button" onclick={() => (confirmingDelete = false)}>
+            Cancel
+          </button>
+        {:else}
+          <button
+            type="button"
+            onclick={() => {
+              confirmingDelete = true;
+              renaming = false;
+            }}
+          >
+            Delete
+          </button>
+        {/if}
+      {/if}
+      <a href={resolve(game === "hades1" ? "/hades1" : "/hades2")}>
         Continue →
       </a>
     </div>
+    {#if renaming}
+      <form
+        class="bar"
+        onsubmit={(e) => {
+          e.preventDefault();
+          saveRename();
+        }}
+      >
+        <input
+          placeholder="Updated profile name"
+          aria-label="Updated profile name"
+          bind:value={editName}
+          maxlength="40"
+        />
+        <button type="submit">Save name</button>
+        <button type="button" onclick={() => (renaming = false)}>Cancel</button>
+      </form>
+    {/if}
   </div>
   <form
     class="bar"
@@ -137,12 +265,15 @@
     />
     <button type="submit">Create profile</button>
   </form>
-  <label>
-    Import as a new profile <input
+  <div class="bar">
+    <label for="profile-import">Import backup as a new profile</label>
+    <input
+      id="profile-import"
+      bind:this={fileInput}
       type="file"
-      accept=".json"
+      accept=".json,application/json"
       onchange={(e) => upload(e.currentTarget.files?.[0])}
     />
-  </label>
-  <p role="status">{message}</p>
+  </div>
+  <p role="status" aria-live="polite">{message}</p>
 </div>
