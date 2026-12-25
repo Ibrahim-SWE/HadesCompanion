@@ -5,16 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "npm run generate:sitemap && npm run sort:boons && vite build",
+    "build": "npm run catalog -- check && npm run generate:sitemap && vite build",
     "generate:sitemap": "node --experimental-strip-types scripts/generate-sitemap.ts",
-    "sort:boons": "node --experimental-strip-types scripts/sort-boons-json.ts",
     "preview": "vite preview",
     "prepare": "svelte-kit sync",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "lint": "prettier --check . && eslint .",
     "format": "prettier --write .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "catalog": "node scripts/catalog.ts"
   },
   "devDependencies": {
     "@eslint/compat": "^2.1.1",

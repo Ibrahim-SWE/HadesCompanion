@@ -9,4 +9,9 @@ dist
 .DS_Store
 *.DS_Store
 .cursor
-.vscode.cloudflare/
+.vscode
+.cloudflare/
+
+.catalog/
+playwright-report/
+test-results/
