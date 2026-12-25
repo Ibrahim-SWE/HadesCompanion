@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import {
     active,
@@ -30,8 +31,12 @@
     load(page.url.searchParams.get("game") === "hades2" ? "hades2" : "hades1"),
   );
   function select(profile: Profile) {
-    localStorage.setItem(game + ":active", profile.id);
-    load(game);
+    try {
+      localStorage.setItem(game + ":active", profile.id);
+      load(game);
+    } catch {
+      message = "Browser storage is unavailable.";
+    }
   }
   function create() {
     try {
@@ -110,7 +115,9 @@
         </button>{/each}
     </div>
     <div class="bar">
-      <button onclick={download}>Export progress</button><a href={"/" + game}>
+      <button onclick={download}>Export progress</button><a
+        href={resolve(game === "hades1" ? "/hades1" : "/hades2")}
+      >
         Continue →
       </a>
     </div>

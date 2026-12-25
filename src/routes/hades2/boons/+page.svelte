@@ -19,6 +19,7 @@
   import { SITE_ORIGIN } from "#lib/seo.ts";
   import { browser } from "$app/env";
   import { replaceState } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import type { BoonData } from "#lib/types/hades2.ts";
   import { onMount } from "svelte";
@@ -105,8 +106,8 @@
 
   $effect(() => {
     if (!browser || syncingToUrl) return;
-    page.url.pathname;
-    page.url.search;
+    void page.url.pathname;
+    void page.url.search;
     hydrateFromPageUrl();
   });
 
@@ -134,7 +135,14 @@
     if (boonFilterUrlMatchesState(state, location)) return;
 
     syncingToUrl = true;
-    replaceState(buildBoonFilterReplaceHref(state, location.pathname), {});
+    const href = buildBoonFilterReplaceHref(state, "/hades2/boons");
+    const search = href.includes("?") ? href.slice(href.indexOf("?")) : "";
+    replaceState(
+      resolve(
+        search ? `/hades2/boons${search as `?${string}`}` : "/hades2/boons",
+      ),
+      {},
+    );
     syncingToUrl = false;
   }
 

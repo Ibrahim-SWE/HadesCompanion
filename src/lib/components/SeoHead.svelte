@@ -41,6 +41,7 @@
   <meta name="twitter:description" content={description} />
   <meta name="twitter:image" content={image} />
   {#each jsonLdSchemas as schema, index (index)}
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -- serializeJsonLd escapes "<" to prevent script breakouts -->
     {@html `<script type="application/ld+json">${serializeJsonLd(schema)}</script>`}
   {/each}
 </svelte:head>

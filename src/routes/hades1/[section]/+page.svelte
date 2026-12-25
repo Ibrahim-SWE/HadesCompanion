@@ -4,6 +4,7 @@
   import { onMount } from "svelte";
   import { page } from "$app/state";
   import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { sections } from "#lib/games.ts";
   import { gods, gifts, sources, boons } from "#lib/hades1/catalog.ts";
   import { fresh, decode, encode } from "#lib/hades1/plan.ts";
@@ -75,7 +76,19 @@
     const url = new URL((page.shallow?.url ?? page.url).href);
     url.searchParams.delete("build");
     if (save) progress.setItem("hades1:plan", encode(plan));
-    void goto(url, { replace: true, shallow: true, reset: false });
+    void goto(
+      resolve(
+        url.search
+          ? `/hades1/[section]${url.search as `?${string}`}`
+          : "/hades1/[section]",
+        { section },
+      ),
+      {
+        replace: true,
+        shallow: true,
+        reset: false,
+      },
+    );
   }
 </script>
 
@@ -83,7 +96,7 @@
   <small>Hades · Zagreus</small>
   <h1>{sections[section][0]}</h1>
   <div class="bar">
-    <a href="/hades1/build">
+    <a href={resolve("/hades1/[section]", { section: "build" })}>
       Build · {plan.boons.length} boons · {plan.hammers.length} Hammers
     </a>
     <label>
@@ -107,15 +120,29 @@
   {:else if section === "weapons" || section === "hammers"}
     <Arms bind:plan mode={section} {spoilers} />
   {:else if section === "gods" || section === "curses"}
-    {#if god}<a href="/hades1/gods">All gods</a>{/if}
+    {#if god}<a href={resolve("/hades1/[section]", { section: "gods" })}
+        >All gods</a
+      >{/if}
     <div class="tiles">
       {#each gods.filter((g) => (!god || god === g.name) && (section !== "curses" || g.curse)) as g (g.id)}
         <article class="tile">
           <small>{g.curse || "Boons"}</small>
-          <h2><a href={"/hades1/gods?god=" + g.name}>{g.name}</a></h2>
+          <h2>
+            <a
+              href={resolve(
+                `/hades1/[section]?god=${encodeURIComponent(g.name)}`,
+                { section: "gods" },
+              )}>{g.name}</a
+            >
+          </h2>
           <p>{g.effect}</p>
           <p>{gifts.find((x) => x.giver === g.name)?.name}</p>
-          <a href={"/hades1/boons?god=" + g.name}>
+          <a
+            href={resolve(
+              `/hades1/[section]?god=${encodeURIComponent(g.name)}`,
+              { section: "boons" },
+            )}
+          >
             View {boons.filter((b) => b.gods.includes(g.name)).length} boons →
           </a>
         </article>

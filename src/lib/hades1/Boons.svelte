@@ -2,6 +2,7 @@
   import { browser } from "$app/env";
   import { page } from "$app/state";
   import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { boons, gods, reverse, type Boon } from "./catalog.ts";
   import type { Plan } from "./plan.ts";
   let { plan = $bindable(), spoilers }: { plan: Plan; spoilers: boolean } =
@@ -19,7 +20,19 @@
     const url = new URL((page.shallow?.url ?? page.url).href);
     if (value) url.searchParams.set(key, value);
     else url.searchParams.delete(key);
-    void goto(url, { replace: true, shallow: true, reset: false });
+    void goto(
+      resolve(
+        url.search
+          ? `/hades1/[section]${url.search as `?${string}`}`
+          : "/hades1/[section]",
+        { section: "boons" },
+      ),
+      {
+        replace: true,
+        shallow: true,
+        reset: false,
+      },
+    );
   }
   const results = $derived(
     boons.filter(
@@ -58,7 +71,11 @@
       ·
     {/if}
     {#if boons.some((x) => x.name === name)}
-      <a href={"/hades1/boons?q=" + encodeURIComponent(name)}>{name}</a>
+      <a
+        href={resolve(`/hades1/[section]?q=${encodeURIComponent(name)}`, {
+          section: "boons",
+        })}>{name}</a
+      >
     {:else}{name}{/if}
   {/each}
 {/snippet}
@@ -99,7 +116,7 @@
       {spoilers ? "Beowulf" : "Hidden shield aspect"}
     </option>
   </select>
-  <a href="/hades1/boons">Clear</a>
+  <a href={resolve("/hades1/[section]", { section: "boons" })}>Clear</a>
 </div>
 <p>{results.length} boons · Copy the page URL to share your filters.</p>
 <div class="tiles">

@@ -14,6 +14,7 @@
   } from "#lib/animals-url.ts";
   import { browser } from "$app/env";
   import { replaceState } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { onMount } from "svelte";
 
@@ -70,6 +71,7 @@
         }
       }
     } catch {
+      /* Storage unavailable */
     }
     try {
       const rawLevels = progress.getItem(BOND_LEVELS_KEY);
@@ -86,6 +88,7 @@
         }
       }
     } catch {
+      /* Storage unavailable */
     }
   });
 
@@ -94,6 +97,7 @@
     try {
       progress.setItem(UNLOCKED_PETS_KEY, JSON.stringify(unlockedPets));
     } catch {
+      /* Storage unavailable */
     }
   });
 
@@ -102,6 +106,7 @@
     try {
       progress.setItem(BOND_LEVELS_KEY, JSON.stringify(bondLevels));
     } catch {
+      /* Storage unavailable */
     }
   });
 
@@ -180,8 +185,8 @@
 
   $effect(() => {
     if (!browser || syncingToUrl) return;
-    page.url.pathname;
-    page.url.search;
+    void page.url.pathname;
+    void page.url.search;
     hydrateFromPageUrl();
   });
 
@@ -210,8 +215,14 @@
     }
 
     syncingToUrl = true;
+    const href = buildPetReplaceHref(activeTab, "/hades2/animals", defaultPetKey);
+    const search = href.includes("?") ? href.slice(href.indexOf("?")) : "";
     replaceState(
-      buildPetReplaceHref(activeTab, location.pathname, defaultPetKey),
+      resolve(
+        search
+          ? `/hades2/animals${search as `?${string}`}`
+          : "/hades2/animals",
+      ),
       {},
     );
     syncingToUrl = false;

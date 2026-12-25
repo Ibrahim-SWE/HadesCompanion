@@ -1,5 +1,9 @@
 <script module lang="ts">
   let tooltipSeq = 0;
+  function nextTooltipId() {
+    tooltipSeq += 1;
+    return `boon-tooltip-${tooltipSeq}`;
+  }
 </script>
 
 <script lang="ts">
@@ -12,7 +16,7 @@
   import type { Attachment } from "svelte/attachments";
   import type { Snippet } from "svelte";
 
-  const tooltipId = `boon-tooltip-${++tooltipSeq}`;
+  const tooltipId = nextTooltipId();
 
   let {
     boon: boonProp,

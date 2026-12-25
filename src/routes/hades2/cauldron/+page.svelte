@@ -64,7 +64,9 @@
           );
         }
       }
-    } catch {}
+    } catch {
+      /* Storage unavailable */
+    }
     try {
       const filterRaw = progress.getItem(FILTER_STORAGE_KEY);
       if (
@@ -74,7 +76,9 @@
       ) {
         incantationFilter = filterRaw;
       }
-    } catch {}
+    } catch {
+      /* Storage unavailable */
+    }
   });
 
   $effect(() => {
@@ -84,14 +88,18 @@
         INCANTATIONS_STORAGE_KEY,
         JSON.stringify(unlockedIncantations),
       );
-    } catch {}
+    } catch {
+      /* Storage unavailable */
+    }
   });
 
   $effect(() => {
     if (!browser) return;
     try {
       progress.setItem(FILTER_STORAGE_KEY, incantationFilter);
-    } catch {}
+    } catch {
+      /* Storage unavailable */
+    }
   });
 
   // --- Toggle logic ---

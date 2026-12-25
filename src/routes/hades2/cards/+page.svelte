@@ -26,6 +26,7 @@
   import { SITE_ORIGIN } from "#lib/seo.ts";
   import { browser } from "$app/env";
   import { afterNavigate, replaceState } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { onMount, tick } from "svelte";
 
@@ -132,8 +133,8 @@
 
   $effect(() => {
     if (!browser || syncingToUrl) return;
-    page.url.pathname;
-    page.url.search;
+    void page.url.pathname;
+    void page.url.search;
     hydrateFromPageUrl();
   });
 
@@ -191,8 +192,16 @@
     }
 
     syncingToUrl = true;
+    const href = buildCardBuildReplaceHref(
+      state,
+      "/hades2/cards",
+      grid.nameToNumber,
+    );
+    const search = href.includes("?") ? href.slice(href.indexOf("?")) : "";
     replaceState(
-      buildCardBuildReplaceHref(state, location.pathname, grid.nameToNumber),
+      resolve(
+        search ? `/hades2/cards${search as `?${string}`}` : "/hades2/cards",
+      ),
       {},
     );
     queueMicrotask(() => {
@@ -459,11 +468,9 @@
       >
         Plan your arcana build and share it. Cards are shown in their in-game position.
         <span class="lg:hidden">Tap a card for details.</span>
-        {" "}
         <span class="hidden lg:inline"
           >Click cards to add or remove from your build.</span
         >
-        {" "}
         Max upgraded rank is achievable by Circe's boon
         <BoonHover name="Lapis Lazuli Insight" class="font-semibold text-[#a4bea9]"
           >Lapis Lazuli Insight</BoonHover
@@ -650,9 +657,7 @@
           {#snippet overlays()}
             {@render cardImageOverlays(details)}
           {/snippet}
-          {#snippet children()}
-            {@render cardDetails(card, details)}
-          {/snippet}
+          {@render cardDetails(card, details)}
         </ArcanaCardTile>
       {/each}
     </div>

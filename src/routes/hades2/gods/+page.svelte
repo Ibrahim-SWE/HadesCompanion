@@ -89,7 +89,9 @@
               <div class="flex flex-col gap-1 pointer-events-auto">
                 {#if h2.keepsake}
                   <a
-                    href={`${resolve("/hades2/keepsakes")}#keepsake-${encodeURIComponent(h2.keepsake)}`}
+                    href={resolve(
+                      `/hades2/keepsakes#keepsake-${encodeURIComponent(h2.keepsake)}`,
+                    )}
                     class="flex items-start justify-between gap-1.5 bg-[#153320] border border-[#2d5a3c] rounded px-2 py-1.5 shadow-[inset_0_1px_0_rgba(70,240,143,0.1)] hover:border-[#46f08f]/60 hover:bg-[#1a3f28] transition-colors relative z-20 min-w-0"
                   >
                     <span

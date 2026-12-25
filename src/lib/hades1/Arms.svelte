@@ -4,6 +4,8 @@
   import { compatible, type Plan } from "./plan.ts";
   import { page } from "$app/state";
   import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
+  import { SvelteURL } from "svelte/reactivity";
   let {
     plan = $bindable(),
     spoilers,
@@ -32,11 +34,23 @@
     ),
   );
   function change(weapon: string, a = "") {
-    const url = new URL((page.shallow?.url ?? page.url).href);
+    const url = new SvelteURL((page.shallow?.url ?? page.url).href);
     url.search = "";
     if (weapon) url.searchParams.set("weapon", weapon);
     if (a) url.searchParams.set("aspect", a);
-    void goto(url, { replace: true, shallow: true, reset: false });
+    void goto(
+      resolve(
+        url.search
+          ? `/hades1/[section]${url.search as `?${string}`}`
+          : "/hades1/[section]",
+        { section: "hammers" },
+      ),
+      {
+        replace: true,
+        shallow: true,
+        reset: false,
+      },
+    );
   }
   function equip(weapon: string, name: string) {
     plan.weapon = weapon;
@@ -96,7 +110,12 @@
   {#each weapons.filter((w) => !id || id === w.id) as w (w.id)}
     <div class="bar">
       <h2>{w.name} · {w.code}</h2>
-      <small>{w.unlock}</small><a href={"/hades1/hammers?weapon=" + w.id}>
+      <small>{w.unlock}</small><a
+        href={resolve(
+          `/hades1/[section]?weapon=${encodeURIComponent(w.id)}`,
+          { section: "hammers" },
+        )}
+      >
         Hammers
       </a>
     </div>
@@ -119,10 +138,10 @@
                 {equipped ? "Equipped" : "Equip"}
               </button>
               <a
-                href={"/hades1/hammers?weapon=" +
-                  w.id +
-                  "&aspect=" +
-                  encodeURIComponent(a.name)}
+                href={resolve(
+                  `/hades1/[section]?weapon=${encodeURIComponent(w.id)}&aspect=${encodeURIComponent(a.name)}`,
+                  { section: "hammers" },
+                )}
               >
                 Compatible Hammers
               </a>
@@ -130,7 +149,7 @@
             {#if equipped}
               <label>
                 Rank <select bind:value={plan.level}>
-                  {#each a.costs as _, i (i)}<option value={i + 1}>
+                  {#each { length: a.costs.length }, i (i)}<option value={i + 1}>
                       {i + 1}
                     </option>{/each}
                 </select>

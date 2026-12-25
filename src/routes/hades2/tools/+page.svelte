@@ -59,14 +59,18 @@
           toolStatuses = restored;
         }
       }
-    } catch {}
+    } catch {
+      /* Storage unavailable */
+    }
   });
 
   $effect(() => {
     if (!browser) return;
     try {
       progress.setItem(STORAGE_KEY, JSON.stringify(toolStatuses));
-    } catch {}
+    } catch {
+      /* Storage unavailable */
+    }
   });
 
   const totalTools = toolsData.length;

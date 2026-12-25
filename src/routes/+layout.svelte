@@ -19,13 +19,14 @@
 
   let seo = $derived(page.data.seo);
 
+  import type { ResolvedPathname } from "$app/types";
   import { sectionKeys, sections, switchGame } from "#lib/games.ts";
   let first = $derived(page.url.pathname.startsWith("/hades1"));
   let onGame = $derived(first || page.url.pathname.startsWith("/hades2"));
-  const firstLinks = [
-    { href: "/hades1", label: "Home", shortLabel: "Home" },
+  const firstLinks: { href: ResolvedPathname; label: string; shortLabel: string }[] = [
+    { href: resolve("/hades1"), label: "Home", shortLabel: "Home" },
     ...sectionKeys.map((key) => ({
-      href: "/hades1/" + key,
+      href: resolve("/hades1/[section]", { section: key }),
       label: sections[key][0],
       shortLabel:
         key === "mirror"
@@ -37,41 +38,65 @@
   ];
 
   type NavLink = {
-    href:
-      | "/hades2"
-      | "/hades2/gods"
-      | "/hades2/boons"
-      | "/hades2/weapons"
-      | "/hades2/cards"
-      | "/hades2/keepsakes"
-      | "/hades2/curses"
-      | "/hades2/animals"
-      | "/hades2/tools"
-      | "/hades2/cauldron";
+    href: ResolvedPathname;
     label: string;
     shortLabel?: string;
   };
 
   const secondLinks: NavLink[] = [
-    { href: "/hades2", label: "Home" },
+    { href: resolve("/hades2"), label: "Home" },
     {
-      href: "/hades2/gods",
+      href: resolve("/hades2/gods"),
       label: "Gods & Characters",
       shortLabel: "Gods & Chars",
     },
-    { href: "/hades2/boons", label: "Boons" },
-    { href: "/hades2/cards", label: "Arcana Cards", shortLabel: "Cards" },
-    { href: "/hades2/weapons", label: "Weapons" },
-    { href: "/hades2/keepsakes", label: "Keepsakes" },
-    { href: "/hades2/curses", label: "Curses" },
+    { href: resolve("/hades2/boons"), label: "Boons" },
+    { href: resolve("/hades2/cards"), label: "Arcana Cards", shortLabel: "Cards" },
+    { href: resolve("/hades2/weapons"), label: "Weapons" },
+    { href: resolve("/hades2/keepsakes"), label: "Keepsakes" },
+    { href: resolve("/hades2/curses"), label: "Curses" },
     {
-      href: "/hades2/animals",
+      href: resolve("/hades2/animals"),
       label: "Animal Familiars",
       shortLabel: "Familiars",
     },
-    { href: "/hades2/tools", label: "Gathering Tools", shortLabel: "Tools" },
-    { href: "/hades2/cauldron", label: "The Cauldron", shortLabel: "Cauldron" },
+    { href: resolve("/hades2/tools"), label: "Gathering Tools", shortLabel: "Tools" },
+    { href: resolve("/hades2/cauldron"), label: "The Cauldron", shortLabel: "Cauldron" },
   ];
+
+  function resolveSwitchHref(path: string): ResolvedPathname {
+    const target = switchGame(path);
+    if (target.startsWith("/hades1/gods?god=")) {
+      const god = target.slice("/hades1/gods?god=".length);
+      return resolve(`/hades1/[section]?god=${god}`, { section: "gods" });
+    }
+    if (target.startsWith("/hades2/gods/")) {
+      const god = target.slice("/hades2/gods/".length);
+      return resolve("/hades2/gods/[god]", { god });
+    }
+    if (target.startsWith("/hades1/")) {
+      const section = target.slice("/hades1/".length) as (typeof sectionKeys)[number];
+      return resolve("/hades1/[section]", { section });
+    }
+    switch (target) {
+      case "/hades1":
+        return resolve("/hades1");
+      case "/hades2":
+        return resolve("/hades2");
+      case "/hades2/gods":
+        return resolve("/hades2/gods");
+      case "/hades2/boons":
+        return resolve("/hades2/boons");
+      case "/hades2/weapons":
+        return resolve("/hades2/weapons");
+      case "/hades2/keepsakes":
+        return resolve("/hades2/keepsakes");
+      case "/hades2/curses":
+        return resolve("/hades2/curses");
+      default:
+        return resolve("/hades2");
+    }
+  }
 
   let navLinks = $derived(first ? firstLinks : onGame ? secondLinks : []);
   let mobileMenuOpen = $state(false);
@@ -109,7 +134,7 @@
         /* Optional */
       }
     }
-    page.url.pathname;
+    void page.url.pathname;
     mobileMenuOpen = false;
   });
 </script>
@@ -146,7 +171,7 @@
       class="headerTop flex items-center justify-between gap-3 px-4 py-2 max-w-300 mx-auto w-full"
     >
       <a
-        href="/?choose"
+        href={resolve("/?choose")}
         class="brand flex items-center gap-2.5 min-w-0 shrink hover:opacity-80 transition-opacity group"
       >
         <div class="relative w-6 h-6 shrink-0">
@@ -170,17 +195,30 @@
 
       <div class="flex items-center gap-2 shrink-0">
         <Offline />
-        <a aria-label="Player profiles" title="Player profiles" href={first?"/profiles?game=hades1":"/profiles?game=hades2"} class="text-[#dfca9d] p-1">
+        <a
+          aria-label="Player profiles"
+          title="Player profiles"
+          href={resolve(`/profiles?game=${first ? "hades1" : "hades2"}`)}
+          class="text-[#dfca9d] p-1"
+        >
          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2z"/></svg>
         </a>
         {#if onGame}
           <a
             class="switcher"
-            href={first &&
-            page.url.pathname === "/hades1/gods" &&
-            (browser ? page.url.searchParams : new URLSearchParams()).get("god")
-              ? switchGame("/hades1/gods/" + (browser ? page.url.searchParams : new URLSearchParams()).get("god"))
-              : switchGame(page.url.pathname)}
+            href={resolveSwitchHref(
+              first &&
+                page.url.pathname === "/hades1/gods" &&
+                (browser ? page.url.searchParams : new URLSearchParams()).get(
+                  "god",
+                )
+                ? "/hades1/gods/" +
+                    (browser
+                      ? page.url.searchParams
+                      : new URLSearchParams()
+                    ).get("god")
+                : page.url.pathname,
+            )}
           >
             ⇄ {first ? "Hades II" : "Hades"}
           </a>

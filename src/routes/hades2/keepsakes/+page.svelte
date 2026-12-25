@@ -33,7 +33,9 @@
           );
         }
       }
-    } catch {}
+    } catch {
+      /* Storage unavailable */
+    }
     try {
       const filterRaw = progress.getItem(FILTER_STORAGE_KEY);
       if (
@@ -43,7 +45,9 @@
       ) {
         keepsakeFilter = filterRaw;
       }
-    } catch {}
+    } catch {
+      /* Storage unavailable */
+    }
   });
 
   $effect(() => {
@@ -53,14 +57,18 @@
         UNLOCKED_STORAGE_KEY,
         JSON.stringify(unlockedKeepsakes),
       );
-    } catch {}
+    } catch {
+      /* Storage unavailable */
+    }
   });
 
   $effect(() => {
     if (!browser) return;
     try {
       progress.setItem(FILTER_STORAGE_KEY, keepsakeFilter);
-    } catch {}
+    } catch {
+      /* Storage unavailable */
+    }
   });
 
   function toggleKeepsake(name: string) {

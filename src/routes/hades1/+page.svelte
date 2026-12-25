@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from "$app/paths";
   import { sections, sectionKeys } from "#lib/games.ts";
 </script>
 
@@ -10,7 +11,7 @@
   </header>
   <div class="tiles">
     {#each sectionKeys as key (key)}
-      <a class="tile" href={"/hades1/" + key}>
+      <a class="tile" href={resolve("/hades1/[section]", { section: key })}>
         <h2>{sections[key][0]} ↗</h2>
         <p>{sections[key][1]}</p>
       </a>

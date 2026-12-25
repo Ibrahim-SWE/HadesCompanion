@@ -12,6 +12,7 @@
   } from "#lib/weapons-url.ts";
   import { browser } from "$app/env";
   import { replaceState } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { onMount } from "svelte";
 
@@ -78,8 +79,8 @@
 
   $effect(() => {
     if (!browser || syncingToUrl) return;
-    page.url.pathname;
-    page.url.search;
+    void page.url.pathname;
+    void page.url.search;
     hydrateFromPageUrl();
   });
 
@@ -115,8 +116,18 @@
     }
 
     syncingToUrl = true;
+    const href = buildWeaponReplaceHref(
+      activeTab,
+      "/hades2/weapons",
+      defaultWeaponKey,
+    );
+    const search = href.includes("?") ? href.slice(href.indexOf("?")) : "";
     replaceState(
-      buildWeaponReplaceHref(activeTab, location.pathname, defaultWeaponKey),
+      resolve(
+        search
+          ? `/hades2/weapons${search as `?${string}`}`
+          : "/hades2/weapons",
+      ),
       {},
     );
     syncingToUrl = false;

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
   let remember = $state(false);
   onMount(() => {
@@ -12,7 +13,7 @@
         (game === "/hades1" || game === "/hades2") &&
         !page.url.searchParams.has("choose")
       )
-        void goto(game, { replace: true });
+        void goto(resolve(game), { replace: true });
     } catch {
       /* Browsing still works without storage. */
     }
@@ -33,7 +34,7 @@
   <div class="gates">
     {#each ["Zagreus", "Melinoë"] as hero, i (hero)}
       {const href = $derived(i === 0 ? "/hades1" : "/hades2")}
-      <a {href} onclick={() => choose(href)}>
+      <a href={resolve(href)} onclick={() => choose(href)}>
         <span>{hero}</span><strong>Hades {i === 0 ? "" : "II"}</strong>
       </a>
     {/each}
