@@ -3,8 +3,8 @@ import {
   decodeBuildMask,
   encodeBuildMask,
   manualCardsFromBuildMask,
-} from "$lib/cards-url-codec";
-import { SITE_ORIGIN } from "$lib/seo";
+} from "#lib/cards-url-codec.ts";
+import { SITE_ORIGIN } from "#lib/seo.ts";
 
 export const CARDS_PATH = "/hades2/cards";
 

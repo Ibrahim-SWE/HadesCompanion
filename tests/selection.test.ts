@@ -2,11 +2,11 @@ import { expect, test } from "vitest";
 import {
   parseWeaponFromSearchParams,
   buildWeaponReplaceHref,
-} from "$lib/weapons-url";
+} from "#lib/weapons-url.ts";
 import {
   parsePetFromSearchParams,
   buildPetReplaceHref,
-} from "$lib/animals-url";
+} from "#lib/animals-url.ts";
 
 test("previously shared weapon links survive a round trip", () => {
   const href = "/hades2/weapons?weapon=Witch%27s+Staff";

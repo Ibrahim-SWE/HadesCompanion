@@ -1,11 +1,11 @@
 <script lang="ts">
-  import Container from "$lib/components/Container.svelte";
-  import LazyEnhancedImg from "$lib/components/LazyEnhancedImg.svelte";
-  import LazyMiscImg from "$lib/components/LazyMiscImg.svelte";
-  import { browser } from "$app/environment";
+  import Container from "#lib/components/Container.svelte";
+  import LazyEnhancedImg from "#lib/components/LazyEnhancedImg.svelte";
+  import LazyMiscImg from "#lib/components/LazyMiscImg.svelte";
+  import { browser } from "$app/env";
   import { onMount } from "svelte";
-  import { loadToolImage } from "$lib/assets/toolImages";
-  import toolsData from "$lib/data/hades2/tools.json";
+  import { loadToolImage } from "#lib/assets/toolImages.ts";
+  import toolsData from "#lib/data/hades2/tools.json";
 
   const STORAGE_KEY = "hades2:tool-statuses";
 
@@ -146,7 +146,7 @@
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
       {#each toolsData as tool (tool.name)}
-        {@const status = toolStatuses[tool.name] ?? "locked"}
+        {const status = $derived(toolStatuses[tool.name] ?? "locked")}
         <button
           type="button"
           aria-pressed={status !== "locked"}

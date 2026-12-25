@@ -1,13 +1,13 @@
 <script lang="ts">
   import "./layout.css";
-  import "$lib/fonts/roboto.css";
+  import "#lib/fonts/roboto.css";
   import robotoLatin from "@fontsource-variable/roboto/files/roboto-latin-wght-normal.woff2?url";
-  import SeoHead from "$lib/components/SeoHead.svelte";
-  import { FAVICON_PATH } from "$lib/seo";
+  import SeoHead from "#lib/components/SeoHead.svelte";
+  import { FAVICON_PATH } from "#lib/seo.ts";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
-  import { CARDS_PATH } from "$lib/cards-url";
+  import { CARDS_PATH } from "#lib/cards-url.ts";
   import type { Snippet } from "svelte";
 
   let { children }: { children: Snippet } = $props();
@@ -68,8 +68,8 @@
 
     e.preventDefault();
     void goto(resolve(CARDS_PATH), {
-      replaceState: true,
-      keepFocus: true,
+      replace: true,
+      reset: false,
       state: { arcanaCardsReset: true },
     });
   }
@@ -96,7 +96,6 @@
 </svelte:head>
 <div
   class="mainContainer bg-[#07110b] min-h-dvh flex flex-col items-center font-sans"
-  class:homepage={page.url.pathname === "/"}
 >
   <a
     href="#main-content"

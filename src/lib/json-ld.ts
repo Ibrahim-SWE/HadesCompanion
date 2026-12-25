@@ -1,14 +1,14 @@
-import boonsData from "$lib/data/hades2/boons.json";
-import alchemyData from "$lib/data/hades2/alchemy.json";
-import incantationsData from "$lib/data/hades2/incantations.json";
-import arcanaCardsData from "$lib/data/hades2/arcana_cards.json";
-import cursesData from "$lib/data/hades2/curses.json";
-import keepsakesData from "$lib/data/hades2/keepsakes.json";
-import petsData from "$lib/data/hades2/pets.json";
-import toolsData from "$lib/data/hades2/tools.json";
-import weaponsData from "$lib/data/hades2/weapons.json";
-import godsData from "$lib/data/gods.json";
-import { absoluteUrl, PAGE_SEO, SITE_NAME, type SeoMeta } from "$lib/seo";
+import boonsData from "#lib/data/hades2/boons.json";
+import alchemyData from "#lib/data/hades2/alchemy.json";
+import incantationsData from "#lib/data/hades2/incantations.json";
+import arcanaCardsData from "#lib/data/hades2/arcana_cards.json";
+import cursesData from "#lib/data/hades2/curses.json";
+import keepsakesData from "#lib/data/hades2/keepsakes.json";
+import petsData from "#lib/data/hades2/pets.json";
+import toolsData from "#lib/data/hades2/tools.json";
+import weaponsData from "#lib/data/hades2/weapons.json";
+import godsData from "#lib/data/gods.json";
+import { absoluteUrl, PAGE_SEO, SITE_NAME, type SeoMeta } from "#lib/seo.ts";
 
 export type JsonLd = Record<string, unknown>;
 

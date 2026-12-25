@@ -153,8 +153,8 @@
       class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 w-full"
     >
       {#each features as f (f.title)}
-        {@const featured = f.featured ?? false}
-        {@const spanClass = f.colSpan === 2 ? "col-span-2" : ""}
+        {const featured = $derived(f.featured ?? false)}
+        {const spanClass = $derived(f.colSpan === 2 ? "col-span-2" : "")}
 
         <a href={resolve(f.route)} class="{spanClass} flex min-w-0 h-full">
           {#snippet cardContent()}

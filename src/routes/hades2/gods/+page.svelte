@@ -1,11 +1,11 @@
 <script lang="ts">
-  import Container from "$lib/components/Container.svelte";
-  import LazyEnhancedImg from "$lib/components/LazyEnhancedImg.svelte";
-  import { loadGodImage } from "$lib/assets/godImages";
-  import { getGodTypeLabel } from "$lib/god-display";
-  import godsData from "$lib/data/gods.json";
+  import Container from "#lib/components/Container.svelte";
+  import LazyEnhancedImg from "#lib/components/LazyEnhancedImg.svelte";
+  import { loadGodImage } from "#lib/assets/godImages.ts";
+  import { getGodTypeLabel } from "#lib/god-display.ts";
+  import godsData from "#lib/data/gods.json";
   import { resolve } from "$app/paths";
-  import type { GodDetails } from "$lib/types/hades2";
+  import type { GodDetails } from "#lib/types/hades2.ts";
 
   const gods = godsData as Record<string, GodDetails>;
   const sortedGodsArray: [string, GodDetails][] = Object.entries(gods).sort(
@@ -33,14 +33,14 @@
       class="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-1.5"
     >
       {#each sortedGodsArray as [god, godData] (god)}
-        {@const h2 = godData.hades_2}
+        {const h2 = $derived(godData.hades_2)}
 
         <article
           class="flex w-full min-w-0 flex-col gap-1.5 bg-linear-to-r from-[#0a140d] to-[#0d1c13] border border-[#1c3623] border-l-[3px] rounded-md p-2 shadow-[0_2px_10px_rgba(0,0,0,0.5)] relative overflow-hidden transition-all hover:border-[#46f08f]/50 hover:shadow-[0_2px_14px_rgba(70,240,143,0.1)] group"
           style="border-left-color: #46f08f;"
         >
           <a
-            href={resolve(`/hades2/gods/${god}`)}
+            href={resolve("/hades2/gods/[god]", { god })}
             class="absolute inset-0 z-0"
             aria-label={`View ${god}`}
           ></a>

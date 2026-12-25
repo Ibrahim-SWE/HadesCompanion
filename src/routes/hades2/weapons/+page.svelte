@@ -1,16 +1,16 @@
 <script lang="ts">
-  import Container from "$lib/components/Container.svelte";
-  import LazyEnhancedImg from "$lib/components/LazyEnhancedImg.svelte";
-  import LazyMiscImg from "$lib/components/LazyMiscImg.svelte";
-  import { loadWeaponImage } from "$lib/assets/weaponImages";
-  import weaponsData from "$lib/data/hades2/weapons.json";
+  import Container from "#lib/components/Container.svelte";
+  import LazyEnhancedImg from "#lib/components/LazyEnhancedImg.svelte";
+  import LazyMiscImg from "#lib/components/LazyMiscImg.svelte";
+  import { loadWeaponImage } from "#lib/assets/weaponImages.ts";
+  import weaponsData from "#lib/data/hades2/weapons.json";
   import {
     ALL_WEAPONS_KEY,
     buildWeaponReplaceHref,
     parseWeaponFromSearchParams,
     weaponUrlMatchesState,
-  } from "$lib/weapons-url";
-  import { browser } from "$app/environment";
+  } from "#lib/weapons-url.ts";
+  import { browser } from "$app/env";
   import { replaceState } from "$app/navigation";
   import { page } from "$app/state";
   import { onMount } from "svelte";

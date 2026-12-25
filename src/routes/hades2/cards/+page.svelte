@@ -1,14 +1,14 @@
 <script lang="ts">
-  import ArcanaCardTile from "$lib/components/ArcanaCardTile.svelte";
-  import BoonHover from "$lib/components/BoonHover.svelte";
-  import Container from "$lib/components/Container.svelte";
-  import LazyMiscImg from "$lib/components/LazyMiscImg.svelte";
-  import { buildArcanaGrid } from "$lib/arcana-grid";
+  import ArcanaCardTile from "#lib/components/ArcanaCardTile.svelte";
+  import BoonHover from "#lib/components/BoonHover.svelte";
+  import Container from "#lib/components/Container.svelte";
+  import LazyMiscImg from "#lib/components/LazyMiscImg.svelte";
+  import { buildArcanaGrid } from "#lib/arcana-grid.ts";
   import {
     computeActiveCards,
     isAwakeningCard,
     sumGraspCost,
-  } from "$lib/arcana-awakening";
+  } from "#lib/arcana-awakening.ts";
   import {
     buildCardBuildReplaceHref,
     buildCardBuildShareSummary,
@@ -21,10 +21,10 @@
     MIN_GRASP_BUDGET,
     parseCardBuildFromSearchParams,
     type CardBuildState,
-  } from "$lib/cards-url";
-  import cardsData from "$lib/data/hades2/arcana_cards.json";
-  import { SITE_ORIGIN } from "$lib/seo";
-  import { browser } from "$app/environment";
+  } from "#lib/cards-url.ts";
+  import cardsData from "#lib/data/hades2/arcana_cards.json";
+  import { SITE_ORIGIN } from "#lib/seo.ts";
+  import { browser } from "$app/env";
   import { afterNavigate, replaceState } from "$app/navigation";
   import { page } from "$app/state";
   import { onMount, tick } from "svelte";
@@ -632,10 +632,10 @@
 
     <div class="grid grid-cols-5 items-stretch gap-1.5 sm:gap-2">
       {#each cards as [card, details] (card)}
-        {@const cardNumber = grid.nameToNumber.get(card)!}
-        {@const isManual = manualSet.has(card)}
-        {@const isAwakened = awakenedSet.has(card)}
-        {@const isAwakening = isAwakeningCard(card)}
+        {const cardNumber = $derived(grid.nameToNumber.get(card)!)}
+        {const isManual = $derived(manualSet.has(card))}
+        {const isAwakened = $derived(awakenedSet.has(card))}
+        {const isAwakening = $derived(isAwakeningCard(card))}
         <ArcanaCardTile
           {card}
           {cardNumber}
@@ -658,11 +658,11 @@
     </div>
 
     {#if detailCard}
-      {@const details = cardsData[
+      {const details = $derived(cardsData[
         detailCard as keyof typeof cardsData
-      ] as CardDetails}
-      {@const isDetailAwakening = isAwakeningCard(detailCard)}
-      {@const isDetailManual = manualSet.has(detailCard)}
+      ] as CardDetails)}
+      {const isDetailAwakening = $derived(isAwakeningCard(detailCard))}
+      {const isDetailManual = $derived(manualSet.has(detailCard))}
       <div
         class="lg:hidden sticky bottom-2 z-30 mt-3 flex flex-col gap-2 rounded-lg border border-l-4 bg-linear-to-r from-[#0a140d] to-[#0d1c13] p-3 shadow-[0_0_20px_rgba(70,240,143,0.25),0_4px_15px_rgba(0,0,0,0.8)]
           {isDetailAwakening && awakenedSet.has(detailCard)

@@ -1,20 +1,20 @@
 <script lang="ts">
-  import { browser } from "$app/environment";
+  import { browser } from "$app/env";
   import { onMount } from "svelte";
-  import BoonDescriptionRich from "$lib/components/BoonDescriptionRich.svelte";
-  import Container from "$lib/components/Container.svelte";
-  import LazyEnhancedImg from "$lib/components/LazyEnhancedImg.svelte";
-  import LazyMiscImg from "$lib/components/LazyMiscImg.svelte";
-  import { loadAlchemyImage } from "$lib/assets/alchemyImages";
-  import { loadIncantationImage } from "$lib/assets/incantationImages";
-  import alchemyData from "$lib/data/hades2/alchemy.json";
-  import incantationsData from "$lib/data/hades2/incantations.json";
+  import BoonDescriptionRich from "#lib/components/BoonDescriptionRich.svelte";
+  import Container from "#lib/components/Container.svelte";
+  import LazyEnhancedImg from "#lib/components/LazyEnhancedImg.svelte";
+  import LazyMiscImg from "#lib/components/LazyMiscImg.svelte";
+  import { loadAlchemyImage } from "#lib/assets/alchemyImages.ts";
+  import { loadIncantationImage } from "#lib/assets/incantationImages.ts";
+  import alchemyData from "#lib/data/hades2/alchemy.json";
+  import incantationsData from "#lib/data/hades2/incantations.json";
   import type {
     AlchemyRecipe,
     DescriptionPart,
     Incantation,
     ResourceCost,
-  } from "$lib/types/hades2";
+  } from "#lib/types/hades2.ts";
   import type { Snippet } from "svelte";
 
   const alchemyRecipes = Object.entries(alchemyData) as [
@@ -545,7 +545,7 @@
         <!-- Mobile cards -->
         <div class="lg:hidden p-1.5 space-y-1.5 text-xs sm:text-sm leading-snug">
           {#each filteredIncantations as { item } (item.name)}
-            {@const isUnlocked = unlockedSet.has(item.name)}
+            {const isUnlocked = $derived(unlockedSet.has(item.name))}
             <div
               role="button"
               tabindex="0"
@@ -626,7 +626,7 @@
           </thead>
           <tbody>
             {#each filteredIncantations as { item } (item.name)}
-              {@const isUnlocked = unlockedSet.has(item.name)}
+              {const isUnlocked = $derived(unlockedSet.has(item.name))}
               <tr
                 role="button"
                 tabindex="0"

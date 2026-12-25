@@ -1,6 +1,6 @@
 <script lang="ts">
   import LazyMiscImg from "./LazyMiscImg.svelte";
-  import type { DescriptionPart } from "$lib/types/hades2";
+  import type { DescriptionPart } from "#lib/types/hades2.ts";
 
   let {
     parts,

@@ -1,17 +1,17 @@
 <script lang="ts">
-  import Container from "$lib/components/Container.svelte";
-  import LazyEnhancedImg from "$lib/components/LazyEnhancedImg.svelte";
-  import LazyMiscImg from "$lib/components/LazyMiscImg.svelte";
-  import BoonHover from "$lib/components/BoonHover.svelte";
-  import { loadPetImage } from "$lib/assets/petImages";
-  import petsData from "$lib/data/hades2/pets.json";
+  import Container from "#lib/components/Container.svelte";
+  import LazyEnhancedImg from "#lib/components/LazyEnhancedImg.svelte";
+  import LazyMiscImg from "#lib/components/LazyMiscImg.svelte";
+  import BoonHover from "#lib/components/BoonHover.svelte";
+  import { loadPetImage } from "#lib/assets/petImages.ts";
+  import petsData from "#lib/data/hades2/pets.json";
   import {
     ALL_PETS_KEY,
     buildPetReplaceHref,
     parsePetFromSearchParams,
     petUrlMatchesState,
-  } from "$lib/animals-url";
-  import { browser } from "$app/environment";
+  } from "#lib/animals-url.ts";
+  import { browser } from "$app/env";
   import { replaceState } from "$app/navigation";
   import { page } from "$app/state";
   import { onMount } from "svelte";
@@ -297,7 +297,7 @@
         All
       </button>
       {#each pets as [petKey, pet] (petKey)}
-        {@const theme = petThemes[petKey] || petThemes.Frinos}
+        {const theme = $derived(petThemes[petKey] || petThemes.Frinos)}
         <button
           type="button"
           class="bg-[#0d1a12] border px-2.5 py-1 rounded text-xs uppercase tracking-wider cursor-pointer transition-all duration-200 {activeTab ===
@@ -348,15 +348,15 @@
     <div class="flex flex-col gap-2">
       {#each pets as [petKey, pet] (petKey)}
         {#if activeTab === ALL_PETS_KEY || activeTab === petKey}
-          {@const theme = petThemes[petKey] || petThemes.Frinos}
-          {@const isPetUnlocked = unlockedPetsSet.has(petKey)}
-          {@const petBondList = petBonds(pet)}
-          {@const totalBondLevels = petBondList.reduce(
+          {const theme = $derived(petThemes[petKey] || petThemes.Frinos)}
+          {const isPetUnlocked = $derived(unlockedPetsSet.has(petKey))}
+          {const petBondList = $derived(petBonds(pet))}
+          {const totalBondLevels = $derived(petBondList.reduce(
             (sum, b) => sum + (bondLevels[b.bondName] ?? 0),
             0,
-          )}
-          {@const totalBondMax = petBondList.length * MAX_BOND_LEVEL}
-          {@const bondSummaryPercent = totalBondMax === 0 ? 0 : Math.round((totalBondLevels / totalBondMax) * 100)}
+          ))}
+          {const totalBondMax = $derived(petBondList.length * MAX_BOND_LEVEL)}
+          {const bondSummaryPercent = $derived(totalBondMax === 0 ? 0 : Math.round((totalBondLevels / totalBondMax) * 100))}
 
           <article
             class="flex flex-col gap-2 bg-linear-to-r border border-[#1c3623] border-l-4 rounded-lg p-2 sm:p-2.5 relative overflow-hidden transition-all duration-300 {isPetUnlocked
@@ -407,8 +407,8 @@
               aria-label={`${pet.name} bonds`}
             >
               {#each petBondList as bond (bond.bondName)}
-                {@const bondLevel = bondLevels[bond.bondName] ?? 0}
-                {@const bondProgressPercent = Math.round((bondLevel / MAX_BOND_LEVEL) * 100)}
+                {const bondLevel = $derived(bondLevels[bond.bondName] ?? 0)}
+                {const bondProgressPercent = $derived(Math.round((bondLevel / MAX_BOND_LEVEL) * 100))}
 
                 <div
                   role="button"

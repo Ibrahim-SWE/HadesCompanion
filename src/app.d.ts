@@ -6,7 +6,7 @@ declare global {
     // interface Error {}
     // interface Locals {}
     interface PageData {
-      seo?: import("$lib/seo").SeoMeta;
+      seo?: import("#lib/seo.ts").SeoMeta;
     }
     interface PageState {
       arcanaCardsReset?: boolean;

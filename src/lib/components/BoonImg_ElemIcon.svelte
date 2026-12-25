@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { loadMiscImage } from "$lib/assets/miscImages";
-  import { loadBoonImage, resolveBoonImagePath } from "$lib/assets/boonImages";
+  import { loadMiscImage } from "#lib/assets/miscImages.ts";
+  import { loadBoonImage, resolveBoonImagePath } from "#lib/assets/boonImages.ts";
   import type { Picture } from "@sveltejs/enhanced-img";
-  import type { BoonData } from "$lib/types/hades2";
+  import type { BoonData } from "#lib/types/hades2.ts";
 
   let { boon }: { boon: Pick<BoonData, "gods" | "name" | "image_path" | "element"> } = $props();
 

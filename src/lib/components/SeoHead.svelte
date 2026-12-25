@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { serializeJsonLd } from "$lib/json-ld";
+  import { serializeJsonLd } from "#lib/json-ld.ts";
   import {
     absoluteUrl,
     FAVICON_PATH,
     SITE_NAME,
     type SeoMeta,
-  } from "$lib/seo";
+  } from "#lib/seo.ts";
 
   let {
     title,

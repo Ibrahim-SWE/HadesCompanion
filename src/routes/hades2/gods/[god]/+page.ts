@@ -1,9 +1,9 @@
 import { error } from "@sveltejs/kit";
-import { loadGodImage } from "$lib/assets/godImages";
-import godsData from "$lib/data/gods.json";
-import { jsonLdForGod, withJsonLd } from "$lib/json-ld";
-import { absoluteUrl, godPageSeo } from "$lib/seo";
-import type { GodDetails } from "$lib/types/hades2";
+import { loadGodImage } from "#lib/assets/godImages.ts";
+import godsData from "#lib/data/gods.json";
+import { jsonLdForGod, withJsonLd } from "#lib/json-ld.ts";
+import { absoluteUrl, godPageSeo } from "#lib/seo.ts";
+import type { GodDetails } from "#lib/types/hades2.ts";
 import type { EntryGenerator, PageLoad } from "./$types";
 
 export const entries: EntryGenerator = () =>

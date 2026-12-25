@@ -3,12 +3,12 @@
 </script>
 
 <script lang="ts">
-  import { browser } from "$app/environment";
-  import { portal } from "$lib/actions/portal";
-  import { getBoonByName } from "$lib/boon-lookup";
+  import { browser } from "$app/env";
+  import { portal } from "#lib/actions/portal.ts";
+  import { getBoonByName } from "#lib/boon-lookup.ts";
   import BoonDescriptionRich from "./BoonDescriptionRich.svelte";
   import BoonImgElemIcon from "./BoonImg_ElemIcon.svelte";
-  import type { BoonData } from "$lib/types/hades2";
+  import type { BoonData } from "#lib/types/hades2.ts";
   import type { Attachment } from "svelte/attachments";
   import type { Snippet } from "svelte";
 
@@ -18,23 +18,22 @@
     boon: boonProp,
     name,
     class: className = "",
-    nested = false,
     children,
   }: {
     boon?: BoonData;
     name?: string;
     class?: string;
-    /** Use inside clickable parents — stops click propagation. */
-    nested?: boolean;
     children: Snippet;
   } = $props();
 
-  let trigger: HTMLSpanElement | undefined = $state();
+  let trigger: HTMLButtonElement | undefined = $state();
   let showPreview = $state(false);
   let previewTop = $state(0);
   let previewLeft = $state(0);
 
-  let resolvedBoon = $derived(boonProp ?? (name ? getBoonByName(name) : undefined));
+  let resolvedBoon = $derived(
+    boonProp ?? (name ? getBoonByName(name) : undefined),
+  );
 
   let godLabel = $derived(
     resolvedBoon
@@ -77,7 +76,7 @@
     showPreview = false;
   }
 
-  function captureTrigger(): Attachment<HTMLSpanElement> {
+  function captureTrigger(): Attachment<HTMLButtonElement> {
     return (element) => {
       trigger = element;
       return () => {
@@ -86,31 +85,32 @@
     };
   }
 
-  function stopParentActivation(event: Event) {
-    event.stopPropagation();
-  }
-
-  const triggerClass =
+  const triggerClass = $derived(
     "inline select-text cursor-help font-inherit text-inherit underline decoration-dotted decoration-[#46f08f]/50 underline-offset-2 " +
-    className;
+      className,
+  );
 </script>
 
 {#if resolvedBoon}
-  <span
+  <button
+    type="button"
     {@attach captureTrigger()}
     class={triggerClass}
     aria-describedby={showPreview ? tooltipId : undefined}
     onmouseenter={openPreview}
     onmouseleave={closePreview}
-    onclick={nested ? stopParentActivation : undefined}
-    onmousedown={nested ? stopParentActivation : undefined}
+    onfocus={openPreview}
+    onblur={closePreview}
+    onkeydown={(e) => {
+      if (e.key === "Escape") closePreview();
+    }}
   >
     {@render children()}
-  </span>
+  </button>
 
   {#if showPreview && browser}
     <div
-      use:portal
+      {@attach portal}
       id={tooltipId}
       class="pointer-events-none fixed z-9999 w-[260px] rounded-md border border-[#2a2a2a] bg-[#080808] p-2.5 shadow-[0_4px_20px_rgba(0,0,0,0.8)]"
       style="top: {previewTop}px; left: {previewLeft}px;"

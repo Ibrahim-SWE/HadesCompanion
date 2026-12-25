@@ -2,7 +2,7 @@ import {
   buildSelectionReplaceHref,
   parseSelectionFromSearchParams,
   selectionUrlMatchesState,
-} from "$lib/selection-url";
+} from "#lib/selection-url.ts";
 
 export const ALL_PETS_KEY = "all";
 export const PET_URL_PARAM = "pet";

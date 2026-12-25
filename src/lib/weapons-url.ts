@@ -2,7 +2,7 @@ import {
   buildSelectionReplaceHref,
   parseSelectionFromSearchParams,
   selectionUrlMatchesState,
-} from "$lib/selection-url";
+} from "#lib/selection-url.ts";
 
 export const ALL_WEAPONS_KEY = "all";
 export const WEAPON_URL_PARAM = "weapon";

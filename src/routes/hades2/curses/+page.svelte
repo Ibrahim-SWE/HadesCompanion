@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Container from "$lib/components/Container.svelte";
-  import cursesData from "$lib/data/hades2/curses.json";
+  import Container from "#lib/components/Container.svelte";
+  import cursesData from "#lib/data/hades2/curses.json";
   import { page } from "$app/state";
   import { resolve } from "$app/paths";
 
@@ -44,7 +44,7 @@
       class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-1.5 overflow-visible"
     >
       {#each Object.entries(curses) as [curse, details] (curse)}
-        {@const highlighted = curse === activeCurse}
+        {const highlighted = $derived(curse === activeCurse)}
 
         <a
           id="curse-{curse}"

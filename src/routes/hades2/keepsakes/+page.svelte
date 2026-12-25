@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { browser } from "$app/environment";
+  import { browser } from "$app/env";
   import { onMount } from "svelte";
-  import Container from "$lib/components/Container.svelte";
-  import LazyEnhancedImg from "$lib/components/LazyEnhancedImg.svelte";
-  import LazyMiscImg from "$lib/components/LazyMiscImg.svelte";
-  import BoonHover from "$lib/components/BoonHover.svelte";
-  import { loadKeepsakeImage } from "$lib/assets/keepsakeImages";
-  import keepsakesData from "$lib/data/hades2/keepsakes.json";
-  import godsData from "$lib/data/gods.json";
+  import Container from "#lib/components/Container.svelte";
+  import LazyEnhancedImg from "#lib/components/LazyEnhancedImg.svelte";
+  import LazyMiscImg from "#lib/components/LazyMiscImg.svelte";
+  import BoonHover from "#lib/components/BoonHover.svelte";
+  import { loadKeepsakeImage } from "#lib/assets/keepsakeImages.ts";
+  import keepsakesData from "#lib/data/hades2/keepsakes.json";
+  import godsData from "#lib/data/gods.json";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
 
@@ -324,8 +324,8 @@
       {:else}
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-1.5">
           {#each visibleKeepsakes as [, details] (details.name)}
-            {@const highlighted = details.name === activeKeepsake}
-            {@const isUnlocked = unlockedSet.has(details.name)}
+            {const highlighted = $derived(details.name === activeKeepsake)}
+            {const isUnlocked = $derived(unlockedSet.has(details.name))}
 
             <div
               id="keepsake-{details.name}"
@@ -376,7 +376,7 @@
                 >
                   {#if isGodProvider(details.provider)}
                     <a
-                      href={resolve(`/hades2/gods/${details.provider}`)}
+                      href={resolve("/hades2/gods/[god]", { god: details.provider })}
                       class="hover:text-[#ccff90] transition-colors"
                       onclick={(e) => e.stopPropagation()}
                       onkeydown={(e) => e.stopPropagation()}

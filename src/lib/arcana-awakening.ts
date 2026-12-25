@@ -1,10 +1,10 @@
-import type { ArcanaGrid } from "$lib/arcana-grid";
+import type { ArcanaGrid } from "#lib/arcana-grid.ts";
 import {
   getColumnIndices,
   getNeighborIndices,
   getRowIndices,
   isLineActive,
-} from "$lib/arcana-grid";
+} from "#lib/arcana-grid.ts";
 
 export const AWAKENING_CARD_NAMES = [
   "The Moon",

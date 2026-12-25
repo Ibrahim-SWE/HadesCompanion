@@ -1,7 +1,7 @@
 <script lang="ts">
   import BoonHover from "./BoonHover.svelte";
   import LazyMiscImg from "./LazyMiscImg.svelte";
-  import type { BoonPrerequisites, ElementRequirement } from "$lib/types/hades2";
+  import type { BoonPrerequisites, ElementRequirement } from "#lib/types/hades2.ts";
 
   let {
     prerequisites,
@@ -109,8 +109,8 @@
     {#if hasCondition(prerequisites)}
       <p class="m-0">{prerequisites.condition}</p>
     {:else if hasBoons(prerequisites)}
-      {@const groups = prerequisites.boons}
-      {@const label = boonsLabel(groups)}
+      {const groups = $derived(prerequisites.boons)}
+      {const label = $derived(boonsLabel(groups))}
       {#if label}
         <p class="m-0 text-[0.65rem] uppercase tracking-wide text-[#8da693]">
           {label}

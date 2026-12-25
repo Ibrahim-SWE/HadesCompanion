@@ -7,8 +7,8 @@
     getBoonStyleType,
     getOrderedRarityEffects,
     isChaosBlessing,
-  } from "$lib/boon-display";
-  import type { BoonData } from "$lib/types/hades2";
+  } from "#lib/boon-display.ts";
+  import type { BoonData } from "#lib/types/hades2.ts";
 
   let {
     boon,

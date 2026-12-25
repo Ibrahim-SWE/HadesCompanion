@@ -1,8 +1,8 @@
 <script lang="ts">
-  import SeoHead from "$lib/components/SeoHead.svelte";
+  import SeoHead from "#lib/components/SeoHead.svelte";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
-  import { PAGE_SEO } from "$lib/seo";
+  import { PAGE_SEO } from "#lib/seo.ts";
 
   let isNotFound = $derived(page.status === 404);
   let seo = $derived(isNotFound ? PAGE_SEO.notFound : PAGE_SEO.error);

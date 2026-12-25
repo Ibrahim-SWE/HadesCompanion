@@ -1,5 +1,5 @@
-import { CARD_COUNT } from "$lib/arcana-grid";
-import { filterManualCards, isAwakeningCard } from "$lib/arcana-awakening";
+import { CARD_COUNT } from "#lib/arcana-grid.ts";
+import { filterManualCards, isAwakeningCard } from "#lib/arcana-awakening.ts";
 
 /** Bitmask covering all 25 altar grid slots (card N → bit N−1). */
 export const BUILD_MASK_MAX = (1 << CARD_COUNT) - 1;

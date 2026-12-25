@@ -1,14 +1,14 @@
 <script lang="ts">
-  import Boon from "$lib/components/Boon.svelte";
-  import Container from "$lib/components/Container.svelte";
-  import LazyEnhancedImg from "$lib/components/LazyEnhancedImg.svelte";
-  import { loadGodImage } from "$lib/assets/godImages";
-  import { getGodTypeLabel } from "$lib/god-display";
-  import boonsData from "$lib/data/hades2/boons.json";
-  import godsData from "$lib/data/gods.json";
+  import Boon from "#lib/components/Boon.svelte";
+  import Container from "#lib/components/Container.svelte";
+  import LazyEnhancedImg from "#lib/components/LazyEnhancedImg.svelte";
+  import { loadGodImage } from "#lib/assets/godImages.ts";
+  import { getGodTypeLabel } from "#lib/god-display.ts";
+  import boonsData from "#lib/data/hades2/boons.json";
+  import godsData from "#lib/data/gods.json";
   import { resolve } from "$app/paths";
   import type { PageData } from "./$types";
-  import type { BoonData, GodDetails } from "$lib/types/hades2";
+  import type { BoonData, GodDetails } from "#lib/types/hades2.ts";
 
   let { data }: { data: PageData } = $props();
 

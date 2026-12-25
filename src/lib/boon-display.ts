@@ -1,4 +1,4 @@
-import type { BoonData } from "$lib/types/hades2";
+import type { BoonData } from "#lib/types/hades2.ts";
 
 export const BOON_RARITY_ORDER = ["common", "rare", "epic", "heroic"] as const;
 

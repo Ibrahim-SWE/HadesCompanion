@@ -1,6 +1,6 @@
 <script lang="ts">
   import LazyEnhancedImg from "./LazyEnhancedImg.svelte";
-  import { loadMiscImage } from "$lib/assets/miscImages";
+  import { loadMiscImage } from "#lib/assets/miscImages.ts";
 
   let {
     file,

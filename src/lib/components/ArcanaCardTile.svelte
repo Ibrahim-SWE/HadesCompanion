@@ -1,7 +1,7 @@
 <script lang="ts">
-  import LazyEnhancedImg from "$lib/components/LazyEnhancedImg.svelte";
-  import LazyMiscImg from "$lib/components/LazyMiscImg.svelte";
-  import { loadCardImage } from "$lib/assets/cardImages";
+  import LazyEnhancedImg from "#lib/components/LazyEnhancedImg.svelte";
+  import LazyMiscImg from "#lib/components/LazyMiscImg.svelte";
+  import { loadCardImage } from "#lib/assets/cardImages.ts";
   import type { Snippet } from "svelte";
 
   let {

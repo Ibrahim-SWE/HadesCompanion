@@ -1,7 +1,7 @@
 <script lang="ts">
-  import Boon from "$lib/components/Boon.svelte";
-  import Container from "$lib/components/Container.svelte";
-  import FilterCheckbox from "$lib/components/FilterCheckbox.svelte";
+  import Boon from "#lib/components/Boon.svelte";
+  import Container from "#lib/components/Container.svelte";
+  import FilterCheckbox from "#lib/components/FilterCheckbox.svelte";
   import {
     boonFilterUrlMatchesState,
     buildBoonFilterReplaceHref,
@@ -9,18 +9,18 @@
     buildShareUrl,
     parseBoonFiltersFromSearchParams,
     type BoonFilterState,
-  } from "$lib/boons-filter-url";
+  } from "#lib/boons-filter-url.ts";
   import {
     BOON_ELEMENTS,
     BOON_GODS,
     BOON_TYPES,
-  } from "$lib/boons-filter-registry";
-  import boonsData from "$lib/data/hades2/boons.json";
-  import { SITE_ORIGIN } from "$lib/seo";
-  import { browser } from "$app/environment";
+  } from "#lib/boons-filter-registry.ts";
+  import boonsData from "#lib/data/hades2/boons.json";
+  import { SITE_ORIGIN } from "#lib/seo.ts";
+  import { browser } from "$app/env";
   import { replaceState } from "$app/navigation";
   import { page } from "$app/state";
-  import type { BoonData } from "$lib/types/hades2";
+  import type { BoonData } from "#lib/types/hades2.ts";
   import { onMount } from "svelte";
 
   type BoonIndexEntry = {
@@ -33,7 +33,8 @@
     ([id, boon]) => ({
       id,
       boon: boon as BoonData,
-      searchText: `${boon.name} ${boon.description} ${boon.effect}`.toLowerCase(),
+      searchText:
+        `${boon.name} ${boon.description} ${boon.effect}`.toLowerCase(),
     }),
   );
 
@@ -164,16 +165,14 @@
     };
   });
 
-  function clickOutside(node: HTMLElement, handler: () => void) {
-    const handleClick = (event: MouseEvent) => {
-      if (!node.contains(event.target as Node)) handler();
-    };
+  function clickOutside(handler: () => void) {
+    return (node: HTMLElement) => {
+      const handleClick = (event: MouseEvent) => {
+        if (!node.contains(event.target as Node)) handler();
+      };
 
-    document.addEventListener("click", handleClick, true);
-    return {
-      destroy() {
-        document.removeEventListener("click", handleClick, true);
-      },
+      document.addEventListener("click", handleClick, true);
+      return () => document.removeEventListener("click", handleClick, true);
     };
   }
 
@@ -369,8 +368,8 @@
   widthClass: string,
   options: { label: string; checked: boolean; onToggle: () => void }[],
 )}
-  {@const count = options.filter((option) => option.checked).length}
-  <div class="relative" use:clickOutside={() => closeMenu(key)}>
+  {const count = $derived(options.filter((option) => option.checked).length)}
+  <div class="relative" {@attach clickOutside(() => closeMenu(key))}>
     <button
       type="button"
       onclick={() => toggleMenu(key)}
@@ -378,14 +377,15 @@
         ? 'bg-[#153320] border-[#46f08f]/60 text-[#ccff90]'
         : 'bg-[#0d1c13] border-[#2d5a3c] text-[#b3c2b7] hover:border-[#46f08f]/40'}"
     >
-      <span class="text-[0.65rem] uppercase tracking-widest text-[#46f08f]"
-        >{label}</span
-      >
+      <span class="text-[0.65rem] uppercase tracking-widest text-[#46f08f]">
+        {label}
+      </span>
       {#if count > 0}
         <span class="text-[#ccff90]">({count})</span>
       {/if}
-      <span class="text-[0.55rem] opacity-60">{openMenu === key ? "▲" : "▼"}</span
-      >
+      <span class="text-[0.55rem] opacity-60">
+        {openMenu === key ? "▲" : "▼"}
+      </span>
     </button>
 
     {#if openMenu === key}
@@ -495,18 +495,20 @@
           <span class="text-[0.65rem] uppercase tracking-widest">Clear</span>
         </button>
 
-        <div class="relative" use:clickOutside={() => closeMenu("share")}>
+        <div class="relative" {@attach clickOutside(() => closeMenu("share"))}>
           <button
             type="button"
             onclick={() => toggleMenu("share")}
             class="{filterChip} bg-[#0d1c13] border-[#2d5a3c] text-[#b3c2b7] hover:border-[#46f08f]/40"
           >
-            <span class="text-[0.65rem] uppercase tracking-widest text-[#46f08f]"
-              >{linkCopied ? "Copied!" : "Share"}</span
+            <span
+              class="text-[0.65rem] uppercase tracking-widest text-[#46f08f]"
             >
-            <span class="text-[0.55rem] opacity-60"
-              >{openMenu === "share" ? "▲" : "▼"}</span
-            >
+              {linkCopied ? "Copied!" : "Share"}
+            </span>
+            <span class="text-[0.55rem] opacity-60">
+              {openMenu === "share" ? "▲" : "▼"}
+            </span>
           </button>
 
           {#if openMenu === "share"}
