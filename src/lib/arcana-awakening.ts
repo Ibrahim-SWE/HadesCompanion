@@ -27,17 +27,29 @@ export function filterManualCards(names: readonly string[]): string[] {
   return names.filter((name) => !isAwakeningCard(name));
 }
 
-function checkMoon(index: number, active: ReadonlySet<string>, grid: ArcanaGrid): boolean {
+function checkMoon(
+  index: number,
+  active: ReadonlySet<string>,
+  grid: ArcanaGrid,
+): boolean {
   const neighbors = getNeighborIndices(index);
   return neighbors.some((ni) => active.has(grid.cards[ni]!.name));
 }
 
-function checkFates(index: number, active: ReadonlySet<string>, grid: ArcanaGrid): boolean {
+function checkFates(
+  index: number,
+  active: ReadonlySet<string>,
+  grid: ArcanaGrid,
+): boolean {
   const neighbors = getNeighborIndices(index);
   return neighbors.every((ni) => active.has(grid.cards[ni]!.name));
 }
 
-function checkDivinity(card: ArcanaCardMeta, active: ReadonlySet<string>, grid: ArcanaGrid): boolean {
+function checkDivinity(
+  card: ArcanaCardMeta,
+  active: ReadonlySet<string>,
+  grid: ArcanaGrid,
+): boolean {
   const indexToName = grid.cards.map((c) => c.name);
 
   for (let row = 0; row < 5; row++) {
@@ -125,9 +137,7 @@ export function computeAwakenedCards(
 
     for (const name of AWAKENING_CARD_NAMES) {
       if (awakened.has(name)) continue;
-      if (
-        checkAwakeningCondition(name, manual, active, grid)
-      ) {
+      if (checkAwakeningCondition(name, manual, active, grid)) {
         awakened.add(name);
         changed = true;
       }

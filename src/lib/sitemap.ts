@@ -11,7 +11,7 @@ export const SITEMAP_PATHS = [
   "/",
   "/hades1",
   "/hades2",
-  ...sectionKeys.map(key=>"/hades1/"+key),
+  ...sectionKeys.map((key) => "/hades1/" + key),
   "/hades2/gods",
   ...Object.keys(godsData).map(
     (god) => `/hades2/gods/${encodeURIComponent(god)}`,

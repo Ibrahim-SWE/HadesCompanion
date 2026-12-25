@@ -60,12 +60,7 @@
       "indexes": {
         "entry_position": {
           "name": "entry_position",
-          "columns": [
-            "release",
-            "game",
-            "section",
-            "position"
-          ],
+          "columns": ["release", "game", "section", "position"],
           "isUnique": true
         }
       },
@@ -74,24 +69,15 @@
           "name": "entries_release_releases_id_fk",
           "tableFrom": "entries",
           "tableTo": "releases",
-          "columnsFrom": [
-            "release"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["release"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "entries_release_game_section_slug_pk": {
-          "columns": [
-            "release",
-            "game",
-            "section",
-            "slug"
-          ],
+          "columns": ["release", "game", "section", "slug"],
           "name": "entries_release_game_section_slug_pk"
         }
       },
@@ -141,9 +127,7 @@
       "indexes": {
         "single_published_release": {
           "name": "single_published_release",
-          "columns": [
-            "published"
-          ],
+          "columns": ["published"],
           "isUnique": true,
           "where": "\"releases\".\"published\" = 1"
         }

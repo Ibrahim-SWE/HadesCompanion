@@ -123,7 +123,10 @@ export function buildCardBuildReplaceHref(
   pathname: string,
   nameToNumber: ReadonlyMap<string, number>,
 ): string {
-  const query = serializeCardBuildToSearchParams(state, nameToNumber).toString();
+  const query = serializeCardBuildToSearchParams(
+    state,
+    nameToNumber,
+  ).toString();
   return query ? `${pathname}?${query}` : pathname;
 }
 
@@ -135,7 +138,11 @@ export function cardBuildUrlMatchesState(
 ): boolean {
   return cardBuildStatesEqual(
     state,
-    parseCardBuildFromSearchParams(url.searchParams, numberToName, nameToNumber),
+    parseCardBuildFromSearchParams(
+      url.searchParams,
+      numberToName,
+      nameToNumber,
+    ),
     nameToNumber,
   );
 }

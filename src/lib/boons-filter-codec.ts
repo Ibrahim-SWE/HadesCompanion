@@ -99,7 +99,10 @@ export function stateFromFilterMask(mask: bigint): StructuredBoonFilters {
     }
   });
 
-  const triStates = {} as Record<(typeof TRI_STATE_KEYS)[number], boolean | null>;
+  const triStates = {} as Record<
+    (typeof TRI_STATE_KEYS)[number],
+    boolean | null
+  >;
   TRI_STATE_KEYS.forEach((key, index) => {
     const bits = (mask >> (TRISTATE_OFFSET + BigInt(index * 2))) & 3n;
     triStates[key] = triStateFromBits(bits);

@@ -27,7 +27,10 @@ test("the selector, prerequisite search and planners work together", async ({
   await page.getByText("Copy build link").click();
   const url = await page.evaluate(() => navigator.clipboard.readText());
   await page.goto(url);
-    if(url.startsWith("/")) await page.screenshot({path:"test-results/mobile"+url.replaceAll("/","-")+".png"});
+  if (url.startsWith("/"))
+    await page.screenshot({
+      path: "test-results/mobile" + url.replaceAll("/", "-") + ".png",
+    });
   await expect(page.getByText("Replace my build")).toBeVisible();
   await expect(page.locator("strong.metric")).toHaveText("30 Darkness");
   await page.getByText("Return to my build").click();
@@ -85,11 +88,18 @@ test("profiles isolate old saves and new progress on mobile", async ({
     "/hades2",
   ]) {
     await page.goto(url);
-    if(url.startsWith("/")) await page.screenshot({path:"test-results/mobile"+url.replaceAll("/","-")+".png"});
+    if (url.startsWith("/"))
+      await page.screenshot({
+        path: "test-results/mobile" + url.replaceAll("/", "-") + ".png",
+      });
     await expect(page.locator("h1")).toBeVisible();
-    expect.soft(
-      await page.evaluate(() => document.body.scrollWidth <= window.innerWidth),
-      url,
-    ).toBe(true);
+    expect
+      .soft(
+        await page.evaluate(
+          () => document.body.scrollWidth <= window.innerWidth,
+        ),
+        url,
+      )
+      .toBe(true);
   }
 });

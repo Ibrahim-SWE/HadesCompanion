@@ -26,7 +26,11 @@ export function cardNumberFromIndex(index: number): number {
 }
 
 export function indexFromCardNumber(cardNumber: number): number | null {
-  if (!Number.isInteger(cardNumber) || cardNumber < 1 || cardNumber > CARD_COUNT) {
+  if (
+    !Number.isInteger(cardNumber) ||
+    cardNumber < 1 ||
+    cardNumber > CARD_COUNT
+  ) {
     return null;
   }
   return cardNumber - 1;
@@ -95,15 +99,11 @@ export function getNeighborIndices(index: number): number[] {
 }
 
 export function getRowIndices(row: number): number[] {
-  return Array.from({ length: GRID_COLS }, (_, col) =>
-    rowColToIndex(row, col),
-  );
+  return Array.from({ length: GRID_COLS }, (_, col) => rowColToIndex(row, col));
 }
 
 export function getColumnIndices(col: number): number[] {
-  return Array.from({ length: GRID_ROWS }, (_, row) =>
-    rowColToIndex(row, col),
-  );
+  return Array.from({ length: GRID_ROWS }, (_, row) => rowColToIndex(row, col));
 }
 
 export function isLineActive(
