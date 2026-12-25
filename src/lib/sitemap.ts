@@ -1,3 +1,4 @@
+import { sectionKeys } from "./games.ts";
 import godsData from "./data/gods.json" with { type: "json" };
 
 const SITE_ORIGIN = "https://hadescompanion.com";
@@ -8,6 +9,9 @@ function absoluteUrl(path: string): string {
 
 export const SITEMAP_PATHS = [
   "/",
+  "/hades1",
+  "/hades2",
+  ...sectionKeys.map(key=>"/hades1/"+key),
   "/hades2/gods",
   ...Object.keys(godsData).map(
     (god) => `/hades2/gods/${encodeURIComponent(god)}`,

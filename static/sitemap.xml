@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://hadescompanion.com/</loc></url>
+  <url><loc>https://hadescompanion.com/hades1</loc></url>
+  <url><loc>https://hadescompanion.com/hades2</loc></url>
+  <url><loc>https://hadescompanion.com/hades1/gods</loc></url>
+  <url><loc>https://hadescompanion.com/hades1/boons</loc></url>
+  <url><loc>https://hadescompanion.com/hades1/weapons</loc></url>
+  <url><loc>https://hadescompanion.com/hades1/hammers</loc></url>
+  <url><loc>https://hadescompanion.com/hades1/keepsakes</loc></url>
+  <url><loc>https://hadescompanion.com/hades1/companions</loc></url>
+  <url><loc>https://hadescompanion.com/hades1/curses</loc></url>
+  <url><loc>https://hadescompanion.com/hades1/mirror</loc></url>
+  <url><loc>https://hadescompanion.com/hades1/pact</loc></url>
+  <url><loc>https://hadescompanion.com/hades1/build</loc></url>
   <url><loc>https://hadescompanion.com/hades2/gods</loc></url>
   <url><loc>https://hadescompanion.com/hades2/gods/Aphrodite</loc></url>
   <url><loc>https://hadescompanion.com/hades2/gods/Apollo</loc></url>

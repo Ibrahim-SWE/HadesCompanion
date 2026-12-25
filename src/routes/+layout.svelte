@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { browser } from "$app/env";
   import "./layout.css";
   import "#lib/fonts/roboto.css";
   import robotoLatin from "@fontsource-variable/roboto/files/roboto-latin-wght-normal.woff2?url";
@@ -14,9 +15,26 @@
 
   let seo = $derived(page.data.seo);
 
+  import { sectionKeys, sections, switchGame } from "#lib/games.ts";
+  let first = $derived(page.url.pathname.startsWith("/hades1"));
+  let onGame = $derived(first || page.url.pathname.startsWith("/hades2"));
+  const firstLinks = [
+    { href: "/hades1", label: "Home", shortLabel: "Home" },
+    ...sectionKeys.map((key) => ({
+      href: "/hades1/" + key,
+      label: sections[key][0],
+      shortLabel:
+        key === "mirror"
+          ? "Mirror"
+          : key === "pact"
+            ? "Pact"
+            : sections[key][0],
+    })),
+  ];
+
   type NavLink = {
     href:
-      | "/"
+      | "/hades2"
       | "/hades2/gods"
       | "/hades2/boons"
       | "/hades2/weapons"
@@ -30,9 +48,13 @@
     shortLabel?: string;
   };
 
-  const navLinks: NavLink[] = [
-    { href: "/", label: "Home" },
-    { href: "/hades2/gods", label: "Gods & Characters", shortLabel: "Gods & Chars" },
+  const secondLinks: NavLink[] = [
+    { href: "/hades2", label: "Home" },
+    {
+      href: "/hades2/gods",
+      label: "Gods & Characters",
+      shortLabel: "Gods & Chars",
+    },
     { href: "/hades2/boons", label: "Boons" },
     { href: "/hades2/cards", label: "Arcana Cards", shortLabel: "Cards" },
     { href: "/hades2/weapons", label: "Weapons" },
@@ -47,11 +69,12 @@
     { href: "/hades2/cauldron", label: "The Cauldron", shortLabel: "Cauldron" },
   ];
 
+  let navLinks = $derived(first ? firstLinks : onGame ? secondLinks : []);
   let mobileMenuOpen = $state(false);
 
   function isActive(href: string): boolean {
     const path = page.url.pathname;
-    if (href === "/") return path === "/";
+    if (href === "/hades1" || href === "/hades2") return path === href;
     return path === href || path.startsWith(`${href}/`);
   }
 
@@ -63,7 +86,7 @@
     mobileMenuOpen = !mobileMenuOpen;
   }
 
-  function handleNavClick(e: MouseEvent, href: NavLink["href"]) {
+  function handleNavClick(e: MouseEvent, href: string) {
     if (href !== CARDS_PATH || !isActive(CARDS_PATH)) return;
 
     e.preventDefault();
@@ -75,6 +98,13 @@
   }
 
   $effect(() => {
+    if (onGame) {
+      try {
+        localStorage.setItem("last-game", first ? "/hades1" : "/hades2");
+      } catch {
+        /* Optional */
+      }
+    }
     page.url.pathname;
     mobileMenuOpen = false;
   });
@@ -95,6 +125,7 @@
   />
 </svelte:head>
 <div
+  data-theme={first ? "embers" : onGame ? "moon" : "chooser"}
   class="mainContainer bg-[#07110b] min-h-dvh flex flex-col items-center font-sans"
 >
   <a
@@ -111,7 +142,7 @@
       class="headerTop flex items-center justify-between gap-3 px-4 py-2 max-w-300 mx-auto w-full"
     >
       <a
-        href={resolve("/")}
+        href="/?choose"
         class="brand flex items-center gap-2.5 min-w-0 shrink hover:opacity-80 transition-opacity group"
       >
         <div class="relative w-6 h-6 shrink-0">
@@ -134,90 +165,105 @@
       </a>
 
       <div class="flex items-center gap-2 shrink-0">
-        <!-- Future: Hades 1/2 toggle, dark/light theme toggle -->
+        {#if onGame}
+          <a
+            class="switcher"
+            href={first &&
+            page.url.pathname === "/hades1/gods" &&
+            (browser ? page.url.searchParams : new URLSearchParams()).get("god")
+              ? switchGame("/hades1/gods/" + (browser ? page.url.searchParams : new URLSearchParams()).get("god"))
+              : switchGame(page.url.pathname)}
+          >
+            ⇄ {first ? "Hades II" : "Hades"}
+          </a>
 
-        <button
-          type="button"
-          class="lg:hidden flex items-center justify-center w-8 h-8 rounded-md border border-[#1c3623] bg-[#0a140d] text-[#8da693] hover:bg-[#153320] hover:text-[#ccff90] hover:border-[#46f08f] transition-all"
-          aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-          aria-expanded={mobileMenuOpen}
-          onclick={toggleMobileMenu}
-        >
-          {#if mobileMenuOpen}
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              class="w-4 h-4"
-              aria-hidden="true"
-            >
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          {:else}
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              class="w-4 h-4"
-              aria-hidden="true"
-            >
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          {/if}
-        </button>
+          <button
+            type="button"
+            class="lg:hidden flex items-center justify-center w-8 h-8 rounded-md border border-[#1c3623] bg-[#0a140d] text-[#8da693] hover:bg-[#153320] hover:text-[#ccff90] hover:border-[#46f08f] transition-all"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileMenuOpen}
+            onclick={toggleMobileMenu}
+          >
+            {#if mobileMenuOpen}
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                class="w-4 h-4"
+                aria-hidden="true"
+              >
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            {:else}
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                class="w-4 h-4"
+                aria-hidden="true"
+              >
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            {/if}
+          </button>
+        {/if}
       </div>
     </div>
 
-    <nav
-      class="desktopNav hidden lg:flex flex-wrap xl:flex-nowrap items-center justify-center gap-x-1 gap-y-1 px-3 py-2 border-t border-[#1c3623] w-full max-w-300 mx-auto"
-      aria-label="Main navigation"
-    >
-      {#each navLinks as link (link.href)}
-        <a
-          href={resolve(link.href)}
-          onclick={(e) => handleNavClick(e, link.href)}
-          class="shrink-0 whitespace-nowrap px-2.5 xl:px-3 py-1.5 text-[0.65rem] xl:text-xs font-mono uppercase tracking-widest transition-colors duration-200 rounded-sm {isActive(
-            link.href,
-          )
-            ? 'text-[#ccff90] bg-[#153320]/60'
-            : 'text-[#8da693] hover:text-[#ccff90] hover:bg-[#153320]/30'}"
-        >
-          <span class="xl:hidden">{link.shortLabel ?? link.label}</span>
-          <span class="hidden xl:inline">{link.label}</span>
-        </a>
-      {/each}
-    </nav>
-
-    {#if mobileMenuOpen}
+    {#if onGame}
       <nav
-        class="lg:hidden border-t border-[#1c3623] bg-[#0a140d]/98 px-3 py-3 backdrop-blur-lg shadow-xl max-w-300 mx-auto w-full"
+        class="desktopNav hidden lg:flex flex-wrap xl:flex-nowrap items-center justify-center gap-x-1 gap-y-1 px-3 py-2 border-t border-[#1c3623] w-full max-w-300 mx-auto"
         aria-label="Main navigation"
       >
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {#each navLinks as link (link.href)}
-            <a
-              href={resolve(link.href)}
-              class="block px-3 py-2.5 rounded-md text-xs font-mono uppercase tracking-widest transition-all text-center border {isActive(
-                link.href,
-              )
-                ? 'bg-[#153320] text-[#ccff90] border-[#46f08f]/30 shadow-[0_0_8px_rgba(70,240,143,0.1)]'
-                : 'border-[#1c3623] text-[#8da693] hover:bg-[#153320]/50 hover:text-[#ccff90]'}"
-              onclick={(e) => {
-                handleNavClick(e, link.href);
-                closeMobileMenu();
-              }}
-            >
-              {link.shortLabel ?? link.label}
-            </a>
-          {/each}
-        </div>
+        {#each navLinks as link (link.href)}
+          <a
+            href={link.href}
+            aria-current={isActive(link.href) ? "page" : undefined}
+            onclick={(e) => handleNavClick(e, link.href)}
+            class="shrink-0 whitespace-nowrap px-2.5 xl:px-3 py-1.5 text-[0.65rem] xl:text-xs font-mono uppercase tracking-widest transition-colors duration-200 rounded-sm {isActive(
+              link.href,
+            )
+              ? 'text-[#ccff90] bg-[#153320]/60'
+              : 'text-[#8da693] hover:text-[#ccff90] hover:bg-[#153320]/30'}"
+          >
+            <span class="xl:hidden">{link.shortLabel ?? link.label}</span>
+            <span class="hidden xl:inline">{link.label}</span>
+          </a>
+        {/each}
       </nav>
+
+      {#if mobileMenuOpen}
+        <nav
+          class="drawer lg:hidden border-t border-[#1c3623] bg-[#0a140d]/98 px-3 py-3 backdrop-blur-lg shadow-xl max-w-300 mx-auto w-full"
+          aria-label="Main navigation"
+        >
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {#each navLinks as link (link.href)}
+              <a
+                href={link.href}
+                aria-current={isActive(link.href) ? "page" : undefined}
+                class="block px-3 py-2.5 rounded-md text-xs font-mono uppercase tracking-widest transition-all text-center border {isActive(
+                  link.href,
+                )
+                  ? 'bg-[#153320] text-[#ccff90] border-[#46f08f]/30 shadow-[0_0_8px_rgba(70,240,143,0.1)]'
+                  : 'border-[#1c3623] text-[#8da693] hover:bg-[#153320]/50 hover:text-[#ccff90]'}"
+                onclick={(e) => {
+                  handleNavClick(e, link.href);
+                  closeMobileMenu();
+                }}
+              >
+                {link.shortLabel ?? link.label}
+              </a>
+            {/each}
+          </div>
+        </nav>
+      {/if}
     {/if}
   </header>
 
@@ -235,8 +281,9 @@
           target="_blank"
           rel="noopener noreferrer"
           class="text-[#46f08f] hover:text-[#ccff90] transition-colors underline decoration-[#1c3623] underline-offset-4 hover:decoration-[#46f08f]"
-          >Ibrahim</a
         >
+          Ibrahim
+        </a>
       </p>
       <p class="m-0 opacity-60">
         This is an unofficial fan project and is not affiliated with Supergiant

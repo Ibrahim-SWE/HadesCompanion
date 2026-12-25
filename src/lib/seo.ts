@@ -1,5 +1,5 @@
 export const SITE_ORIGIN = "https://hadescompanion.com";
-export const SITE_NAME = "Hades 2 Companion";
+export const SITE_NAME = "Hades Companion";
 export const FAVICON_PATH = "/favicon.png";
 
 export type SeoMeta = {
@@ -28,7 +28,7 @@ export const PAGE_SEO = {
   home: {
     title: SITE_NAME,
     description:
-      "Everything you need to plan and optimize your Hades 2 runs. Discover boons, weapons, arcana cards, keepsakes, and more.",
+      "Everything you need to plan and optimize your Hades and Hades II runs. Discover boons, weapons, arcana cards, keepsakes, and more.",
     canonicalPath: "/",
   },
   gods: {
