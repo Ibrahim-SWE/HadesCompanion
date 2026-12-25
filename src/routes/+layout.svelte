@@ -4,6 +4,10 @@
   import "#lib/fonts/roboto.css";
   import robotoLatin from "@fontsource-variable/roboto/files/roboto-latin-wght-normal.woff2?url";
   import SeoHead from "#lib/components/SeoHead.svelte";
+  import {onMount} from "svelte";
+  import {backupLegacy} from "#lib/profiles.ts";
+  onMount(()=>{void backupLegacy().catch(()=>console.warn("Could not back up progress"));});
+  import Offline from "#lib/components/Offline.svelte";
   import { FAVICON_PATH } from "#lib/seo.ts";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
@@ -165,6 +169,10 @@
       </a>
 
       <div class="flex items-center gap-2 shrink-0">
+        <Offline />
+        <a aria-label="Player profiles" title="Player profiles" href={first?"/profiles?game=hades1":"/profiles?game=hades2"} class="text-[#dfca9d] p-1">
+         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2z"/></svg>
+        </a>
         {#if onGame}
           <a
             class="switcher"

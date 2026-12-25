@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {progress} from "#lib/profiles.ts";
   import { browser } from "$app/env";
   import { onMount } from "svelte";
   import Container from "#lib/components/Container.svelte";
@@ -23,7 +24,7 @@
 
   onMount(() => {
     try {
-      const raw = localStorage.getItem(UNLOCKED_STORAGE_KEY);
+      const raw = progress.getItem(UNLOCKED_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
@@ -34,7 +35,7 @@
       }
     } catch {}
     try {
-      const filterRaw = localStorage.getItem(FILTER_STORAGE_KEY);
+      const filterRaw = progress.getItem(FILTER_STORAGE_KEY);
       if (
         filterRaw === "all" ||
         filterRaw === "locked" ||
@@ -48,7 +49,7 @@
   $effect(() => {
     if (!browser) return;
     try {
-      localStorage.setItem(
+      progress.setItem(
         UNLOCKED_STORAGE_KEY,
         JSON.stringify(unlockedKeepsakes),
       );
@@ -58,7 +59,7 @@
   $effect(() => {
     if (!browser) return;
     try {
-      localStorage.setItem(FILTER_STORAGE_KEY, keepsakeFilter);
+      progress.setItem(FILTER_STORAGE_KEY, keepsakeFilter);
     } catch {}
   });
 

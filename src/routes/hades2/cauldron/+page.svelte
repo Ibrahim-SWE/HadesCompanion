@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {progress} from "#lib/profiles.ts";
   import { browser } from "$app/env";
   import { onMount } from "svelte";
   import BoonDescriptionRich from "#lib/components/BoonDescriptionRich.svelte";
@@ -54,7 +55,7 @@
   // --- localStorage persistence ---
   onMount(() => {
     try {
-      const raw = localStorage.getItem(INCANTATIONS_STORAGE_KEY);
+      const raw = progress.getItem(INCANTATIONS_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
@@ -65,7 +66,7 @@
       }
     } catch {}
     try {
-      const filterRaw = localStorage.getItem(FILTER_STORAGE_KEY);
+      const filterRaw = progress.getItem(FILTER_STORAGE_KEY);
       if (
         filterRaw === "all" ||
         filterRaw === "locked" ||
@@ -79,7 +80,7 @@
   $effect(() => {
     if (!browser) return;
     try {
-      localStorage.setItem(
+      progress.setItem(
         INCANTATIONS_STORAGE_KEY,
         JSON.stringify(unlockedIncantations),
       );
@@ -89,7 +90,7 @@
   $effect(() => {
     if (!browser) return;
     try {
-      localStorage.setItem(FILTER_STORAGE_KEY, incantationFilter);
+      progress.setItem(FILTER_STORAGE_KEY, incantationFilter);
     } catch {}
   });
 

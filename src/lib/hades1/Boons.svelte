@@ -1,21 +1,25 @@
 <script lang="ts">
   import { browser } from "$app/env";
   import { page } from "$app/state";
-  import { replaceState } from "$app/navigation";
+  import { goto } from "$app/navigation";
   import { boons, gods, reverse, type Boon } from "./catalog.ts";
   import type { Plan } from "./plan.ts";
   let { plan = $bindable(), spoilers }: { plan: Plan; spoilers: boolean } =
     $props();
-  const query = $derived((browser ? page.url.searchParams : new URLSearchParams()));
+  const query = $derived(
+    browser
+      ? (page.shallow?.url ?? page.url).searchParams
+      : new URLSearchParams(),
+  );
   const kind = $derived(query.get("kind") ?? "");
   const god = $derived(query.get("god") ?? "");
   const search = $derived(query.get("q") ?? "");
   const cast = $derived(query.get("cast") ?? "");
   function filter(key: string, value: string) {
-    const url = new URL(page.url.href);
+    const url = new URL((page.shallow?.url ?? page.url).href);
     if (value) url.searchParams.set(key, value);
     else url.searchParams.delete(key);
-    replaceState(url, page.state);
+    void goto(url, { replace: true, shallow: true, reset: false });
   }
   const results = $derived(
     boons.filter(
@@ -33,7 +37,7 @@
   );
   const selected = $derived(boons.filter((x) => plan.boons.includes(x.id)));
   const slots = ["Attack", "Special", "Cast", "Dash", "Call"];
-  function conflict(b: Boon & {id:string}) {
+  function conflict(b: Boon & { id: string }) {
     return selected.find(
       (x) =>
         x.id !== b.id &&

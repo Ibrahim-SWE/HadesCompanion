@@ -4,7 +4,11 @@
   let { plan = $bindable(), mode }: { plan: Plan; mode: "pact" | "mirror" } =
     $props();
   const isMirror = $derived(mode === "mirror");
-  function talent(item: typeof mirror[number] | typeof pact[number]):item is typeof mirror[number]{return "row" in item;}
+  function talent(
+    item: (typeof mirror)[number] | (typeof pact)[number],
+  ): item is (typeof mirror)[number] {
+    return "row" in item;
+  }
   const rows = $derived(
     isMirror
       ? mirror.filter((t) => t.side === Number(plan.green.includes(t.row)))

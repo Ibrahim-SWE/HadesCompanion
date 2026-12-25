@@ -68,7 +68,7 @@
   }
   .gates {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     margin: auto auto 1.5rem;
     max-width: min(100%, 96vh);
@@ -141,14 +141,14 @@
       letter-spacing: 0.15em;
     }
     a {
-      min-height: 268px;
+      min-height: 268px; aspect-ratio: auto; width: 100%;
     }
     a:before {
       background-size: auto 100%;
-      background-position: 17% center;
+      background-position: 12% center;
     }
     a:nth-child(2):before {
-      background-position: 83% center;
+      background-position: 88% center;
     }
   }
   @media (prefers-reduced-motion: reduce) {

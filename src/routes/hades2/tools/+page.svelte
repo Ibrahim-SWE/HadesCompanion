@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {progress} from "#lib/profiles.ts";
   import Container from "#lib/components/Container.svelte";
   import LazyEnhancedImg from "#lib/components/LazyEnhancedImg.svelte";
   import LazyMiscImg from "#lib/components/LazyMiscImg.svelte";
@@ -42,7 +43,7 @@
     if (!browser) return;
 
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = progress.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
@@ -64,7 +65,7 @@
   $effect(() => {
     if (!browser) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(toolStatuses));
+      progress.setItem(STORAGE_KEY, JSON.stringify(toolStatuses));
     } catch {}
   });
 

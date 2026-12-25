@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {progress} from "#lib/profiles.ts";
   import Container from "#lib/components/Container.svelte";
   import LazyEnhancedImg from "#lib/components/LazyEnhancedImg.svelte";
   import LazyMiscImg from "#lib/components/LazyMiscImg.svelte";
@@ -61,7 +62,7 @@
 
   onMount(() => {
     try {
-      const raw = localStorage.getItem(UNLOCKED_PETS_KEY);
+      const raw = progress.getItem(UNLOCKED_PETS_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
@@ -71,7 +72,7 @@
     } catch {
     }
     try {
-      const rawLevels = localStorage.getItem(BOND_LEVELS_KEY);
+      const rawLevels = progress.getItem(BOND_LEVELS_KEY);
       if (rawLevels) {
         const parsed = JSON.parse(rawLevels);
         if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
@@ -91,7 +92,7 @@
   $effect(() => {
     if (!browser) return;
     try {
-      localStorage.setItem(UNLOCKED_PETS_KEY, JSON.stringify(unlockedPets));
+      progress.setItem(UNLOCKED_PETS_KEY, JSON.stringify(unlockedPets));
     } catch {
     }
   });
@@ -99,7 +100,7 @@
   $effect(() => {
     if (!browser) return;
     try {
-      localStorage.setItem(BOND_LEVELS_KEY, JSON.stringify(bondLevels));
+      progress.setItem(BOND_LEVELS_KEY, JSON.stringify(bondLevels));
     } catch {
     }
   });

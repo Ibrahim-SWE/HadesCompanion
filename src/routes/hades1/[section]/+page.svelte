@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { progress } from "#lib/profiles.ts";
   import { browser } from "$app/env";
   import { onMount } from "svelte";
   import { page } from "$app/state";
-  import { replaceState } from "$app/navigation";
+  import { goto } from "$app/navigation";
   import { sections } from "#lib/games.ts";
   import { gods, gifts, sources, boons } from "#lib/hades1/catalog.ts";
   import { fresh, decode, encode } from "#lib/hades1/plan.ts";
@@ -13,8 +14,18 @@
   import type { PageProps } from "./$types";
   let { data }: PageProps = $props();
   const section = $derived(data.section);
-  const god = $derived((browser ? page.url.searchParams : new URLSearchParams()).get("god"));
-  const incoming = $derived((browser ? page.url.searchParams : new URLSearchParams()).get("build"));
+  const god = $derived(
+    (browser
+      ? (page.shallow?.url ?? page.url).searchParams
+      : new URLSearchParams()
+    ).get("god"),
+  );
+  const incoming = $derived(
+    (browser
+      ? (page.shallow?.url ?? page.url).searchParams
+      : new URLSearchParams()
+    ).get("build"),
+  );
   let ready = $state(false);
   let plan = $state(fresh());
   let unlocked = $state<string[]>([]);
@@ -24,7 +35,7 @@
   let reset = $state(false);
   function restore() {
     try {
-      plan = decode(localStorage.getItem("hades1:plan") ?? "") ?? fresh();
+      plan = decode(progress.getItem("hades1:plan") ?? "") ?? fresh();
     } catch {
       message = "Storage unavailable. Copy your build link before leaving.";
     }
@@ -33,7 +44,7 @@
     restore();
     try {
       spoilers = localStorage.getItem("spoilers") === "show";
-      const saved = JSON.parse(localStorage.getItem("hades1:unlocked") ?? "[]");
+      const saved = JSON.parse(progress.getItem("hades1:unlocked") ?? "[]");
       if (Array.isArray(saved))
         unlocked = saved.filter((x) => typeof x === "string");
     } catch {
@@ -53,18 +64,18 @@
     if (!ready) return;
     const token = encode(plan);
     try {
-      if (!incoming) localStorage.setItem("hades1:plan", token);
+      if (!incoming) progress.setItem("hades1:plan", token);
       localStorage.setItem("spoilers", spoilers ? "show" : "hide");
-      localStorage.setItem("hades1:unlocked", JSON.stringify(unlocked));
+      progress.setItem("hades1:unlocked", JSON.stringify(unlocked));
     } catch {
       message = "Unable to save locally. Copy your build link before leaving.";
     }
   });
   function closePreview(save: boolean) {
-    const url = new URL(page.url.href);
+    const url = new URL((page.shallow?.url ?? page.url).href);
     url.searchParams.delete("build");
-    if (save) localStorage.setItem("hades1:plan", encode(plan));
-    replaceState(url, page.state);
+    if (save) progress.setItem("hades1:plan", encode(plan));
+    void goto(url, { replace: true, shallow: true, reset: false });
   }
 </script>
 

@@ -3,15 +3,25 @@
   import { weapons, hammers } from "./catalog.ts";
   import { compatible, type Plan } from "./plan.ts";
   import { page } from "$app/state";
-  import { replaceState } from "$app/navigation";
+  import { goto } from "$app/navigation";
   let {
     plan = $bindable(),
     spoilers,
     mode,
   }: { plan: Plan; spoilers: boolean; mode: "weapons" | "hammers" } = $props();
   let search = $state("");
-  const id = $derived((browser ? page.url.searchParams : new URLSearchParams()).get("weapon") ?? "");
-  const aspect = $derived((browser ? page.url.searchParams : new URLSearchParams()).get("aspect") ?? "");
+  const id = $derived(
+    (browser
+      ? (page.shallow?.url ?? page.url).searchParams
+      : new URLSearchParams()
+    ).get("weapon") ?? "",
+  );
+  const aspect = $derived(
+    (browser
+      ? (page.shallow?.url ?? page.url).searchParams
+      : new URLSearchParams()
+    ).get("aspect") ?? "",
+  );
   const current = $derived(weapons.find((x) => x.id === id));
   const visible = $derived(
     hammers.filter(
@@ -22,11 +32,11 @@
     ),
   );
   function change(weapon: string, a = "") {
-    const url = new URL(page.url.href);
+    const url = new URL((page.shallow?.url ?? page.url).href);
     url.search = "";
     if (weapon) url.searchParams.set("weapon", weapon);
     if (a) url.searchParams.set("aspect", a);
-    replaceState(url, page.state);
+    void goto(url, { replace: true, shallow: true, reset: false });
   }
   function equip(weapon: string, name: string) {
     plan.weapon = weapon;
