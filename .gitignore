@@ -15,3 +15,4 @@ dist
 .catalog/
 playwright-report/
 test-results/
+src/lib/data/**/*.json
