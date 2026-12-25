@@ -14,7 +14,8 @@
     "lint": "prettier --check . && eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "catalog": "node scripts/catalog.ts"
+    "catalog": "node scripts/catalog.ts",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/compat": "^2.1.1",
