@@ -13,6 +13,12 @@
     mode,
   }: { plan: Plan; spoilers: boolean; mode: "weapons" | "hammers" } = $props();
   let search = $state("");
+  let revealed = $state<string[]>([]);
+  let prevSpoilers = false;
+  $effect(() => {
+    if (prevSpoilers && !spoilers) revealed = [];
+    prevSpoilers = spoilers;
+  });
   const id = $derived(
     (browser
       ? (page.shallow?.url ?? page.url).searchParams
@@ -37,7 +43,7 @@
       const hidden = h.requires.some((a) => isHiddenAspect(h.weapon, a));
       const needle = search.trim().toLowerCase();
       if (!needle) return true;
-      if (hidden && !spoilers) return false;
+      if (hidden && !spoilers && !revealed.includes(h.id)) return false;
       return (h.name + " " + h.effect).toLowerCase().includes(needle);
     }),
   );
@@ -139,7 +145,13 @@
         )}
         {const unlocks = $derived(reverse.get(`Aspect of ${a.name}`) ?? [])}
         <article class="tile">
-          {#if a.hidden && !spoilers}<p>Hidden aspect</p>
+          {#if a.hidden && !spoilers && !revealed.includes(a.name)}
+            <button
+              type="button"
+              onclick={() => (revealed = [...revealed, a.name])}
+            >
+              Reveal hidden aspect
+            </button>
           {:else}
             <h2>Aspect of {a.name}</h2>
             <p>{a.effect}</p>
@@ -179,6 +191,15 @@
               >
                 Compatible Hammers
               </a>
+              {#if a.hidden && !spoilers}
+                <button
+                  type="button"
+                  onclick={() =>
+                    (revealed = revealed.filter((x) => x !== a.name))}
+                >
+                  Hide
+                </button>
+              {/if}
             </div>
             {#if equipped}
               <label>
@@ -220,7 +241,13 @@
       )}
       <article class="tile">
         <small>{weapons.find((x) => x.id === h.weapon)?.name}</small>
-        {#if requiresHidden && !spoilers}<p>Hidden aspect upgrade</p>
+        {#if requiresHidden && !spoilers && !revealed.includes(h.id)}
+          <button
+            type="button"
+            onclick={() => (revealed = [...revealed, h.id])}
+          >
+            Reveal hidden upgrade
+          </button>
         {:else}
           <h2>{h.name}</h2>
           <p>{h.effect}</p>
@@ -237,18 +264,28 @@
           {#if h.conflicts.length}<p>
               Conflicts with {h.conflicts.join(", ")}
             </p>{/if}
-          <button
-            type="button"
-            aria-pressed={added}
-            disabled={!!blocked && !added}
-            onclick={() => toggle(h)}
-          >
-            {added
-              ? "Remove"
-              : blocked
-                ? "Conflicts with " + blocked.name
-                : "Add to build"}
-          </button>
+          <div class="bar">
+            <button
+              type="button"
+              aria-pressed={added}
+              disabled={!!blocked && !added}
+              onclick={() => toggle(h)}
+            >
+              {added
+                ? "Remove"
+                : blocked
+                  ? "Conflicts with " + blocked.name
+                  : "Add to build"}
+            </button>
+            {#if requiresHidden && !spoilers}
+              <button
+                type="button"
+                onclick={() => (revealed = revealed.filter((x) => x !== h.id))}
+              >
+                Hide
+              </button>
+            {/if}
+          </div>
         {/if}
       </article>
     {:else}<p>No matching upgrades.</p>

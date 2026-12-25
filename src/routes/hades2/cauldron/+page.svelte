@@ -51,6 +51,8 @@
   let unlockedSet = $derived(new Set(unlockedIncantations));
   let incantationFilter = $state<"all" | "locked" | "unlocked">("all");
   let showResetConfirm = $state(false);
+  let resetTrigger = $state<HTMLButtonElement | undefined>();
+  let cancelButton = $state<HTMLButtonElement | undefined>();
   let ready = $state(false);
   let loadedSuccessfully = false;
 
@@ -140,15 +142,18 @@
 
   function requestReset() {
     showResetConfirm = true;
+    queueMicrotask(() => cancelButton?.focus());
   }
 
   function confirmReset() {
     unlockedIncantations = [];
     showResetConfirm = false;
+    resetTrigger?.focus();
   }
 
   function cancelReset() {
     showResetConfirm = false;
+    resetTrigger?.focus();
   }
 
   function handleIncantationKeydown(event: KeyboardEvent, name: string) {
@@ -525,7 +530,7 @@
             </button>
             {#if i === 0}
               <label
-                class="flex items-center gap-2 rounded border border-[#1c3623] bg-[#0a140d] px-2.5 py-1 shadow-[inset_0_1px_0_rgba(70,240,143,0.08)]"
+                class="flex items-center gap-2 rounded border border-[#1c3623] bg-[#0a140d] px-2.5 py-1 shadow-[inset_0_1px_0_rgba(70,240,143,0.08)] focus-within:border-[#46f08f] focus-within:ring-1 focus-within:ring-[#46f08f]/60"
               >
                 <span
                   class="text-[#46f08f] text-xs shrink-0"
@@ -537,12 +542,13 @@
                   bind:value={searchQuery}
                   placeholder="Search incantations…"
                   aria-label="Search incantations"
-                  class="min-w-0 w-28 sm:w-44 bg-transparent text-[0.7rem] font-sans text-[#e5f4e7] placeholder:text-[#5f7a66] focus:outline-none"
+                  class="min-w-0 w-28 sm:w-44 bg-transparent text-[0.7rem] font-sans text-[#e5f4e7] placeholder:text-[#8da693] focus:outline-none"
                 />
               </label>
             {/if}
           {/each}
           <button
+            bind:this={resetTrigger}
             type="button"
             onclick={requestReset}
             class="px-2.5 py-1 rounded border border-[#ff5e7e]/40 text-[0.7rem] uppercase tracking-widest font-sans bg-[#2a0d12] text-[#ff8aa0] transition-all hover:border-[#ff5e7e] hover:text-[#ffadb8] hover:shadow-[0_0_10px_rgba(255,94,126,0.25)]"
@@ -785,6 +791,7 @@
       </div>
       <div class="flex justify-end gap-2 mt-4">
         <button
+          bind:this={cancelButton}
           type="button"
           onclick={cancelReset}
           class="px-3 py-1.5 rounded border border-[#1c3623] text-[0.7rem] uppercase tracking-widest font-sans bg-[#0a140d] text-[#8da693] cursor-pointer transition-all hover:border-[#46f08f]/50 hover:text-[#ccff90]"

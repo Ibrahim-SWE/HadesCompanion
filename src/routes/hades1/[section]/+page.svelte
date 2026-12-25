@@ -40,8 +40,11 @@
   let plan = $state(fresh());
   let unlocked = $state<string[]>([]);
   let spoilers = $state(false);
+  let prevSpoilers = false;
   let revealed = $state<string[]>([]);
   let giftSearch = $state("");
+  let giftFilter = $state<"all" | "locked" | "unlocked">("all");
+  let confirmingGiftReset = $state(false);
   let message = $state("");
   let reset = $state(false);
 
@@ -84,6 +87,7 @@
     restore();
     try {
       spoilers = localStorage.getItem("spoilers") === "show";
+      prevSpoilers = spoilers;
     } catch {
       /* Optional preference */
     }
@@ -118,9 +122,10 @@
 
   $effect(() => {
     if (!ready) return;
-    if (!spoilers && revealed.length) {
+    if (prevSpoilers && !spoilers) {
       revealed = [];
     }
+    prevSpoilers = spoilers;
     try {
       localStorage.setItem("spoilers", spoilers ? "show" : "hide");
     } catch {
@@ -169,12 +174,25 @@
   const sectionGifts = $derived(
     gifts.filter((x) => {
       if (x.companion !== (section === "companions")) return false;
+      const isUnlocked = unlocked.includes(x.id);
+      if (giftFilter === "locked" && isUnlocked) return false;
+      if (giftFilter === "unlocked" && !isUnlocked) return false;
       const needle = giftSearch.trim().toLowerCase();
       if (!needle) return true;
       if (x.hidden && !spoilers && !revealed.includes(x.id)) return false;
       return `${x.name} ${x.giver} ${x.effect}`.toLowerCase().includes(needle);
     }),
   );
+
+  function resetSectionGifts() {
+    const ids = new Set(
+      gifts
+        .filter((x) => x.companion === (section === "companions"))
+        .map((x) => x.id),
+    );
+    unlocked = unlocked.filter((id) => !ids.has(id));
+    confirmingGiftReset = false;
+  }
 
   const giftTotal = $derived(
     gifts.filter((x) => x.companion === (section === "companions")).length,
@@ -271,7 +289,30 @@
         placeholder="Search {section}"
         aria-label="Search {section}"
       />
+      {#each [["all", "All"], ["unlocked", "Unlocked"], ["locked", "Locked"]] as [value, label] (value)}
+        <button
+          type="button"
+          aria-pressed={giftFilter === value}
+          onclick={() => (giftFilter = value as "all" | "locked" | "unlocked")}
+        >
+          {label}
+        </button>
+      {/each}
       <span class="metric">{giftUnlockedCount} / {giftTotal} unlocked</span>
+      {#if confirmingGiftReset}
+        <button type="button" onclick={resetSectionGifts}>Confirm reset</button>
+        <button type="button" onclick={() => (confirmingGiftReset = false)}>
+          Cancel
+        </button>
+      {:else}
+        <button
+          type="button"
+          disabled={!giftUnlockedCount}
+          onclick={() => (confirmingGiftReset = true)}
+        >
+          Reset unlocked
+        </button>
+      {/if}
     </div>
     <div class="tiles">
       {#each sectionGifts as gift (gift.id)}
@@ -316,6 +357,15 @@
               <label>
                 <input type="checkbox" value={gift.id} bind:group={unlocked} /> Unlocked
               </label>
+              {#if gift.hidden && !spoilers}
+                <button
+                  type="button"
+                  onclick={() =>
+                    (revealed = revealed.filter((x) => x !== gift.id))}
+                >
+                  Hide
+                </button>
+              {/if}
             </div>
           {/if}
         </article>

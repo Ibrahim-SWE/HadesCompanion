@@ -156,13 +156,17 @@
     bondLevels = { ...bondLevels, [bondName]: next };
   }
 
+  let confirmingReset = $state<null | "pets" | "bonds">(null);
+
   function resetUnlockedPets() {
     unlockedPets = [];
     bondLevels = {};
+    confirmingReset = null;
   }
 
   function resetBondLevels() {
     bondLevels = {};
+    confirmingReset = null;
   }
 
   function handlePetKeydown(event: KeyboardEvent, key: string) {
@@ -351,20 +355,54 @@
           {pet.name}
         </button>
       {/each}
-      <button
-        type="button"
-        onclick={resetUnlockedPets}
-        class="px-2.5 py-1 rounded border border-[#ff5e7e]/40 text-xs uppercase tracking-wider font-sans bg-[#2a0d12] text-[#ff8aa0] cursor-pointer transition-all duration-200 hover:border-[#ff5e7e] hover:text-[#ffadb8] hover:shadow-[0_0_10px_rgba(255,94,126,0.25)]"
-      >
-        Reset Unlocked Animals
-      </button>
-      <button
-        type="button"
-        onclick={resetBondLevels}
-        class="px-2.5 py-1 rounded border border-[#ff5e7e]/40 text-xs uppercase tracking-wider font-sans bg-[#2a0d12] text-[#ff8aa0] cursor-pointer transition-all duration-200 hover:border-[#ff5e7e] hover:text-[#ffadb8] hover:shadow-[0_0_10px_rgba(255,94,126,0.25)]"
-      >
-        Reset Bond Levels
-      </button>
+      {#if confirmingReset === "pets"}
+        <button
+          type="button"
+          onclick={resetUnlockedPets}
+          class="px-2.5 py-1 rounded border border-[#ff5e7e] text-xs uppercase tracking-wider font-sans bg-[#3a1018] text-[#ffadb8] cursor-pointer transition-all duration-200"
+        >
+          Confirm Reset Animals
+        </button>
+        <button
+          type="button"
+          onclick={() => (confirmingReset = null)}
+          class="px-2.5 py-1 rounded border border-[#1c3623] text-xs uppercase tracking-wider font-sans bg-[#0a140d] text-[#8da693] cursor-pointer transition-all duration-200"
+        >
+          Cancel
+        </button>
+      {:else}
+        <button
+          type="button"
+          onclick={() => (confirmingReset = "pets")}
+          class="px-2.5 py-1 rounded border border-[#ff5e7e]/40 text-xs uppercase tracking-wider font-sans bg-[#2a0d12] text-[#ff8aa0] cursor-pointer transition-all duration-200 hover:border-[#ff5e7e] hover:text-[#ffadb8] hover:shadow-[0_0_10px_rgba(255,94,126,0.25)]"
+        >
+          Reset Unlocked Animals
+        </button>
+      {/if}
+      {#if confirmingReset === "bonds"}
+        <button
+          type="button"
+          onclick={resetBondLevels}
+          class="px-2.5 py-1 rounded border border-[#ff5e7e] text-xs uppercase tracking-wider font-sans bg-[#3a1018] text-[#ffadb8] cursor-pointer transition-all duration-200"
+        >
+          Confirm Reset Bonds
+        </button>
+        <button
+          type="button"
+          onclick={() => (confirmingReset = null)}
+          class="px-2.5 py-1 rounded border border-[#1c3623] text-xs uppercase tracking-wider font-sans bg-[#0a140d] text-[#8da693] cursor-pointer transition-all duration-200"
+        >
+          Cancel
+        </button>
+      {:else}
+        <button
+          type="button"
+          onclick={() => (confirmingReset = "bonds")}
+          class="px-2.5 py-1 rounded border border-[#ff5e7e]/40 text-xs uppercase tracking-wider font-sans bg-[#2a0d12] text-[#ff8aa0] cursor-pointer transition-all duration-200 hover:border-[#ff5e7e] hover:text-[#ffadb8] hover:shadow-[0_0_10px_rgba(255,94,126,0.25)]"
+        >
+          Reset Bond Levels
+        </button>
+      {/if}
     </nav>
 
     <div class="flex items-center gap-2.5 mb-2">

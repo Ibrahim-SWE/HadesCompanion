@@ -59,7 +59,13 @@ test("spoilers, weapon filter mode, Routine Inspection, and Pact reset behave cl
   await page.goto("/hades1/weapons");
   await page.getByRole("combobox", { name: "Weapon" }).selectOption("stygius");
   await expect(page).toHaveURL(/\/hades1\/weapons\?weapon=stygius/);
-  await expect(page.getByText("Hidden aspect", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Reveal hidden aspect" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Reveal hidden aspect" }).click();
+  await expect(page.getByText("Aspect of Arthur")).toBeVisible();
+  await page.getByRole("button", { name: "Hide" }).click();
+  await expect(page.getByText("Aspect of Arthur")).toBeHidden();
 
   // Spoilers mask Sigil of the Dead and Flare boons
   await page.goto("/hades1/boons?q=Smoldering%20Air");
@@ -70,6 +76,21 @@ test("spoilers, weapon filter mode, Routine Inspection, and Pact reset behave cl
   await expect(page.getByText("Sigil of the Dead")).toBeVisible();
   await page.getByLabel("Show spoilers").uncheck();
   await expect(page.getByText("Sigil of the Dead")).toBeHidden();
+
+  // Keepsakes individual reveal/re-hide, filter, and reset confirmation
+  await page.goto("/hades1/keepsakes");
+  await page.getByRole("button", { name: "Reveal keepsake" }).first().click();
+  await expect(
+    page.getByRole("button", { name: "Hide" }).first(),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Hide" }).first().click();
+  await page.getByRole("checkbox", { name: "Unlocked" }).first().check();
+  await expect(page.getByText(/1 \/ \d+ unlocked/)).toBeVisible();
+  await page.getByRole("button", { name: "Unlocked", exact: true }).click();
+  await expect(page.locator("article")).toHaveCount(1);
+  await page.getByRole("button", { name: "Reset unlocked" }).click();
+  await page.getByRole("button", { name: "Confirm reset" }).click();
+  await expect(page.getByText(/0 \/ \d+ unlocked/)).toBeVisible();
 
   // Routine Inspection disables bottom Mirror rows and Pact reset confirms
   await page.goto("/hades1/pact");
