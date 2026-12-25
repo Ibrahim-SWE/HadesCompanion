@@ -1,8 +1,10 @@
 <script lang="ts">
-  import { mirror, pact } from "./catalog.ts";
+  import { resolve } from "$app/paths";
+  import { mirror, pact, reverse } from "./catalog.ts";
   import { cost, presets, type Plan } from "./plan.ts";
   let { plan = $bindable(), mode }: { plan: Plan; mode: "pact" | "mirror" } =
     $props();
+  let confirmingReset = $state(false);
   const isMirror = $derived(mode === "mirror");
   function talent(
     item: (typeof mirror)[number] | (typeof pact)[number],
@@ -15,10 +17,25 @@
       : pact,
   );
   const lockedRows = $derived(3 * (plan.ranks["routine-inspection"] ?? 0));
+  function activeHeat(ranks: Record<string, number>) {
+    return cost(pact, ranks);
+  }
+  function isPresetActive(heat: number): boolean {
+    const preset = presets[heat];
+    const presetKeys = Object.keys(preset);
+    const activePactKeys = pact
+      .map((p) => p.id)
+      .filter((id) => (plan.ranks[id] ?? 0) > 0);
+    return (
+      activePactKeys.length === presetKeys.length &&
+      presetKeys.every((id) => plan.ranks[id] === preset[id])
+    );
+  }
   function replaceRanks(next: Record<string, number>) {
     for (const { id } of isMirror ? mirror : pact) delete plan.ranks[id];
     Object.assign(plan.ranks, next);
     if (isMirror) plan.green = [];
+    confirmingReset = false;
   }
   function rank(id: string, value: number) {
     if (value) plan.ranks[id] = value;
@@ -31,16 +48,32 @@
     <strong class="metric">
       {cost(mirror, plan.ranks).toLocaleString("en-US")} Darkness
     </strong>
+    {#if lockedRows > 0}
+      <small>Routine Inspection disables bottom {lockedRows} rows</small>
+    {/if}
   {:else}
-    <strong class="metric">{cost(pact, plan.ranks)} Heat</strong>
+    <strong class="metric">{activeHeat(plan.ranks)} Heat</strong>
     <span>Suggested presets</span>
     {#each [8, 16, 32] as heat (heat)}
-      <button onclick={() => replaceRanks(presets[heat])}>{heat} Heat</button>
+      <button
+        type="button"
+        aria-pressed={isPresetActive(heat)}
+        onclick={() => replaceRanks(presets[heat])}>{heat} Heat</button
+      >
     {/each}
   {/if}
-  <button onclick={() => replaceRanks({})}>
-    Reset {isMirror ? "Mirror" : "Pact"}
-  </button>
+  {#if confirmingReset}
+    <button type="button" onclick={() => replaceRanks({})}>
+      Confirm reset
+    </button>
+    <button type="button" onclick={() => (confirmingReset = false)}>
+      Cancel
+    </button>
+  {:else}
+    <button type="button" onclick={() => (confirmingReset = true)}>
+      Reset {isMirror ? "Mirror" : "Pact"}
+    </button>
+  {/if}
 </div>
 {#if isMirror}
   <p>
@@ -51,16 +84,21 @@
 <div class="tiles">
   {#each rows as item (item.id)}
     {const level = $derived(plan.ranks[item.id] ?? 0)}
-    <article class="tile">
+    {const disabledByPact = $derived(
+      talent(item) && item.row > 12 - lockedRows,
+    )}
+    {const interactions = $derived(reverse.get(item.name) ?? [])}
+    <article class={["tile", disabledByPact && "disabled-row"]}>
       {#if talent(item)}
         <small style:color={item.side ? "#92e7ad" : "#ff9584"}>
           Row {item.row} · {item.side ? "Green" : "Red"}
         </small>
-        {#if item.row > 12 - lockedRows}<p>
-            Disabled by Routine Inspection
-          </p>{/if}
+        {#if disabledByPact}
+          <p class="disabled-note">Disabled by Routine Inspection</p>
+        {/if}
         <div class="bar">
           <button
+            type="button"
             onclick={() =>
               (plan.green = item.side
                 ? plan.green.filter((n) => n !== item.row)
@@ -76,24 +114,48 @@
       {/if}
       <h2>{item.name}</h2>
       <p>{item.effect}</p>
+      {#if interactions.length}
+        <details>
+          <summary>Boon interactions</summary>
+          <p>
+            {#each interactions as name, i (name)}
+              {#if i}
+                ·
+              {/if}
+              <a
+                href={resolve(
+                  `/hades1/[section]?q=${encodeURIComponent(name)}`,
+                  { section: "boons" },
+                )}>{name}</a
+              >
+            {/each}
+          </p>
+        </details>
+      {/if}
       <div class="bar">
         <button
+          type="button"
           aria-label={"Decrease " + item.name}
-          disabled={!level}
+          disabled={!level || disabledByPact}
           onclick={() => rank(item.id, level - 1)}
         >
           −
         </button>
-        <span class="metric">{level} / {item.costs.length}</span>
+        <span class="metric" aria-live="polite"
+          >{level} / {item.costs.length}</span
+        >
         <button
+          type="button"
           aria-label={"Increase " + item.name}
-          disabled={level === item.costs.length}
+          disabled={level === item.costs.length || disabledByPact}
           onclick={() => rank(item.id, level + 1)}
         >
           +
         </button>
         <button
-          disabled={level === item.costs.length}
+          type="button"
+          aria-label={"Max " + item.name}
+          disabled={level === item.costs.length || disabledByPact}
           onclick={() => rank(item.id, item.costs.length)}
         >
           Max
@@ -101,13 +163,25 @@
       </div>
       <p>
         {isMirror
-          ? cost([item], plan.ranks) + " Darkness paid · "
+          ? cost([item], plan.ranks).toLocaleString("en-US") +
+            " Darkness paid · "
           : ""}{level === item.costs.length
           ? "Max rank"
           : "Next rank +" +
-            item.costs[level] +
+            item.costs[level].toLocaleString("en-US") +
             (isMirror ? " Darkness" : " Heat")}
       </p>
     </article>
   {/each}
 </div>
+
+<style>
+  .disabled-row {
+    opacity: 0.6;
+    border-style: dashed;
+  }
+  .disabled-note {
+    color: #ff9f8e;
+    font-weight: 600;
+  }
+</style>

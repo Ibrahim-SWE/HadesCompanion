@@ -4,7 +4,8 @@
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { boons, gods, reverse, type Boon } from "./catalog.ts";
-  import type { Plan } from "./plan.ts";
+  import { boonConflict, type Plan } from "./plan.ts";
+  import { isHiddenBoon, maskRef } from "./spoilers.ts";
   let { plan = $bindable(), spoilers }: { plan: Plan; spoilers: boolean } =
     $props();
   const query = $derived(
@@ -35,33 +36,35 @@
     );
   }
   const results = $derived(
-    boons.filter(
-      (b) =>
-        (!god || b.gods.includes(god)) &&
-        (!kind || b.kind === kind) &&
-        (!cast ||
-          (cast === "standard"
-            ? !b.name.endsWith("Flare")
-            : !b.excludes.includes("Aspect of Beowulf"))) &&
-        (b.name + " " + b.effect + " " + b.stat)
-          .toLowerCase()
-          .includes(search.trim().toLowerCase()),
-    ),
+    boons.filter((b) => {
+      if (!spoilers && isHiddenBoon(b)) return false;
+      if (god && !b.gods.includes(god)) return false;
+      if (kind && b.kind !== kind) return false;
+      if (cast === "standard" && (b.kind !== "Cast" || b.name.endsWith("Flare")))
+        return false;
+      if (
+        cast === "shield" &&
+        (b.kind !== "Cast" || b.excludes.includes("Aspect of Beowulf"))
+      )
+        return false;
+      const needle = search.trim().toLowerCase();
+      if (!needle) return true;
+      return `${b.name} ${b.gods.join(" ")} ${b.kind} ${b.effect} ${b.stat}`
+        .toLowerCase()
+        .includes(needle);
+    }),
   );
-  const selected = $derived(boons.filter((x) => plan.boons.includes(x.id)));
-  const slots = ["Attack", "Special", "Cast", "Dash", "Call"];
-  function conflict(b: Boon & { id: string }) {
-    return selected.find(
-      (x) =>
-        x.id !== b.id &&
-        (x.excludes.includes(b.name) ||
-          (slots.includes(b.kind) && b.kind === x.kind)),
-    );
+  function conflict(b: Boon & { id: string }): string | null {
+    return boonConflict(b, plan);
   }
   function toggle(id: string) {
     plan.boons = plan.boons.includes(id)
       ? plan.boons.filter((key) => key !== id)
       : [...plan.boons, id];
+  }
+  function rarityLabel(valuesLength: number, index: number): string {
+    if (valuesLength === 1) return "Base";
+    return ["Common", "Rare", "Epic", "Heroic"][index] ?? `Rank ${index + 1}`;
   }
 </script>
 
@@ -74,15 +77,15 @@
       <a
         href={resolve(`/hades1/[section]?q=${encodeURIComponent(name)}`, {
           section: "boons",
-        })}>{name}</a
+        })}>{maskRef(name, spoilers)}</a
       >
-    {:else}{name}{/if}
+    {:else}{maskRef(name, spoilers)}{/if}
   {/each}
 {/snippet}
 <div class="bar">
   <input
     type="search"
-    placeholder="Search boons and effects"
+    placeholder="Search boons, gods, and effects"
     aria-label="Search boons"
     value={search}
     oninput={(e) => filter("q", e.currentTarget.value)}
@@ -110,10 +113,10 @@
     value={cast}
     onchange={(e) => filter("cast", e.currentTarget.value)}
   >
-    <option value="">All aspects</option>
+    <option value="">All casts</option>
     <option value="standard">Standard Cast</option>
     <option value="shield">
-      {spoilers ? "Beowulf" : "Hidden shield aspect"}
+      {spoilers ? "Beowulf Flare" : "Hidden shield aspect"}
     </option>
   </select>
   <a href={resolve("/hades1/[section]", { section: "boons" })}>Clear</a>
@@ -123,6 +126,11 @@
   {#each results as b (b.id)}
     {const blocked = $derived(conflict(b))}
     {const added = $derived(plan.boons.includes(b.id))}
+    {const unlocks = $derived(
+      (reverse.get(b.name) ?? []).filter(
+        (name) => spoilers || !name.endsWith("Flare"),
+      ),
+    )}
     <article class="tile">
       <small>{b.gods.join(" × ")} · {b.kind}</small>
       <h2>{b.name}</h2>
@@ -132,11 +140,7 @@
         <div class="values">
           {#each b.values as value, i (i)}
             <span>
-              <small>
-                {b.values.length === 1
-                  ? "Base"
-                  : ["Common", "Rare", "Epic", "Heroic"][i]}
-              </small><br />{value}
+              <small>{rarityLabel(b.values.length, i)}</small><br />{value}
             </span>
           {/each}
         </div>
@@ -145,40 +149,36 @@
         <details>
           <summary>Prerequisites</summary>
           {#each b.needs as group, index (index)}
-            <p>
-              {index ? "And " : ""}{group.count} of {@render links(
-                group.options.map((x) =>
-                  !spoilers && x === "Aspect of Beowulf"
-                    ? "Hidden shield aspect"
-                    : x,
-                ),
-              )}
-            </p>
+            {const options = $derived(
+              spoilers
+                ? group.options
+                : group.options.filter((opt) => !opt.endsWith("Flare")),
+            )}
+            {#if options.length}
+              <p>
+                {index ? "And " : ""}{group.count} of {@render links(options)}
+              </p>
+            {/if}
           {/each}
         </details>
       {/if}
-      {#if reverse.has(b.name)}
+      {#if unlocks.length}
         <details>
           <summary>Helps unlock</summary>
-          <p>{@render links(reverse.get(b.name) ?? [])}</p>
+          <p>{@render links(unlocks)}</p>
         </details>
       {/if}
       {#if b.excludes.length}
         <details>
           <summary>Incompatible with</summary>
           <p>
-            {@render links(
-              b.excludes.map((x) =>
-                !spoilers && x === "Aspect of Beowulf"
-                  ? "Hidden shield aspect"
-                  : x,
-              ),
-            )}
+            {@render links(b.excludes)}
           </p>
         </details>
       {/if}
       <div class="bar">
         <button
+          type="button"
           aria-pressed={added}
           disabled={!!blocked && !added}
           onclick={() => toggle(b.id)}
@@ -186,7 +186,7 @@
           {added
             ? "Remove"
             : blocked
-              ? "Conflicts with " + blocked.name
+              ? "Conflicts with " + maskRef(blocked, spoilers)
               : "Add to build"}
         </button>
       </div>

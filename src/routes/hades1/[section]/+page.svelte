@@ -6,8 +6,15 @@
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { sections } from "#lib/games.ts";
-  import { gods, gifts, sources, boons } from "#lib/hades1/catalog.ts";
+  import {
+    gods,
+    gifts,
+    sources,
+    boons,
+    reverse,
+  } from "#lib/hades1/catalog.ts";
   import { fresh, decode, encode } from "#lib/hades1/plan.ts";
+  import { isHiddenBoon } from "#lib/hades1/spoilers.ts";
   import Boons from "#lib/hades1/Boons.svelte";
   import Planner from "#lib/hades1/Planner.svelte";
   import Arms from "#lib/hades1/Arms.svelte";
@@ -27,55 +34,123 @@
       : new URLSearchParams()
     ).get("build"),
   );
+  const sharedPlan = $derived(incoming ? decode(incoming) : null);
   let ready = $state(false);
+  let loadedSuccessfully = false;
   let plan = $state(fresh());
   let unlocked = $state<string[]>([]);
   let spoilers = $state(false);
   let revealed = $state<string[]>([]);
+  let giftSearch = $state("");
   let message = $state("");
   let reset = $state(false);
+
   function restore() {
+    let ok = true;
     try {
-      plan = decode(progress.getItem("hades1:plan") ?? "") ?? fresh();
+      const rawPlan = progress.getItem("hades1:plan");
+      if (rawPlan) {
+        const parsed = decode(rawPlan);
+        if (parsed) plan = parsed;
+        else ok = false;
+      } else {
+        plan = fresh();
+      }
     } catch {
+      ok = false;
       message = "Storage unavailable. Copy your build link before leaving.";
     }
+    try {
+      const rawUnlocked = progress.getItem("hades1:unlocked");
+      if (rawUnlocked) {
+        const saved = JSON.parse(rawUnlocked);
+        if (Array.isArray(saved)) {
+          unlocked = saved.filter((x) => typeof x === "string");
+        } else {
+          ok = false;
+        }
+      } else {
+        unlocked = [];
+      }
+    } catch {
+      ok = false;
+      message = "Could not read saved progress.";
+    }
+    loadedSuccessfully = ok;
+    return ok;
   }
+
   onMount(() => {
     restore();
     try {
       spoilers = localStorage.getItem("spoilers") === "show";
-      const saved = JSON.parse(progress.getItem("hades1:unlocked") ?? "[]");
-      if (Array.isArray(saved))
-        unlocked = saved.filter((x) => typeof x === "string");
     } catch {
-      message = "Could not read saved progress.";
+      /* Optional preference */
     }
     ready = true;
+    const onStorage = (e: StorageEvent) => {
+      if (
+        !e.key ||
+        e.key === "hades1:active" ||
+        e.key.endsWith("hades1:plan") ||
+        e.key.endsWith("hades1:unlocked")
+      ) {
+        if (!incoming) restore();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   });
+
   $effect(() => {
     if (!ready) return;
     if (incoming) {
-      const shared = decode(incoming);
-      if (shared) plan = shared;
-      else message = "Invalid build link. Your saved build is unchanged.";
-    } else restore();
+      if (sharedPlan) {
+        plan = sharedPlan;
+        message = "";
+      } else {
+        message = "Invalid build link. Your saved build is unchanged.";
+      }
+    } else {
+      restore();
+    }
   });
+
   $effect(() => {
     if (!ready) return;
+    if (!spoilers && revealed.length) {
+      revealed = [];
+    }
+    try {
+      localStorage.setItem("spoilers", spoilers ? "show" : "hide");
+    } catch {
+      /* Optional preference */
+    }
+  });
+
+  $effect(() => {
+    if (!ready || !loadedSuccessfully) return;
     const token = encode(plan);
     try {
       if (!incoming) progress.setItem("hades1:plan", token);
-      localStorage.setItem("spoilers", spoilers ? "show" : "hide");
       progress.setItem("hades1:unlocked", JSON.stringify(unlocked));
     } catch {
       message = "Unable to save locally. Copy your build link before leaving.";
     }
   });
+
   function closePreview(save: boolean) {
     const url = new URL((page.shallow?.url ?? page.url).href);
     url.searchParams.delete("build");
-    if (save) progress.setItem("hades1:plan", encode(plan));
+    message = "";
+    if (save) {
+      try {
+        progress.setItem("hades1:plan", encode(plan));
+        loadedSuccessfully = true;
+      } catch {
+        message = "Unable to save build locally.";
+      }
+    }
     void goto(
       resolve(
         url.search
@@ -90,6 +165,26 @@
       },
     );
   }
+
+  const sectionGifts = $derived(
+    gifts.filter((x) => {
+      if (x.companion !== (section === "companions")) return false;
+      const needle = giftSearch.trim().toLowerCase();
+      if (!needle) return true;
+      if (x.hidden && !spoilers && !revealed.includes(x.id)) return false;
+      return `${x.name} ${x.giver} ${x.effect}`.toLowerCase().includes(needle);
+    }),
+  );
+
+  const giftTotal = $derived(
+    gifts.filter((x) => x.companion === (section === "companions")).length,
+  );
+  const giftUnlockedCount = $derived(
+    gifts.filter(
+      (x) =>
+        x.companion === (section === "companions") && unlocked.includes(x.id),
+    ).length,
+  );
 </script>
 
 <section class="guide">
@@ -105,12 +200,14 @@
   </div>
   {#if message}<p role="status">{message}</p>{/if}
   {#if incoming}
-    <div class="bar">
-      Shared preview
-      {#if decode(incoming)}<button onclick={() => closePreview(true)}>
+    <div class="bar preview-banner">
+      <strong>Shared preview</strong>
+      {#if sharedPlan}<button type="button" onclick={() => closePreview(true)}>
           Replace my build
         </button>{/if}
-      <button onclick={() => closePreview(false)}>Return to my build</button>
+      <button type="button" onclick={() => closePreview(false)}>
+        Return to my build
+      </button>
     </div>
   {/if}
   {#if section === "boons"}
@@ -125,6 +222,12 @@
       >{/if}
     <div class="tiles">
       {#each gods.filter((g) => (!god || god === g.name) && (section !== "curses" || g.curse)) as g (g.id)}
+        {const gift = $derived(gifts.find((x) => x.giver === g.name))}
+        {const count = $derived(
+          boons.filter(
+            (b) => b.gods.includes(g.name) && (spoilers || !isHiddenBoon(b)),
+          ).length,
+        )}
         <article class="tile">
           <small>{g.curse || "Boons"}</small>
           <h2>
@@ -136,14 +239,22 @@
             >
           </h2>
           <p>{g.effect}</p>
-          <p>{gifts.find((x) => x.giver === g.name)?.name}</p>
+          {#if gift}
+            <p>
+              <a
+                href={resolve("/hades1/[section]", {
+                  section: gift.companion ? "companions" : "keepsakes",
+                })}>{gift.name}</a
+              >
+            </p>
+          {/if}
           <a
             href={resolve(
               `/hades1/[section]?god=${encodeURIComponent(g.name)}`,
               { section: "boons" },
             )}
           >
-            View {boons.filter((b) => b.gods.includes(g.name)).length} boons →
+            View {count} boons →
           </a>
         </article>
       {:else}<p>No matching god.</p>{/each}
@@ -153,20 +264,49 @@
         Raise a summon from one to five uses per run with 1, 2, 3 and 4
         Ambrosia.
       </p>{/if}
+    <div class="bar">
+      <input
+        type="search"
+        bind:value={giftSearch}
+        placeholder="Search {section}"
+        aria-label="Search {section}"
+      />
+      <span class="metric">{giftUnlockedCount} / {giftTotal} unlocked</span>
+    </div>
     <div class="tiles">
-      {#each gifts.filter((x) => x.companion === (section === "companions")) as gift (gift.id)}
+      {#each sectionGifts as gift (gift.id)}
         {const slot = $derived(gift.companion ? "companion" : "keepsake")}
+        {const interactions = $derived(reverse.get(gift.name) ?? [])}
         <article class="tile">
           {#if gift.hidden && !spoilers && !revealed.includes(gift.id)}
-            <button onclick={() => revealed.push(gift.id)}>
+            <button type="button" onclick={() => revealed.push(gift.id)}>
               Reveal {slot}
             </button>
           {:else}
             <small>{gift.giver}</small>
             <h2>{gift.name}</h2>
             <p>{gift.effect}</p>
+            {#if interactions.length}
+              <details>
+                <summary>Boon interactions</summary>
+                <p>
+                  {#each interactions as name, i (name)}
+                    {#if i}
+                      ·
+                    {/if}
+                    <a
+                      href={resolve(
+                        `/hades1/[section]?q=${encodeURIComponent(name)}`,
+                        { section: "boons" },
+                      )}>{name}</a
+                    >
+                  {/each}
+                </p>
+              </details>
+            {/if}
             <div class="bar">
               <button
+                type="button"
                 aria-pressed={plan[slot] === gift.id}
                 onclick={() =>
                   (plan[slot] = plan[slot] === gift.id ? "" : gift.id)}
@@ -179,23 +319,28 @@
             </div>
           {/if}
         </article>
-      {/each}
+      {:else}<p>No matching {section}.</p>{/each}
     </div>
   {/if}
   {#if ["build", "pact", "mirror"].includes(section)}
-    <Build {plan} {section} />
+    <Build {plan} {section} {spoilers} />
     {#if section === "build"}
       <div class="bar">
         {#if reset}
           <button
+            type="button"
             onclick={() => {
               plan = fresh();
               reset = false;
             }}
           >
             Confirm reset
-          </button><button onclick={() => (reset = false)}>Cancel</button>
-        {:else}<button onclick={() => (reset = true)}>Reset build</button>{/if}
+          </button><button type="button" onclick={() => (reset = false)}>
+            Cancel
+          </button>
+        {:else}<button type="button" onclick={() => (reset = true)}>
+            Reset build
+          </button>{/if}
       </div>
     {/if}
   {/if}
@@ -221,3 +366,12 @@
     </div>
   </details>
 </section>
+
+<style>
+  .preview-banner {
+    padding: 0.75rem 1rem;
+    border: 1px solid #d6bc7b;
+    border-radius: 6px;
+    background: #2b1d12;
+  }
+</style>
