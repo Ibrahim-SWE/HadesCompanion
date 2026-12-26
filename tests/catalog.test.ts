@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { checkGameNames, displayNames } from "../scripts/game-names.ts";
 import {
   assertHttpsUrl,
   diffCatalogReleases,
@@ -41,6 +42,33 @@ function buildHades1Rows(): CatalogRow[] {
 
 test("current Hades I catalog passes full validation", () => {
   expect(() => verifyHades1(buildHades1Rows())).not.toThrow();
+});
+
+test("invalid offer conditions are rejected before publication", () => {
+  const rows = buildHades1Rows();
+  const row = rows.find((row) => row.section === "boons")!;
+  row.payload = JSON.stringify({ ...JSON.parse(row.payload), condition: " " });
+  expect(() => verifyHades1(rows)).toThrow(/Invalid offer condition/);
+});
+
+test("the installed name check separates games and checks nested display names", () => {
+  const row = {
+    ...buildHades1Rows()[0],
+    section: "weapons",
+    slug: "stable-id",
+    payload: JSON.stringify({ name: "Arm", aspects: [{ name: "Hero" }] }),
+  };
+  const text = `DisplayName = "{#Bold}Arm{#PreviousFormat}"
+    /*
+      DisplayName = "Aspect of Hero"
+    */`;
+  const complete = displayNames(text + '\nDisplayName = "Aspect of Hero"');
+  expect(checkGameNames([row], () => complete)).toBe(2);
+  expect(() =>
+    checkGameNames([row], (game) =>
+      game === 1 ? displayNames(text) : complete,
+    ),
+  ).toThrow(/hades1\/weapons\/stable-id — Aspect of Hero/);
 });
 
 test("verifyHades1 catches contradictory prerequisite and exclusion", () => {

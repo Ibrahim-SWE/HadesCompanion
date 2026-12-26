@@ -16,6 +16,7 @@ import {
   verifyCatalogRows,
   type CatalogRow,
 } from "./catalog-lib.ts";
+import { checkGameNames } from "./game-names.ts";
 
 const root = ".catalog";
 const file = root + "/catalog.sqlite";
@@ -190,6 +191,8 @@ if (action === "list") {
     writeFileSync(root + "/export.json", JSON.stringify({ id, rows }));
   else if (action === "hydrate") hydrate(rows);
   else if (action === "check") hydrate(rows, "compare");
+  else if (action === "check-names")
+    console.log(checkGameNames(rows), "English names matched");
   else throw new Error("Unknown catalog command");
   console.log(action, id, rows.length, "records");
 }

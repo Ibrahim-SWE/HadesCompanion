@@ -332,6 +332,11 @@ export function verifyHades1(rows: CatalogRow[]) {
       `Missing effect in hades1/boons/${slug}`,
     );
     assert.equal(typeof value.stat, "string", `Missing stat in ${slug}`);
+    if (value.condition !== undefined)
+      assert(
+        typeof value.condition === "string" && value.condition.trim(),
+        `Invalid offer condition in ${slug}`,
+      );
     strings(value.values, `${slug}.values`);
     const needs = value.needs;
     assert(Array.isArray(needs), `Invalid needs in ${slug}`);
