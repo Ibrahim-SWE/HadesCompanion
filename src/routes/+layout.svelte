@@ -189,6 +189,7 @@
     >
       <a
         href={resolve("/?choose")}
+        aria-label="Hades Companion"
         class="brand flex items-center gap-2.5 min-w-0 shrink hover:opacity-80 transition-opacity group"
       >
         <div class="relative w-6 h-6 shrink-0">

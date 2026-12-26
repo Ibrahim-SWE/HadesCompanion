@@ -97,7 +97,7 @@ picture:has(> img) {
 [data-theme="embers"] :is(.siteHeader, footer) :is(a, span, button) {
   color: #dbb598;
 }
-[data-theme="embers"] .brand-accent {
+[data-theme="embers"] .siteHeader .brand-accent {
   color: #ffbe70;
 }
 [data-theme="embers"] .brand-glow {
@@ -289,5 +289,41 @@ footer a:focus-visible,
     background-position:
       0 -147px,
       0 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .headerTop {
+    padding-inline: 0.65rem;
+    gap: 0.5rem;
+  }
+  .headerTop .brand-title {
+    font-size: 0.72rem;
+    line-height: 1.3;
+  }
+  .headerTop .brand-accent {
+    display: block;
+    font-size: 0.61rem;
+  }
+  .headerTop .switcher {
+    padding-inline: 0.55rem;
+  }
+  .headerTop .offline-status {
+    max-width: 4.5rem;
+    white-space: normal;
+  }
+}
+@media (max-width: 430px) {
+  .headerTop:has(.offline-status) .brand-title {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .headerTop .brand-title {
+    display: none;
+  }
+  .headerTop .offline-status {
+    max-width: 3.5rem;
+    overflow-wrap: anywhere;
   }
 }
