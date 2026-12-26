@@ -1,8 +1,8 @@
 <script lang="ts">
   import { browser } from "$app/env";
   import { weapons, hammers, reverse } from "./catalog.ts";
-  import { compatible, type Plan } from "./plan.ts";
-  import { isHiddenAspect } from "./spoilers.ts";
+  import { compatible, equipmentConflict, type Plan } from "./plan.ts";
+  import { isHiddenAspect, isHiddenRef, maskRef } from "./spoilers.ts";
   import { page } from "$app/state";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
@@ -31,16 +31,17 @@
       : new URLSearchParams()
     ).get("aspect") ?? "",
   );
-  const aspectHidden = $derived(
-    Boolean(rawAspect && id && isHiddenAspect(id, rawAspect)),
-  );
-  const aspect = $derived(aspectHidden && !spoilers ? "" : rawAspect);
   const current = $derived(weapons.find((x) => x.id === id));
+  const aspect = $derived(
+    current?.aspects.find(
+      (a) => a.name === rawAspect && (spoilers || !a.hidden),
+    )?.name ?? "",
+  );
   const visible = $derived(
     hammers.filter((h) => {
       if (id && h.weapon !== id) return false;
-      if (!compatible(h, aspect)) return false;
-      const hidden = h.requires.some((a) => isHiddenAspect(h.weapon, a));
+      if (aspect && !compatible(h, aspect)) return false;
+      const hidden = isHiddenRef(h.name);
       const needle = search.trim().toLowerCase();
       if (!needle) return true;
       if (hidden && !spoilers && !revealed.includes(h.id)) return false;
@@ -49,7 +50,8 @@
   );
   function change(weapon: string, a = "") {
     const url = new SvelteURL((page.shallow?.url ?? page.url).href);
-    url.search = "";
+    url.searchParams.delete("weapon");
+    url.searchParams.delete("aspect");
     if (weapon) url.searchParams.set("weapon", weapon);
     if (a) url.searchParams.set("aspect", a);
     void goto(
@@ -67,7 +69,8 @@
     );
   }
   function equip(weapon: string, name: string) {
-    if (plan.weapon === weapon && plan.aspect === name) return;
+    if (plan.weapon === weapon && plan.aspect === name) return true;
+    if (equipmentConflict(plan, { weapon, aspect: name })) return false;
     plan.weapon = weapon;
     plan.aspect = name;
     plan.level = 1;
@@ -76,23 +79,19 @@
         (x) => x.id === key && x.weapon === weapon && compatible(x, name),
       ),
     );
+    return true;
+  }
+  function target(h: (typeof hammers)[number]) {
+    return h.weapon === plan.weapon && compatible(h, plan.aspect)
+      ? plan.aspect
+      : aspect || h.requires[0] || "";
   }
   function toggle(h: (typeof hammers)[number]) {
     if (plan.hammers.includes(h.id)) {
       plan.hammers = plan.hammers.filter((x) => x !== h.id);
       return;
     }
-    const targetAspect =
-      h.weapon === plan.weapon && compatible(h, plan.aspect)
-        ? plan.aspect
-        : aspect || h.requires[0] || "";
-    if (h.weapon !== plan.weapon || targetAspect !== plan.aspect) {
-      equip(h.weapon, targetAspect);
-    }
-    plan.hammers = [...plan.hammers, h.id];
-  }
-  function aspectIsHidden(weaponId: string, name: string): boolean {
-    return isHiddenAspect(weaponId, name);
+    if (equip(h.weapon, target(h))) plan.hammers = [...plan.hammers, h.id];
   }
 </script>
 
@@ -130,10 +129,9 @@
     <div class="bar">
       <h2>{w.name} · {w.code}</h2>
       <small>{w.unlock}</small><a
-        href={resolve(
-          `/hades1/[section]?weapon=${encodeURIComponent(w.id)}`,
-          { section: "hammers" },
-        )}
+        href={resolve(`/hades1/[section]?weapon=${encodeURIComponent(w.id)}`, {
+          section: "hammers",
+        })}
       >
         Hammers
       </a>
@@ -143,7 +141,14 @@
         {const equipped = $derived(
           plan.weapon === w.id && plan.aspect === a.name,
         )}
-        {const unlocks = $derived(reverse.get(`Aspect of ${a.name}`) ?? [])}
+        {const unlocks = $derived(
+          (reverse.get(`Aspect of ${a.name}`) ?? []).filter(
+            (name) => spoilers || !isHiddenRef(name),
+          ),
+        )}
+        {const conflict = $derived(
+          equipmentConflict(plan, { weapon: w.id, aspect: a.name }),
+        )}
         <article class="tile">
           {#if a.hidden && !spoilers && !revealed.includes(a.name)}
             <button
@@ -168,8 +173,10 @@
                       href={resolve(
                         `/hades1/[section]?q=${encodeURIComponent(name)}`,
                         { section: "boons" },
-                      )}>{name}</a
+                      )}
                     >
+                      {name}
+                    </a>
                   {/each}
                 </p>
               </details>
@@ -178,10 +185,14 @@
               <button
                 type="button"
                 aria-pressed={equipped}
-                disabled={equipped}
+                disabled={equipped || !!conflict}
                 onclick={() => equip(w.id, a.name)}
               >
-                {equipped ? "Equipped" : "Equip"}
+                {equipped
+                  ? "Equipped"
+                  : conflict
+                    ? "Remove " + maskRef(conflict, spoilers) + " first"
+                    : "Equip"}
               </button>
               <a
                 href={resolve(
@@ -204,7 +215,9 @@
             {#if equipped}
               <label>
                 Rank <select bind:value={plan.level}>
-                  {#each { length: a.costs.length }, i (i)}<option value={i + 1}>
+                  {#each { length: a.costs.length }, i (i)}<option
+                      value={i + 1}
+                    >
                       {i + 1}
                     </option>{/each}
                 </select>
@@ -236,9 +249,10 @@
           (x) => plan.hammers.includes(x.id) && h.conflicts.includes(x.name),
         ),
       )}
-      {const requiresHidden = $derived(
-        h.requires.some((a) => aspectIsHidden(h.weapon, a)),
+      {const conflict = $derived(
+        equipmentConflict(plan, { weapon: h.weapon, aspect: target(h) }),
       )}
+      {const requiresHidden = $derived(isHiddenRef(h.name))}
       <article class="tile">
         <small>{weapons.find((x) => x.id === h.weapon)?.name}</small>
         {#if requiresHidden && !spoilers && !revealed.includes(h.id)}
@@ -255,27 +269,31 @@
           {#if h.excludes.length}<p>
               Excludes {h.excludes
                 .map((s) =>
-                  !spoilers && aspectIsHidden(h.weapon, s)
+                  !spoilers && isHiddenAspect(h.weapon, s)
                     ? "hidden aspect"
                     : s,
                 )
                 .join(", ")}
             </p>{/if}
           {#if h.conflicts.length}<p>
-              Conflicts with {h.conflicts.join(", ")}
+              Conflicts with {h.conflicts
+                .map((name) => maskRef(name, spoilers))
+                .join(", ")}
             </p>{/if}
           <div class="bar">
             <button
               type="button"
               aria-pressed={added}
-              disabled={!!blocked && !added}
+              disabled={!!(blocked || conflict) && !added}
               onclick={() => toggle(h)}
             >
               {added
                 ? "Remove"
                 : blocked
-                  ? "Conflicts with " + blocked.name
-                  : "Add to build"}
+                  ? "Conflicts with " + maskRef(blocked.name, spoilers)
+                  : conflict
+                    ? "Remove " + maskRef(conflict, spoilers) + " first"
+                    : "Add to build"}
             </button>
             {#if requiresHidden && !spoilers}
               <button

@@ -5,7 +5,7 @@
   import { resolve } from "$app/paths";
   import { boons, gods, reverse, type Boon } from "./catalog.ts";
   import { boonConflict, type Plan } from "./plan.ts";
-  import { isHiddenBoon, maskRef } from "./spoilers.ts";
+  import { isHiddenBoon, isHiddenRef, maskRef } from "./spoilers.ts";
   let { plan = $bindable(), spoilers }: { plan: Plan; spoilers: boolean } =
     $props();
   const query = $derived(
@@ -40,12 +40,9 @@
       if (!spoilers && isHiddenBoon(b)) return false;
       if (god && !b.gods.includes(god)) return false;
       if (kind && b.kind !== kind) return false;
-      if (cast === "standard" && (b.kind !== "Cast" || b.name.endsWith("Flare")))
+      if (cast === "standard" && (b.kind !== "Cast" || isHiddenBoon(b)))
         return false;
-      if (
-        cast === "shield" &&
-        (b.kind !== "Cast" || b.excludes.includes("Aspect of Beowulf"))
-      )
+      if (cast === "shield" && (b.kind !== "Cast" || !isHiddenBoon(b)))
         return false;
       const needle = search.trim().toLowerCase();
       if (!needle) return true;
@@ -73,12 +70,14 @@
     {#if i}
       ·
     {/if}
-    {#if boons.some((x) => x.name === name)}
+    {#if (spoilers || !isHiddenRef(name)) && boons.some((x) => x.name === name)}
       <a
         href={resolve(`/hades1/[section]?q=${encodeURIComponent(name)}`, {
           section: "boons",
-        })}>{maskRef(name, spoilers)}</a
+        })}
       >
+        {maskRef(name, spoilers)}
+      </a>
     {:else}{maskRef(name, spoilers)}{/if}
   {/each}
 {/snippet}
@@ -128,7 +127,7 @@
     {const added = $derived(plan.boons.includes(b.id))}
     {const unlocks = $derived(
       (reverse.get(b.name) ?? []).filter(
-        (name) => spoilers || !name.endsWith("Flare"),
+        (name) => spoilers || !isHiddenRef(name),
       ),
     )}
     <article class="tile">
@@ -152,7 +151,7 @@
             {const options = $derived(
               spoilers
                 ? group.options
-                : group.options.filter((opt) => !opt.endsWith("Flare")),
+                : group.options.filter((opt) => !isHiddenRef(opt)),
             )}
             {#if options.length}
               <p>
@@ -191,6 +190,12 @@
         </button>
       </div>
     </article>
+  {:else}
+    <p>
+      {cast === "shield" && !spoilers
+        ? "Show spoilers to see casts for the hidden shield aspect."
+        : "No matching boons. Try clearing a filter."}
+    </p>
   {/each}
 </div>
 

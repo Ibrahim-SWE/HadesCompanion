@@ -1,4 +1,4 @@
-import { gifts, weapons, type Boon } from "./catalog.ts";
+import { boons, hammers, gifts, weapons, type Boon } from "./catalog.ts";
 
 export const hiddenAspects = new Set(
   weapons.flatMap((w) => w.aspects.filter((a) => a.hidden).map((a) => a.name)),
@@ -17,7 +17,12 @@ export const hiddenGiftIds = new Set(
 );
 
 export function isHiddenRef(name: string): boolean {
-  return hiddenAspectLabels.has(name) || hiddenGifts.has(name);
+  return (
+    hiddenAspectLabels.has(name) ||
+    hiddenGifts.has(name) ||
+    hiddenBoons.has(name) ||
+    hiddenUpgrades.has(name)
+  );
 }
 
 export function isHiddenBoon(boon: Pick<Boon, "name" | "needs">): boolean {
@@ -31,8 +36,17 @@ export function isHiddenBoon(boon: Pick<Boon, "name" | "needs">): boolean {
   );
 }
 
+const hiddenBoons = new Set(boons.filter(isHiddenBoon).map((b) => b.name));
+const hiddenUpgrades = new Set(
+  hammers
+    .filter((h) => h.requires.some((a) => isHiddenAspect(h.weapon, a)))
+    .map((h) => h.name),
+);
+
 export function maskRef(name: string, spoilers: boolean): string {
   if (spoilers) return name;
+  if (hiddenBoons.has(name)) return "Hidden boon";
+  if (hiddenUpgrades.has(name)) return "Hidden aspect upgrade";
   if (hiddenAspectLabels.has(name)) {
     const aspectName = name.slice("Aspect of ".length);
     const weapon = weapons.find((w) =>

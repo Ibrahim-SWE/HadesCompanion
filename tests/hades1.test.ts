@@ -13,6 +13,7 @@ import {
 import {
   activeMirrorTalents,
   boonConflict,
+  equipmentConflict,
   fresh,
   encode,
   decode,
@@ -168,4 +169,28 @@ test("aspect restrictions, conflicts, and strict versioned build decoding", () =
     hammers: [conflictingPair.id, conflictOther.id],
   };
   expect(decode(encode(badHammers))).toBeNull();
+});
+
+test("changing equipment cannot strand an incompatible cast or keepsake", () => {
+  for (const [name, change] of [
+    ["Phalanx Flare", { weapon: "stygius", aspect: "Zagreus" }],
+    ["Phalanx Shot", { weapon: "aegis", aspect: "Beowulf" }],
+    ["Smoldering Air", { keepsake: "sigil-of-the-dead" }],
+  ] as const) {
+    const boon = boons.find((b) => b.name === name)!;
+    const plan = { ...fresh(), boons: [boon.id] };
+    expect(equipmentConflict(plan, change)).toBe(name);
+    expect(boonConflict(boon, { ...fresh(), ...change })).toBeTruthy();
+    expect(decode(encode({ ...plan, ...change }))).toBeNull();
+  }
+  expect(maskRef("Phalanx Flare", false)).toBe("Hidden boon");
+  expect(maskRef("Greater Consecration", false)).toBe("Hidden aspect upgrade");
+});
+
+test("a disabled Mirror talent cannot block a boon", () => {
+  const boon = boons.find((b) => b.name === "Assault")!;
+  const plan = fresh();
+  expect(boonConflict(boon, plan)).toBe("Shadow Presence");
+  plan.ranks["routine-inspection"] = 4;
+  expect(boonConflict(boon, plan)).toBeNull();
 });

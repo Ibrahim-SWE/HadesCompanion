@@ -41,46 +41,58 @@ export function activeMirrorTalents(plan: Pick<Plan, "green" | "ranks">) {
   );
 }
 
-export function boonConflict(
-  boon: (typeof boons)[number],
-  plan: Pick<Plan, "boons" | "weapon" | "aspect" | "keepsake" | "green">,
-): string | null {
-  const selected = boons.filter((x) => plan.boons.includes(x.id));
-  for (const other of selected) {
-    if (other.id === boon.id) continue;
-    if (
-      other.excludes.includes(boon.name) ||
-      boon.excludes.includes(other.name)
-    ) {
-      return other.name;
-    }
-    if (CORE_SLOTS.has(boon.kind) && boon.kind === other.kind) {
-      return other.name;
-    }
-  }
-  if (plan.aspect) {
-    const aspectLabel = `Aspect of ${plan.aspect}`;
-    if (boon.excludes.includes(aspectLabel)) {
-      return aspectLabel;
-    }
-  }
-  if (plan.keepsake) {
-    const keepsake = gifts.find((g) => g.id === plan.keepsake);
-    if (keepsake && boon.excludes.includes(keepsake.name)) {
-      return keepsake.name;
+type Equipment = Pick<Plan, "weapon" | "aspect" | "keepsake">;
+type Boon = (typeof boons)[number];
+
+function incompatibleItem(boon: Boon, equipment: Equipment) {
+  const { weapon, aspect, keepsake } = equipment;
+  const label = `Aspect of ${aspect}`;
+  if (aspect && boon.excludes.includes(label)) return label;
+  // Goals can be added before choosing a weapon. Once chosen, it must
+  // have an aspect that can satisfy every aspect-only requirement.
+  if (weapon) {
+    const arm = weapons.find((w) => w.id === weapon);
+    for (const { options } of boon.needs) {
+      if (!options.every((o) => o.startsWith("Aspect of "))) continue;
+      if (
+        aspect
+          ? !options.includes(label)
+          : !arm?.aspects.some((a) => options.includes(`Aspect of ${a.name}`))
+      ) {
+        return aspect ? label : arm?.name;
+      }
     }
   }
-  const activeMirrorNames = new Set(
-    mirror
-      .filter((t) => t.side === Number(plan.green.includes(t.row)))
-      .map((t) => t.name),
+  const gift = gifts.find((g) => g.id === keepsake);
+  if (gift && boon.excludes.includes(gift.name)) return gift.name;
+}
+
+export function equipmentConflict(plan: Plan, change: Partial<Equipment>) {
+  const next = { ...plan, ...change };
+  return boons.find(
+    (b) => plan.boons.includes(b.id) && incompatibleItem(b, next),
+  )?.name;
+}
+
+function incompatibleBoon(boon: Boon, selected: Boon[]) {
+  return selected.find(
+    (other) =>
+      other.id !== boon.id &&
+      (other.excludes.includes(boon.name) ||
+        boon.excludes.includes(other.name) ||
+        (CORE_SLOTS.has(boon.kind) && boon.kind === other.kind)),
   );
-  for (const ex of boon.excludes) {
-    if (activeMirrorNames.has(ex) && mirror.some((m) => m.name === ex)) {
-      return ex;
-    }
-  }
-  return null;
+}
+
+export function boonConflict(boon: Boon, plan: Plan): string | null {
+  const selected = boons.filter((x) => plan.boons.includes(x.id));
+  return (
+    incompatibleBoon(boon, selected)?.name ??
+    incompatibleItem(boon, plan) ??
+    activeMirrorTalents(plan).find((t) => boon.excludes.includes(t.name))
+      ?.name ??
+    null
+  );
 }
 
 export function cost(
@@ -242,28 +254,12 @@ export function decode(token: string): Plan | null {
 
     const rawBoons = raw.boons as unknown[];
     const boonMap = new Map(boons.map((x) => [x.id, x]));
-    const seenSlots = new Set<string>();
     const chosenBoons: (typeof boons)[number][] = [];
     for (const id of rawBoons) {
       if (typeof id !== "string") return null;
       const b = boonMap.get(id);
-      if (!b) return null;
-      if (CORE_SLOTS.has(b.kind)) {
-        if (seenSlots.has(b.kind)) return null;
-        seenSlots.add(b.kind);
-      }
-      for (const prev of chosenBoons) {
-        if (prev.excludes.includes(b.name) || b.excludes.includes(prev.name)) {
-          return null;
-        }
-      }
-      if (out.aspect && b.excludes.includes(`Aspect of ${out.aspect}`)) {
+      if (!b || incompatibleBoon(b, chosenBoons) || incompatibleItem(b, out))
         return null;
-      }
-      if (out.keepsake) {
-        const ks = gifts.find((g) => g.id === out.keepsake);
-        if (ks && b.excludes.includes(ks.name)) return null;
-      }
       chosenBoons.push(b);
     }
     out.boons = rawBoons as string[];
