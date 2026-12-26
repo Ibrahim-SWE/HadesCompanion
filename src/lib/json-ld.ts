@@ -266,7 +266,7 @@ export function jsonLdForCardsList(): JsonLd[] {
       title: "Arcana Cards",
       description: PAGE_SEO.cards.description,
     },
-    sortedKeys(arcanaCardsData as Record<string, unknown>),
+    sortedNames(arcanaCardsData),
   );
 }
 

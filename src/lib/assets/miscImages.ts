@@ -13,6 +13,10 @@ export function resolveMiscImagePath(imgPath: string): string {
   return `/src/lib/assets/misc/${imgPath}`;
 }
 
+export function hasMiscImage(imgPath: string): boolean {
+  return Object.hasOwn(loaders, resolveMiscImagePath(imgPath));
+}
+
 export async function loadMiscImage(imgPath: string): Promise<Picture | null> {
   return loadCachedPicture(
     loaders,

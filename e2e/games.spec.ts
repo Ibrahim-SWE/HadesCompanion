@@ -290,6 +290,23 @@ test("build goals update as prerequisite choices change on mobile", async ({
   ).toBeLessThanOrEqual(375);
 });
 
+test("roll ranges, shared casts and Arcana titles match the catalog", async ({
+  page,
+}) => {
+  await page.goto("/hades1/boons?q=Divine%20Strike");
+  await expect(page.getByText(/52–60%/)).toBeVisible();
+  await page.getByRole("searchbox").fill("Trippy Flare");
+  const flare = page.locator("article").filter({ hasText: "Trippy Flare" });
+  await flare.getByText("Prerequisites").click();
+  await expect(flare).toContainText("Aspect of Hera");
+  await expect(flare).not.toContainText("Beowulf");
+  await page.getByLabel("Show spoilers").check();
+  await expect(flare).toContainText("Aspect of Beowulf");
+  await page.goto("/hades2/cards");
+  await expect(page.getByText("O·Points", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Judgment\b/ })).toBeVisible();
+});
+
 test("hidden casts stay masked in the build and shared text", async ({
   page,
 }) => {

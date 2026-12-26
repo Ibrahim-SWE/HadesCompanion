@@ -45,6 +45,10 @@
   };
 
   const cards = Object.entries(cardsData) as [string, CardDetails][];
+  // Card keys are permanent URL identifiers. The localized title can change.
+  function cardTitle(key: string) {
+    return cardsData[key as keyof typeof cardsData].name;
+  }
   const grid = buildArcanaGrid(
     cardsData as Record<
       string,
@@ -363,7 +367,7 @@
       <h2
         class="m-0 font-serif text-sm leading-tight tracking-wide text-[#ccff90] uppercase xl:text-base"
       >
-        {card}
+        {details.name}
       </h2>
     </header>
 
@@ -609,7 +613,7 @@
                   onclick={() => removeManualCard(card)}
                   title="Remove from build"
                 >
-                  {card}
+                  {cardTitle(card)}
                   <span class="text-[#8da693] hover:text-[#ff5e7e]">×</span>
                 </button>
               {/each}
@@ -628,7 +632,7 @@
                   title="Auto-activated"
                 >
                   <span class="text-[#c071ff]">✦</span>
-                  {card}
+                  {cardTitle(card)}
                 </span>
               {/each}
             </div>
@@ -644,7 +648,7 @@
         {const isAwakened = $derived(awakenedSet.has(card))}
         {const isAwakening = $derived(isAwakeningCard(card))}
         <ArcanaCardTile
-          {card}
+          card={details.name}
           {cardNumber}
           imageFile={details.image_file}
           graspCost={details.graspCost}

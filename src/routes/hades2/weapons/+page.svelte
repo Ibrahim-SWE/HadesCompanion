@@ -139,7 +139,7 @@
   }
 
   function toSnakeCase(str: string) {
-    return str.toLowerCase().replace(/\s+/g, "_");
+    return str.toLowerCase().replace(/[\s-]+/g, "_");
   }
 
   // Rank value colors: Common, Rare, Epic, Heroic, Legendary, Max
