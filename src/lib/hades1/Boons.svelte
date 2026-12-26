@@ -25,7 +25,80 @@
   const kind = $derived(query.get("kind") ?? "");
   const god = $derived(query.get("god") ?? "");
   const search = $derived(query.get("q") ?? "");
-  const cast = $derived(query.get("cast") ?? "");
+  const castParam = $derived(query.get("cast") ?? "");
+  const duoFilter = $derived(parseTri(query.get("duo"), kind === "Duo"));
+  const legendaryFilter = $derived(
+    parseTri(query.get("legendary"), kind === "Legendary"),
+  );
+  const coreFilter = $derived(parseTri(query.get("core"), false));
+  const castFilter = $derived(
+    castParam === "1"
+      ? true
+      : castParam === "0"
+        ? false
+        : castParam === "standard" || castParam === "shield"
+          ? true
+          : null,
+  );
+  const flareFilter = $derived(
+    parseTri(query.get("flare"), castParam === "shield"),
+  );
+
+  function parseTri(raw: string | null, impliedTrue: boolean): boolean | null {
+    if (raw === "1") return true;
+    if (raw === "0") return false;
+    return impliedTrue ? true : null;
+  }
+
+  function cycleTriParam(key: string, current: boolean | null) {
+    const url = new URL((page.shallow?.url ?? page.url).href);
+    // Keep URL clean when transitioning from legacy ?kind=Duo / ?kind=Legendary / ?cast=standard|shield
+    if (key === "duo" && url.searchParams.get("kind") === "Duo") {
+      url.searchParams.delete("kind");
+    }
+    if (key === "legendary" && url.searchParams.get("kind") === "Legendary") {
+      url.searchParams.delete("kind");
+    }
+    if (
+      key === "cast" &&
+      (url.searchParams.get("cast") === "standard" ||
+        url.searchParams.get("cast") === "shield")
+    ) {
+      url.searchParams.delete("cast");
+    }
+    if (key === "flare" && url.searchParams.get("cast") === "shield") {
+      url.searchParams.delete("cast");
+    }
+
+    const next = current === null ? true : current === true ? false : null;
+    if (next === true) url.searchParams.set(key, "1");
+    else if (next === false) url.searchParams.set(key, "0");
+    else url.searchParams.delete(key);
+
+    void goto(
+      resolve(
+        url.search
+          ? `/hades1/[section]${url.search as `?${string}`}`
+          : "/hades1/[section]",
+        { section: "boons" },
+      ),
+      {
+        replace: true,
+        shallow: true,
+        reset: false,
+      },
+    );
+  }
+
+  function getToggleStyles(state: boolean | null): string {
+    if (state === true) {
+      return "border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96] shadow-[inset_0_1px_0_rgba(255,190,112,0.15)]";
+    }
+    if (state === false) {
+      return "border-[#6e223b] bg-[#240d15] text-[#c8af9a] line-through opacity-75 hover:border-[#9e3555]";
+    }
+    return "border-[#6b4934] bg-[#211917] text-[#d4bfac] hover:border-[#ffbe70]/50";
+  }
 
   let shareOpen = $state(false);
   let linkCopied = $state(false);
@@ -41,6 +114,10 @@
     const url = new URL((page.shallow?.url ?? page.url).href);
     if (value) url.searchParams.set(key, value);
     else url.searchParams.delete(key);
+    if (key === "kind") {
+      if (value === "Duo") url.searchParams.delete("duo");
+      if (value === "Legendary") url.searchParams.delete("legendary");
+    }
     void goto(
       resolve(
         url.search
@@ -85,6 +162,16 @@
     const parts: string[] = [];
     if (god) parts.push(god);
     if (kind) parts.push(kind);
+    if (duoFilter === true) parts.push("Duo");
+    if (duoFilter === false) parts.push("No Duo");
+    if (legendaryFilter === true) parts.push("Legendary");
+    if (legendaryFilter === false) parts.push("No Legendary");
+    if (coreFilter === true) parts.push("Core");
+    if (coreFilter === false) parts.push("No Core");
+    if (castFilter === true) parts.push("Cast");
+    if (castFilter === false) parts.push("No Cast");
+    if (flareFilter === true) parts.push("Flare");
+    if (flareFilter === false) parts.push("No Flare");
     if (search.trim()) parts.push(`"${search.trim()}"`);
     const prefix = parts.length ? `${parts.join(" · ")} — ` : "";
     return `${prefix}${results.length} Hades boons`;
@@ -120,14 +207,33 @@
 
   const results = $derived(
     visibleBoons.filter((b) => {
+      const isFlare = b.needs.some((group) =>
+        group.options.includes("Aspect of Beowulf"),
+      );
       if (god && !b.gods.includes(god)) return false;
       if (kind && b.kind !== kind) return false;
-      if (cast === "standard" || cast === "shield") {
+      if (duoFilter !== null && (b.kind === "Duo") !== duoFilter) return false;
+      if (
+        legendaryFilter !== null &&
+        (b.kind === "Legendary") !== legendaryFilter
+      ) {
+        return false;
+      }
+      if (coreFilter !== null && CORE_SLOTS.has(b.kind) !== coreFilter) {
+        return false;
+      }
+      if (castParam === "standard" || castParam === "shield") {
         if (b.kind !== "Cast") return false;
-        const flare = b.needs.some((group) =>
-          group.options.includes("Aspect of Beowulf"),
-        );
-        if (cast === "shield" ? !spoilers || !flare : flare) return false;
+        if (castParam === "shield" ? !spoilers || !isFlare : isFlare) {
+          return false;
+        }
+      } else {
+        if (castFilter !== null && (b.kind === "Cast") !== castFilter) {
+          return false;
+        }
+        if (flareFilter !== null && isFlare !== flareFilter) {
+          return false;
+        }
       }
       const needle = search.trim().toLowerCase();
       if (!needle) return true;
@@ -138,7 +244,17 @@
   );
 
   const hasActiveFilters = $derived(
-    Boolean(god || kind || cast || search.trim()),
+    Boolean(
+      god ||
+        kind ||
+        castParam ||
+        duoFilter !== null ||
+        legendaryFilter !== null ||
+        coreFilter !== null ||
+        castFilter !== null ||
+        flareFilter !== null ||
+        search.trim(),
+    ),
   );
 
   function conflict(b: Boon & { id: string }): string | null {
@@ -276,6 +392,22 @@
   {/each}
 {/snippet}
 
+{#snippet triFilter(key: string, label: string, value: boolean | null)}
+  <button
+    type="button"
+    aria-pressed={value === true ? "true" : value === false ? "mixed" : "false"}
+    aria-label="{label}: {value === true
+      ? 'included'
+      : value === false
+        ? 'excluded'
+        : 'any'}"
+    class="{filterChip} cursor-pointer {getToggleStyles(value)}"
+    onclick={() => cycleTriParam(key, value)}
+  >
+    <span class="text-[0.65rem] uppercase tracking-widest">{label}</span>
+  </button>
+{/snippet}
+
 {#snippet shareItem(label: string, onclick: () => void)}
   <button
     type="button"
@@ -286,29 +418,13 @@
   </button>
 {/snippet}
 
-<div class="mb-2 flex justify-center">
+<div class="mb-2 flex flex-col gap-2">
   <div
-    class="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-md border border-[#4f3026] border-l-[3px] bg-linear-to-r from-[#170f0e] to-[#211917] p-2 shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
+    class="flex flex-wrap items-center justify-center gap-1.5 rounded-md border border-[#4f3026] border-l-[3px] bg-linear-to-r from-[#170f0e] to-[#211917] p-2 shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
     style="border-left-color: #ffbe70;"
   >
-    <div class="relative">
-      <select
-        aria-label="God"
-        value={god}
-        onchange={(e) => filter("god", e.currentTarget.value)}
-        class="{filterChip} cursor-pointer pr-6 font-sans text-[0.65rem] uppercase tracking-widest focus:border-[#ffbe70] focus:ring-1 focus:ring-[#ffbe70]/60 focus:outline-none sm:text-xs {god
-          ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96] shadow-[inset_0_1px_0_rgba(255,190,112,0.15)]'
-          : 'border-[#6b4934] bg-[#211917] text-[#eed8ac] hover:border-[#ffbe70]/50'}"
-      >
-        <option value="">All gods</option>
-        {#each gods as g (g.id)}
-          <option value={g.name}>{g.name}</option>
-        {/each}
-      </select>
-    </div>
-
     <label
-      class="inline-flex min-w-28 items-center gap-2 rounded-md border border-[#6b4934] bg-[#2b1a16] px-2.5 py-1.5 shadow-[inset_0_1px_0_rgba(255,190,112,0.08)] focus-within:border-[#ffbe70] focus-within:ring-1 focus-within:ring-[#ffbe70]/60 sm:min-w-40"
+      class="inline-flex min-w-28 items-center gap-2 rounded-md border border-[#6b4934] bg-[#2b1a16] px-2.5 py-1.5 shadow-[inset_0_1px_0_rgba(255,190,112,0.08)] focus-within:border-[#ffbe70] focus-within:ring-1 focus-within:ring-[#ffbe70]/60 sm:min-w-44"
     >
       <span class="text-xs text-[#ffbe70]" aria-hidden="true">⌕</span>
       <input
@@ -321,60 +437,13 @@
       />
     </label>
 
-    <div class="relative">
-      <select
-        aria-label="Type"
-        value={kind}
-        onchange={(e) => filter("kind", e.currentTarget.value)}
-        class="{filterChip} cursor-pointer pr-6 font-sans text-[0.65rem] uppercase tracking-widest focus:border-[#ffbe70] focus:ring-1 focus:ring-[#ffbe70]/60 focus:outline-none sm:text-xs {kind
-          ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96] shadow-[inset_0_1px_0_rgba(255,190,112,0.15)]'
-          : 'border-[#6b4934] bg-[#211917] text-[#eed8ac] hover:border-[#ffbe70]/50'}"
-      >
-        <option value="">All types</option>
-        {#each allKinds as type (type)}
-          <option value={type}>{type}</option>
-        {/each}
-      </select>
-    </div>
-
-    <div class="relative">
-      <select
-        aria-label="Cast variant"
-        value={cast}
-        onchange={(e) => filter("cast", e.currentTarget.value)}
-        class="{filterChip} cursor-pointer pr-6 font-sans text-[0.65rem] uppercase tracking-widest focus:border-[#ffbe70] focus:ring-1 focus:ring-[#ffbe70]/60 focus:outline-none sm:text-xs {cast
-          ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96] shadow-[inset_0_1px_0_rgba(255,190,112,0.15)]'
-          : 'border-[#6b4934] bg-[#211917] text-[#eed8ac] hover:border-[#ffbe70]/50'}"
-      >
-        <option value="">All casts</option>
-        <option value="standard">Standard Cast</option>
-        <option value="shield">
-          {spoilers ? "Beowulf Flare" : "Hidden shield aspect"}
-        </option>
-      </select>
-    </div>
-
-    <button
-      type="button"
-      aria-pressed={kind === "Duo"}
-      onclick={() => filter("kind", kind === "Duo" ? "" : "Duo")}
-      class="{filterChip} cursor-pointer {kind === 'Duo'
-        ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96] shadow-[inset_0_1px_0_rgba(255,190,112,0.15)]'
-        : 'border-[#6b4934] bg-[#211917] text-[#d4bfac] hover:border-[#ffbe70]/50'}"
-    >
-      <span class="text-[0.65rem] uppercase tracking-widest">Duo</span>
-    </button>
-
-    <button
-      type="button"
-      aria-pressed={kind === "Legendary"}
-      onclick={() => filter("kind", kind === "Legendary" ? "" : "Legendary")}
-      class="{filterChip} cursor-pointer {kind === 'Legendary'
-        ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96] shadow-[inset_0_1px_0_rgba(255,190,112,0.15)]'
-        : 'border-[#6b4934] bg-[#211917] text-[#d4bfac] hover:border-[#ffbe70]/50'}"
-    >
-      <span class="text-[0.65rem] uppercase tracking-widest">Legendary</span>
-    </button>
+    {@render triFilter("duo", "Duo", duoFilter)}
+    {@render triFilter("legendary", "Legendary", legendaryFilter)}
+    {@render triFilter("core", "Core", coreFilter)}
+    {@render triFilter("cast", "Cast", castFilter)}
+    {#if spoilers}
+      {@render triFilter("flare", "Beowulf Flare", flareFilter)}
+    {/if}
 
     <button
       type="button"
@@ -421,6 +490,66 @@
       {/if}
     </div>
   </div>
+
+  <div
+    class="flex flex-wrap items-center justify-center gap-1 rounded-md border border-[#4f3026]/80 bg-[#170f0e]/90 px-2 py-1.5"
+    role="group"
+    aria-label="Filter by god"
+  >
+    <button
+      type="button"
+      aria-pressed={!god}
+      onclick={() => filter("god", "")}
+      class="cursor-pointer rounded-md border px-2 py-1 font-sans text-[0.62rem] uppercase tracking-widest transition-all {!god
+        ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96]'
+        : 'border-[#4f3026] bg-[#211917] text-[#c8af9a] hover:border-[#ffbe70]/50 hover:text-[#eed8ac]'}"
+    >
+      All gods
+    </button>
+    {#each gods as g (g.id)}
+      <button
+        type="button"
+        aria-pressed={god === g.name}
+        onclick={() => filter("god", god === g.name ? "" : g.name)}
+        class="cursor-pointer rounded-md border px-2 py-1 font-sans text-[0.62rem] uppercase tracking-widest transition-all {god ===
+        g.name
+          ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96]'
+          : 'border-[#4f3026] bg-[#211917] text-[#d4bfac] hover:border-[#ffbe70]/50 hover:text-[#ffdf96]'}"
+      >
+        {g.name}
+      </button>
+    {/each}
+  </div>
+
+  <div
+    class="flex flex-wrap items-center justify-center gap-1 rounded-md border border-[#4f3026]/80 bg-[#170f0e]/75 px-2 py-1.5"
+    role="group"
+    aria-label="Filter by type"
+  >
+    <button
+      type="button"
+      aria-pressed={!kind}
+      onclick={() => filter("kind", "")}
+      class="cursor-pointer rounded-md border px-2 py-1 font-sans text-[0.62rem] uppercase tracking-widest transition-all {!kind
+        ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96]'
+        : 'border-[#4f3026] bg-[#211917] text-[#c8af9a] hover:border-[#ffbe70]/50 hover:text-[#eed8ac]'}"
+    >
+      All types
+    </button>
+    {#each allKinds as type (type)}
+      <button
+        type="button"
+        aria-pressed={kind === type}
+        onclick={() => filter("kind", kind === type ? "" : type)}
+        class="cursor-pointer rounded-md border px-2 py-1 font-sans text-[0.62rem] uppercase tracking-widest transition-all {kind ===
+        type
+          ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96]'
+          : 'border-[#4f3026] bg-[#211917] text-[#d4bfac] hover:border-[#ffbe70]/50 hover:text-[#ffdf96]'}"
+      >
+        {type}
+      </button>
+    {/each}
+  </div>
 </div>
 
 <p
@@ -438,7 +567,7 @@
       No boons match
     </p>
     <p class="mt-1.5 font-sans text-sm text-[#c8af9a]">
-      {cast === "shield" && !spoilers
+      {castParam === "shield" && !spoilers
         ? "Show spoilers to see casts for the hidden shield aspect."
         : "Try adjusting your search or filters."}
     </p>
@@ -473,10 +602,34 @@
           class="absolute top-0 bottom-0 left-0 z-10 w-0.5 bg-linear-to-b {hoverAccent} to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
         ></div>
 
+        <button
+          type="button"
+          aria-pressed={added}
+          disabled={!!blocked && !added}
+          aria-label={added
+            ? `Remove ${b.name} from build`
+            : blocked
+              ? `Conflicts with ${maskRef(blocked, spoilers)}`
+              : `Add ${b.name} to build`}
+          title={added
+            ? "Remove from build"
+            : blocked
+              ? `Conflicts with ${maskRef(blocked, spoilers)}`
+              : "Add to build"}
+          onclick={() => toggle(b.id)}
+          class="absolute top-2 right-2 z-20 flex h-7 w-7 items-center justify-center rounded-md border font-mono text-sm font-bold leading-none transition-all {added
+            ? 'cursor-pointer border-[#ffbe70] bg-[#52241c] text-[#ffdf96] shadow-[0_0_8px_rgba(255,190,112,0.2)] hover:bg-[#662c22]'
+            : blocked
+              ? 'cursor-default border-[#4a242b] bg-[#1a0d10] text-[#b88d94] opacity-70'
+              : 'cursor-pointer border-[#6b4934] bg-[#211917]/90 text-[#eed8ac] hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]'}"
+        >
+          {added ? "✓" : blocked ? "×" : "+"}
+        </button>
+
         <div class="relative z-10 flex min-w-0 flex-1 items-start gap-2.5">
           <BoonImg id={b.id} name={b.name} />
 
-          <div class="min-w-0 flex-1">
+          <div class="min-w-0 flex-1 pr-8">
             <span
               class="mb-0.5 block truncate text-[0.65rem] leading-tight uppercase tracking-widest text-[#ffbe70]"
             >
@@ -626,23 +779,6 @@
             </details>
           {/if}
 
-          <button
-            type="button"
-            aria-pressed={added}
-            disabled={!!blocked && !added}
-            onclick={() => toggle(b.id)}
-            class="mt-0.5 w-full rounded-md border px-2 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest transition-all {added
-              ? 'cursor-pointer border-[#ffbe70] bg-[#52241c] text-[#ffdf96] shadow-[inset_0_1px_0_rgba(255,190,112,0.2)] hover:bg-[#662c22]'
-              : blocked
-                ? 'cursor-default border-[#3d261f] bg-[#140d0c] text-[#9e8673] opacity-65'
-                : 'cursor-pointer border-[#6b4934] bg-[#211917] text-[#eed8ac] hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]'}"
-          >
-            {added
-              ? "Remove"
-              : blocked
-                ? "Conflicts with " + maskRef(blocked, spoilers)
-                : "Add to build"}
-          </button>
         </div>
       </article>
     {/each}
@@ -661,9 +797,5 @@
   }
   .boon-fold[open] .fold-arrow {
     transform: rotate(90deg);
-  }
-  select option {
-    background-color: #170f0e;
-    color: #f3e7db;
   }
 </style>

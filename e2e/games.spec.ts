@@ -12,7 +12,7 @@ test("the selector, prerequisite search and planners work together", async ({
   await expect(page.locator("article")).toHaveCount(1);
   await page.getByText("Prerequisites", { exact: true }).click();
   await expect(page.getByText("Curse of Agony", { exact: true })).toBeVisible();
-  await page.getByText("Add to build", { exact: true }).click();
+  await page.getByRole("button", { name: "Add Merciful End to build" }).click();
   await page
     .getByRole("link", { name: "Pact of Punishment", exact: true })
     .click();
@@ -57,7 +57,7 @@ test("spoilers, weapon filter mode, Routine Inspection, and Pact reset behave cl
 
   // Staying on /hades1/weapons when selecting a weapon
   await page.goto("/hades1/weapons");
-  await page.getByRole("combobox", { name: "Weapon" }).selectOption("stygius");
+  await page.getByRole("button", { name: "Stygian Blade" }).click();
   await expect(page).toHaveURL(/\/hades1\/weapons\?weapon=stygius/);
   await expect(
     page.getByRole("button", { name: "Reveal hidden aspect" }),
@@ -121,7 +121,11 @@ test("the installed PWA opens both catalogs and deep links without a network", a
   await expect(page.getByText("Offline ready")).toBeVisible({ timeout: 95000 });
   await context.setOffline(true);
   await page.goto("/hades1/boons?god=Zeus");
-  await expect(page.getByRole("combobox", { name: "God" })).toHaveValue("Zeus");
+  await expect(
+    page
+      .getByRole("group", { name: "Filter by god" })
+      .getByRole("button", { name: "Zeus", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page.goto("/hades2/gods/Zeus");
   await expect(page.locator("h1")).toContainText("Zeus");
   await page.goto("/hades2/cards?b=sl&g=25");
@@ -217,7 +221,7 @@ test("aspect changes respect casts and hidden upgrades stay discoverable", async
     .filter({
       has: page.getByRole("heading", { name: "Phalanx Shot", exact: true }),
     })
-    .getByRole("button", { name: "Add to build" })
+    .getByRole("button", { name: "Add Phalanx Shot to build" })
     .click();
   await page.goto("/hades1/weapons?weapon=aegis");
   await page.getByLabel("Show spoilers").check();
@@ -268,7 +272,7 @@ test("build goals update as prerequisite choices change on mobile", async ({
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/hades1/boons?q=Merciful%20End");
   await expect(page.getByRole("searchbox")).toHaveValue("Merciful End");
-  await page.getByRole("button", { name: "Add to build" }).click();
+  await page.getByRole("button", { name: "Add Merciful End to build" }).click();
   await page.getByRole("link", { name: /Build ·/ }).click();
   await page.getByRole("button", { name: "+ Curse of Agony" }).click();
   await expect(
@@ -296,6 +300,20 @@ test("roll ranges, shared casts and Arcana titles match the catalog", async ({
   await page.goto("/hades1/boons?q=Divine%20Strike");
   await expect(page.getByRole("searchbox")).toHaveValue("Divine Strike");
   await expect(page.getByText(/52–60%/)).toBeVisible();
+  // Tri-state Legendary filter cycles: any -> included -> excluded -> any
+  await page.goto("/hades1/boons");
+  const legBtn = page.getByRole("button", { name: /^Legendary:/ });
+  await expect(legBtn).toHaveAttribute("aria-pressed", "false");
+  await legBtn.click();
+  await expect(legBtn).toHaveAttribute("aria-pressed", "true");
+  await legBtn.click();
+  await expect(legBtn).toHaveAttribute("aria-pressed", "mixed");
+  await legBtn.click();
+  await expect(legBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(
+    page.getByRole("combobox", { name: "Cast variant" }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Cast:/ })).toBeVisible();
   await page.getByRole("searchbox").fill("Trippy Flare");
   const flare = page.locator("article").filter({ hasText: "Trippy Flare" });
   await flare.getByText("Prerequisites").click();
@@ -318,7 +336,7 @@ test("hidden casts stay masked in the build and shared text", async ({
     .filter({
       has: page.getByRole("heading", { name: "Phalanx Flare", exact: true }),
     })
-    .getByRole("button", { name: "Add to build" })
+    .getByRole("button", { name: "Add Phalanx Flare to build" })
     .click();
   await page.getByLabel("Show spoilers").uncheck();
   await page.getByRole("link", { name: /Build ·/ }).click();

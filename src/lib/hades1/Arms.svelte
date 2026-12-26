@@ -98,34 +98,49 @@
 </script>
 
 <div class="bar">
-  <select
-    value={id}
-    aria-label="Weapon"
-    onchange={(e) => change(e.currentTarget.value)}
-  >
-    <option value="">All weapons</option>
-    {#each weapons as w (w.id)}<option value={w.id}>{w.name}</option>{/each}
-  </select>
-  {#if mode === "hammers"}
-    <select
-      value={aspect}
-      aria-label="Aspect"
-      disabled={!current}
-      onchange={(e) => change(id, e.currentTarget.value)}
+  <button type="button" aria-pressed={!id} onclick={() => change("")}>
+    All weapons
+  </button>
+  {#each weapons as w (w.id)}
+    <button
+      type="button"
+      aria-pressed={id === w.id}
+      onclick={() => change(id === w.id ? "" : w.id)}
     >
-      <option value="">All aspects</option>
-      {#each current?.aspects ?? [] as a (a.name)}
-        {#if spoilers || !a.hidden}<option>{a.name}</option>{/if}
+      {w.name}
+    </button>
+  {/each}
+</div>
+{#if mode === "hammers"}
+  <div class="bar">
+    {#if current}
+      <button
+        type="button"
+        aria-pressed={!aspect}
+        onclick={() => change(id, "")}
+      >
+        All aspects
+      </button>
+      {#each current.aspects as a (a.name)}
+        {#if spoilers || !a.hidden}
+          <button
+            type="button"
+            aria-pressed={aspect === a.name}
+            onclick={() => change(id, aspect === a.name ? "" : a.name)}
+          >
+            {a.name}
+          </button>
+        {/if}
       {/each}
-    </select>
+    {/if}
     <input
       type="search"
       placeholder="Search upgrades"
       aria-label="Search upgrades"
       bind:value={search}
     />
-  {/if}
-</div>
+  </div>
+{/if}
 {#if mode === "weapons"}
   {#each weapons.filter((w) => !id || id === w.id) as w (w.id)}
     <div class="bar">
@@ -237,15 +252,29 @@
               {/if}
             </div>
             {#if equipped}
-              <label>
-                Rank <select bind:value={plan.level}>
-                  {#each { length: a.costs.length }, i (i)}<option
-                      value={i + 1}
-                    >
-                      {i + 1}
-                    </option>{/each}
-                </select>
-              </label>
+              <div class="bar">
+                <span class="metric">Rank</span>
+                <button
+                  type="button"
+                  aria-label="Decrease rank"
+                  disabled={plan.level <= 1}
+                  onclick={() => (plan.level = Math.max(1, plan.level - 1))}
+                >
+                  −
+                </button>
+                <span class="metric" aria-live="polite">
+                  {plan.level} / {a.costs.length}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Increase rank"
+                  disabled={plan.level >= a.costs.length}
+                  onclick={() =>
+                    (plan.level = Math.min(a.costs.length, plan.level + 1))}
+                >
+                  +
+                </button>
+              </div>
               <p>
                 {a.costs.slice(0, plan.level).reduce((n, v) => n + v, 0)} Titan Blood
                 total
