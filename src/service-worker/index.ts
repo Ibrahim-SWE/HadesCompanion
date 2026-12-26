@@ -36,7 +36,7 @@ async function install() {
     await caches.delete(cacheName);
     throw error;
   }
-  await worker.skipWaiting();
+  // Allow existing tabs to finish using their version before activation clears its cache.
 }
 
 worker.addEventListener("install", (event) => event.waitUntil(install()));
