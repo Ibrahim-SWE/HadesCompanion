@@ -69,6 +69,7 @@ test("spoilers, weapon filter mode, Routine Inspection, and Pact reset behave cl
 
   // Spoilers mask Sigil of the Dead and Flare boons
   await page.goto("/hades1/boons?q=Smoldering%20Air");
+  await expect(page.getByRole("searchbox")).toHaveValue("Smoldering Air");
   await page.getByText("Incompatible with", { exact: true }).click();
   await expect(page.getByText("Hidden keepsake")).toBeVisible();
   await expect(page.getByText("Sigil of the Dead")).toBeHidden();
@@ -182,4 +183,81 @@ test("profiles create, rename, delete, and isolate saves on mobile", async ({
       .toBe(true);
   }
   expect(errors).toEqual([]);
+});
+
+test("filtered unlocks survive switching gifts and reloading", async ({
+  page,
+}) => {
+  await page.goto("/hades1/keepsakes");
+  const first = page.getByRole("checkbox", { name: "Unlocked" }).first();
+  await first.check();
+  await page.getByRole("searchbox").fill("Lucky Tooth");
+  await first.check();
+  await page.goto("/hades1/companions");
+  await page.getByLabel("Show spoilers").check();
+  await first.check();
+  await page.goto("/hades1/keepsakes");
+  await expect(page.getByText(/2 \/ \d+ unlocked/)).toBeVisible();
+  await page.getByRole("button", { name: "Unlocked", exact: true }).click();
+  await first.click();
+  await expect(page.locator("article")).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByText(/1 \/ \d+ unlocked/)).toBeVisible();
+  await page.goto("/hades1/companions");
+  await expect(first).toBeChecked();
+});
+
+test("aspect changes respect casts and hidden upgrades stay discoverable", async ({
+  page,
+}) => {
+  await page.goto("/hades1/boons?q=Phalanx%20Shot");
+  await expect(page.getByRole("searchbox")).toHaveValue("Phalanx Shot");
+  await page
+    .locator("article")
+    .filter({
+      has: page.getByRole("heading", { name: "Phalanx Shot", exact: true }),
+    })
+    .getByRole("button", { name: "Add to build" })
+    .click();
+  await page.goto("/hades1/weapons?weapon=aegis");
+  await page.getByLabel("Show spoilers").check();
+  await expect(
+    page.getByRole("button", { name: "Remove Phalanx Shot first" }),
+  ).toBeDisabled();
+  await page.goto("/hades1/hammers?weapon=stygius&aspect=bogus");
+  await expect(
+    page.getByText("Greater Consecration", { exact: true }),
+  ).toBeVisible();
+  await page.getByLabel("Show spoilers").uncheck();
+  await page.getByRole("button", { name: "Reveal hidden upgrade" }).click();
+  await page
+    .locator("article")
+    .filter({ hasText: "Greater Consecration" })
+    .getByRole("button", { name: "Add to build" })
+    .click();
+  await page.goto("/hades1/build");
+  await expect(page.getByText(/Phalanx Shot/)).toBeVisible();
+  await expect(page.getByText(/Hidden aspect upgrade/)).toBeVisible();
+  await expect(page.getByText(/Greater Consecration|Arthur/)).toHaveCount(0);
+});
+
+test("shared edits and clipboard fallback preserve the original build", async ({
+  page,
+}) => {
+  await page.goto("/hades1/pact");
+  await page.getByRole("button", { name: "8 Heat" }).click();
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", { value: undefined }),
+  );
+  await page.getByText("Copy build link").click();
+  const url = await page
+    .getByRole("textbox", { name: "Build link" })
+    .inputValue();
+  await page.goto(url);
+  await page.getByRole("button", { name: "16 Heat" }).click();
+  await page.getByRole("link", { name: /Build ·/ }).click();
+  await expect(page.getByText("Shared preview")).toBeVisible();
+  await expect(page.getByText(/Hades · 16 Heat/)).toBeVisible();
+  await page.getByText("Return to my build").click();
+  await expect(page.getByText(/Hades · 8 Heat/)).toBeVisible();
 });

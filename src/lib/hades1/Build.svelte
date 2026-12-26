@@ -2,6 +2,7 @@
   import { weapons, boons, hammers, gifts, mirror, pact } from "./catalog.ts";
   import { activeMirrorTalents, cost, encode, type Plan } from "./plan.ts";
   import { isHiddenAspect, maskRef } from "./spoilers.ts";
+  import { onDestroy } from "svelte";
   import { browser } from "$app/env";
 
   let {
@@ -11,6 +12,9 @@
   }: { plan: Plan; section: string; spoilers?: boolean } = $props();
   let status = $state("");
   let statusTimer: ReturnType<typeof setTimeout> | undefined;
+
+  let manualCopy = $state<"Summary" | "Build link" | null>(null);
+  onDestroy(() => clearTimeout(statusTimer));
 
   function setStatus(text: string) {
     status = text;
@@ -62,18 +66,16 @@
   const hammerLines = $derived(
     hammers
       .filter((x) => plan.hammers.includes(x.id))
-      .map((x) =>
-        !spoilers && x.requires.some((a) => isHiddenAspect(x.weapon, a))
-          ? "Hidden aspect upgrade"
-          : x.name,
-      ),
+      .map((x) => maskRef(x.name, spoilers)),
   );
 
   const boonLines = $derived(
     boons
       .filter((x) => plan.boons.includes(x.id))
       .map((x) =>
-        x.kind === "Duo" ? `${x.name} (${x.gods.join(" × ")})` : x.name,
+        x.kind === "Duo"
+          ? `${maskRef(x.name, spoilers)} (${x.gods.join(" × ")})`
+          : maskRef(x.name, spoilers),
       ),
   );
 
@@ -96,8 +98,7 @@
     pact
       .filter((x) => plan.ranks[x.id])
       .map(
-        (x) =>
-          `${x.name} ${plan.ranks[x.id]} (+${cost([x], plan.ranks)} Heat)`,
+        (x) => `${x.name} ${plan.ranks[x.id]} (+${cost([x], plan.ranks)} Heat)`,
       ),
   );
 
@@ -120,12 +121,17 @@
     ...pactLines.map((p) => `Pact: ${p}`),
   ]);
 
-  async function copy(text: string, label: string) {
+  const summary = $derived(lines.join("\n") + "\n" + link);
+
+  async function copy(label: "Summary" | "Build link") {
+    manualCopy = null;
+    const text = label === "Summary" ? summary : link;
     try {
       await navigator.clipboard.writeText(text);
       setStatus(`${label} copied to clipboard.`);
     } catch {
-      setStatus(`Unable to copy automatically. Please copy from the address bar.`);
+      manualCopy = label;
+      setStatus("Select the text below to copy it manually.");
     }
   }
 
@@ -167,7 +173,9 @@
         return;
       }
       measure.font = "24px sans-serif";
-      const wrappedLines = lines.slice(1).flatMap((line) => wrapText(measure, line, maxTextWidth));
+      const wrappedLines = lines
+        .slice(1)
+        .flatMap((line) => wrapText(measure, line, maxTextWidth));
       const height = 196 + wrappedLines.length * 38;
       const canvas = document.createElement("canvas");
       canvas.width = width * scale;
@@ -223,15 +231,19 @@
   </article>
 {/if}
 <div class="bar">
-  <button type="button" onclick={() => copy(link, "Build link")}>
+  <button type="button" onclick={() => copy("Build link")}>
     Copy build link
   </button>
-  <button
-    type="button"
-    onclick={() => copy(lines.join("\n") + "\n" + link, "Summary")}
-  >
-    Copy summary
-  </button>
+  <button type="button" onclick={() => copy("Summary")}> Copy summary </button>
   <button type="button" onclick={image}>Save image</button>
 </div>
 <p role="status" aria-live="polite" style="overflow-wrap:anywhere">{status}</p>
+{#if manualCopy}
+  <textarea
+    readonly
+    aria-label={manualCopy}
+    rows={manualCopy === "Summary" ? 6 : 3}
+    value={manualCopy === "Summary" ? summary : link}
+    onfocus={(e) => e.currentTarget.select()}
+    style="width:100%"></textarea>
+{/if}

@@ -1,20 +1,19 @@
 <script lang="ts">
   import { progress } from "#lib/profiles.ts";
   import { browser } from "$app/env";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { page } from "$app/state";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { sections } from "#lib/games.ts";
+  import { gods, gifts, sources, boons, reverse } from "#lib/hades1/catalog.ts";
   import {
-    gods,
-    gifts,
-    sources,
-    boons,
-    reverse,
-  } from "#lib/hades1/catalog.ts";
-  import { fresh, decode, encode } from "#lib/hades1/plan.ts";
-  import { isHiddenBoon } from "#lib/hades1/spoilers.ts";
+    fresh,
+    decode,
+    encode,
+    equipmentConflict,
+  } from "#lib/hades1/plan.ts";
+  import { isHiddenBoon, isHiddenRef, maskRef } from "#lib/hades1/spoilers.ts";
   import Boons from "#lib/hades1/Boons.svelte";
   import Planner from "#lib/hades1/Planner.svelte";
   import Arms from "#lib/hades1/Arms.svelte";
@@ -36,7 +35,10 @@
   );
   const sharedPlan = $derived(incoming ? decode(incoming) : null);
   let ready = $state(false);
-  let loadedSuccessfully = false;
+  let invalidPlan = $state(false);
+  let invalidUnlocks = $state(false);
+  let savedPlan = "";
+  let savedUnlocks = "";
   let plan = $state(fresh());
   let unlocked = $state<string[]>([]);
   let spoilers = $state(false);
@@ -49,42 +51,26 @@
   let reset = $state(false);
 
   function restore() {
-    let ok = true;
+    const rawPlan = progress.getItem("hades1:plan");
+    const parsed = rawPlan ? decode(rawPlan) : fresh();
+    invalidPlan = !parsed;
+    plan = parsed ?? fresh();
+    savedPlan = untrack(() => encode(plan));
+    const rawUnlocked = progress.getItem("hades1:unlocked");
+    unlocked = [];
+    invalidUnlocks = false;
     try {
-      const rawPlan = progress.getItem("hades1:plan");
-      if (rawPlan) {
-        const parsed = decode(rawPlan);
-        if (parsed) plan = parsed;
-        else ok = false;
-      } else {
-        plan = fresh();
-      }
+      const saved: unknown = JSON.parse(rawUnlocked ?? "[]");
+      if (Array.isArray(saved) && saved.every((x) => typeof x === "string"))
+        unlocked = saved;
+      else invalidUnlocks = true;
     } catch {
-      ok = false;
-      message = "Storage unavailable. Copy your build link before leaving.";
+      invalidUnlocks = true;
     }
-    try {
-      const rawUnlocked = progress.getItem("hades1:unlocked");
-      if (rawUnlocked) {
-        const saved = JSON.parse(rawUnlocked);
-        if (Array.isArray(saved)) {
-          unlocked = saved.filter((x) => typeof x === "string");
-        } else {
-          ok = false;
-        }
-      } else {
-        unlocked = [];
-      }
-    } catch {
-      ok = false;
-      message = "Could not read saved progress.";
-    }
-    loadedSuccessfully = ok;
-    return ok;
+    savedUnlocks = untrack(() => JSON.stringify(unlocked));
   }
 
   onMount(() => {
-    restore();
     try {
       spoilers = localStorage.getItem("spoilers") === "show";
       prevSpoilers = spoilers;
@@ -99,25 +85,29 @@
         e.key.endsWith("hades1:plan") ||
         e.key.endsWith("hades1:unlocked")
       ) {
-        if (!incoming) restore();
+        if (!incoming) load();
       }
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   });
 
-  $effect(() => {
-    if (!ready) return;
-    if (incoming) {
-      if (sharedPlan) {
-        plan = sharedPlan;
-        message = "";
-      } else {
-        message = "Invalid build link. Your saved build is unchanged.";
-      }
-    } else {
+  function load() {
+    message = "";
+    try {
       restore();
+    } catch {
+      invalidPlan = invalidUnlocks = true;
+      message = "Storage unavailable. Copy your build link before leaving.";
     }
+    if (incoming) {
+      if (sharedPlan) plan = sharedPlan;
+      else message = "Invalid build link. Your saved build is unchanged.";
+    }
+  }
+
+  $effect(() => {
+    if (ready) load();
   });
 
   $effect(() => {
@@ -134,11 +124,18 @@
   });
 
   $effect(() => {
-    if (!ready || !loadedSuccessfully) return;
+    if (!ready || incoming) return;
     const token = encode(plan);
     try {
-      if (!incoming) progress.setItem("hades1:plan", token);
-      progress.setItem("hades1:unlocked", JSON.stringify(unlocked));
+      if (!invalidPlan && token !== savedPlan) {
+        progress.setItem("hades1:plan", token);
+        savedPlan = token;
+      }
+      const ids = JSON.stringify(unlocked);
+      if (!invalidUnlocks && ids !== savedUnlocks) {
+        progress.setItem("hades1:unlocked", ids);
+        savedUnlocks = ids;
+      }
     } catch {
       message = "Unable to save locally. Copy your build link before leaving.";
     }
@@ -151,9 +148,10 @@
     if (save) {
       try {
         progress.setItem("hades1:plan", encode(plan));
-        loadedSuccessfully = true;
+        invalidPlan = false;
       } catch {
         message = "Unable to save build locally.";
+        return;
       }
     }
     void goto(
@@ -184,6 +182,20 @@
     }),
   );
 
+  function resetBuild() {
+    if (!incoming && invalidPlan) {
+      try {
+        progress.setItem("hades1:plan", encode(fresh()));
+        invalidPlan = false;
+      } catch {
+        message = "Unable to reset build locally.";
+        return;
+      }
+    }
+    plan = fresh();
+    reset = false;
+  }
+
   function resetSectionGifts() {
     const ids = new Set(
       gifts
@@ -205,11 +217,18 @@
   );
 </script>
 
-<section class="guide">
+<section class="guide" inert={!ready}>
   <small>Hades · Zagreus</small>
   <h1>{sections[section][0]}</h1>
   <div class="bar">
-    <a href={resolve("/hades1/[section]", { section: "build" })}>
+    <a
+      href={resolve(
+        sharedPlan
+          ? `/hades1/[section]?build=${encode(plan)}`
+          : "/hades1/[section]",
+        { section: "build" },
+      )}
+    >
       Build · {plan.boons.length} boons · {plan.hammers.length} Hammers
     </a>
     <label>
@@ -217,6 +236,17 @@
     </label>
   </div>
   {#if message}<p role="status">{message}</p>{/if}
+  {#if !incoming && invalidPlan}
+    <p role="alert">
+      Your saved build could not be read. Changes won’t save until you reset the
+      build. Export your profile first to keep a backup.
+    </p>
+  {/if}
+  {#if invalidUnlocks}
+    <p role="alert">
+      Could not load your unlocks. The original data has been preserved.
+    </p>
+  {/if}
   {#if incoming}
     <div class="bar preview-banner">
       <strong>Shared preview</strong>
@@ -235,9 +265,9 @@
   {:else if section === "weapons" || section === "hammers"}
     <Arms bind:plan mode={section} {spoilers} />
   {:else if section === "gods" || section === "curses"}
-    {#if god}<a href={resolve("/hades1/[section]", { section: "gods" })}
-        >All gods</a
-      >{/if}
+    {#if god}<a href={resolve("/hades1/[section]", { section: "gods" })}>
+        All gods
+      </a>{/if}
     <div class="tiles">
       {#each gods.filter((g) => (!god || god === g.name) && (section !== "curses" || g.curse)) as g (g.id)}
         {const gift = $derived(gifts.find((x) => x.giver === g.name))}
@@ -253,8 +283,10 @@
               href={resolve(
                 `/hades1/[section]?god=${encodeURIComponent(g.name)}`,
                 { section: "gods" },
-              )}>{g.name}</a
+              )}
             >
+              {g.name}
+            </a>
           </h2>
           <p>{g.effect}</p>
           {#if gift}
@@ -262,8 +294,10 @@
               <a
                 href={resolve("/hades1/[section]", {
                   section: gift.companion ? "companions" : "keepsakes",
-                })}>{gift.name}</a
+                })}
               >
+                {gift.name}
+              </a>
             </p>
           {/if}
           <a
@@ -307,7 +341,7 @@
       {:else}
         <button
           type="button"
-          disabled={!giftUnlockedCount}
+          disabled={!giftUnlockedCount || !!incoming || invalidUnlocks}
           onclick={() => (confirmingGiftReset = true)}
         >
           Reset unlocked
@@ -317,7 +351,16 @@
     <div class="tiles">
       {#each sectionGifts as gift (gift.id)}
         {const slot = $derived(gift.companion ? "companion" : "keepsake")}
-        {const interactions = $derived(reverse.get(gift.name) ?? [])}
+        {const interactions = $derived(
+          (reverse.get(gift.name) ?? []).filter(
+            (name) => spoilers || !isHiddenRef(name),
+          ),
+        )}
+        {const conflict = $derived(
+          slot === "keepsake"
+            ? equipmentConflict(plan, { keepsake: gift.id })
+            : undefined,
+        )}
         <article class="tile">
           {#if gift.hidden && !spoilers && !revealed.includes(gift.id)}
             <button type="button" onclick={() => revealed.push(gift.id)}>
@@ -339,8 +382,10 @@
                       href={resolve(
                         `/hades1/[section]?q=${encodeURIComponent(name)}`,
                         { section: "boons" },
-                      )}>{name}</a
+                      )}
                     >
+                      {name}
+                    </a>
                   {/each}
                 </p>
               </details>
@@ -349,13 +394,26 @@
               <button
                 type="button"
                 aria-pressed={plan[slot] === gift.id}
+                disabled={!!conflict}
                 onclick={() =>
                   (plan[slot] = plan[slot] === gift.id ? "" : gift.id)}
               >
-                {plan[slot] === gift.id ? "Unequip" : "Equip"}
+                {plan[slot] === gift.id
+                  ? "Unequip"
+                  : conflict
+                    ? "Remove " + maskRef(conflict, spoilers) + " first"
+                    : "Equip"}
               </button>
               <label>
-                <input type="checkbox" value={gift.id} bind:group={unlocked} /> Unlocked
+                <input
+                  type="checkbox"
+                  disabled={!!incoming || invalidUnlocks}
+                  checked={unlocked.includes(gift.id)}
+                  onchange={(e) =>
+                    (unlocked = e.currentTarget.checked
+                      ? [...unlocked, gift.id]
+                      : unlocked.filter((id) => id !== gift.id))}
+                /> Unlocked
               </label>
               {#if gift.hidden && !spoilers}
                 <button
@@ -377,13 +435,7 @@
     {#if section === "build"}
       <div class="bar">
         {#if reset}
-          <button
-            type="button"
-            onclick={() => {
-              plan = fresh();
-              reset = false;
-            }}
-          >
+          <button type="button" onclick={resetBuild}>
             Confirm reset
           </button><button type="button" onclick={() => (reset = false)}>
             Cancel

@@ -1,3 +1,4 @@
+export const MAX_BOND_LEVEL = 3;
 export const keys = {
   hades1: ["plan", "unlocked"],
   hades2: [
@@ -137,7 +138,12 @@ function validateValues(game: Game, values: Record<string, unknown>) {
         }
       } else if (k === "pet-bond-levels") {
         for (const v of Object.values(parsed as Record<string, unknown>)) {
-          if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > 5) {
+          if (
+            typeof v !== "number" ||
+            !Number.isInteger(v) ||
+            v < 0 ||
+            v > MAX_BOND_LEVEL
+          ) {
             throw new Error("Invalid familiar bond level.");
           }
         }

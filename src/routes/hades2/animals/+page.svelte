@@ -1,5 +1,5 @@
 <script lang="ts">
-  import {progress} from "#lib/profiles.ts";
+  import { progress, MAX_BOND_LEVEL } from "#lib/profiles.ts";
   import Container from "#lib/components/Container.svelte";
   import LazyEnhancedImg from "#lib/components/LazyEnhancedImg.svelte";
   import LazyMiscImg from "#lib/components/LazyMiscImg.svelte";
@@ -55,7 +55,6 @@
 
   const UNLOCKED_PETS_KEY = "hades2:unlocked-pets";
   const BOND_LEVELS_KEY = "hades2:pet-bond-levels";
-  const MAX_BOND_LEVEL = 3;
 
   let unlockedPets = $state<string[]>([]);
   let unlockedPetsSet = $derived(new Set(unlockedPets));

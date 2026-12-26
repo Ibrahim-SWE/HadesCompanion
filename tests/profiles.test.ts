@@ -83,7 +83,7 @@ test("validates imported save fields strictly", () => {
   ).toThrow();
   expect(() =>
     addProfile("hades2", "BadBond", {
-      "pet-bond-levels": JSON.stringify({ Frinos: 99 }),
+      "pet-bond-levels": JSON.stringify({ Frinos: 4 }),
     }),
   ).toThrow();
   expect(() =>
