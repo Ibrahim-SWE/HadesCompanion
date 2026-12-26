@@ -91,11 +91,13 @@ const current = db.prepare("select id from releases where published=1").get()
   ?.id as string | undefined;
 
 function load(id: string): CatalogRow[] {
-  return db
+  const rows = db
     .prepare(
       "select game,section,slug,position,payload,source from entries where release=? order by game,section,position",
     )
     .all(id) as CatalogRow[];
+  assert(rows.length, `Unknown or empty release: ${id}`);
+  return rows;
 }
 
 if (action === "list") {

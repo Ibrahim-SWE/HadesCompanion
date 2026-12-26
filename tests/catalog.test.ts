@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import {
   assertHttpsUrl,
   diffCatalogReleases,
   digestCatalogRows,
   verifyHades1,
+  verifyCatalogRows,
+  HADES2_SECTIONS,
   type CatalogRow,
 } from "../scripts/catalog-lib.ts";
 import boons from "#lib/data/hades1/boons.json";
@@ -104,4 +107,56 @@ test("assertHttpsUrl, digestCatalogRows, and diffCatalogReleases behave determin
     removed: [],
     changed: ["1:gods:zeus"],
   });
+});
+
+test.each([
+  ["boons", "needs"],
+  ["boons", "values"],
+  ["boons", "excludes"],
+  ["hammers", "conflicts"],
+  ["hammers", "requires"],
+  ["hammers", "excludes"],
+])("reject missing %s.%s before hydration", (section, field) => {
+  const rows = buildHades1Rows();
+  const row = rows.find((r) => r.section === section)!;
+  const entry = JSON.parse(row.payload);
+  delete entry[field];
+  row.payload = JSON.stringify(entry);
+  expect(() => verifyHades1(rows)).toThrow(new RegExp(field));
+});
+
+test("reject a boon that requires itself", () => {
+  const rows = buildHades1Rows();
+  const row = rows.find((r) => r.section === "boons")!;
+  const boon = JSON.parse(row.payload);
+  boon.needs = [{ count: 1, options: [boon.name] }];
+  row.payload = JSON.stringify(boon);
+  expect(() => verifyHades1(rows)).toThrow(/requires itself/);
+});
+
+test("protect Arcana link positions and validate god curse references", () => {
+  const rows: CatalogRow[] = HADES2_SECTIONS.flatMap((section) => {
+    const path = section === "gods" ? "gods" : "hades2/" + section;
+    const entries = JSON.parse(
+      readFileSync(`src/lib/data/${path}.json`, "utf8"),
+    );
+    return Object.entries(entries).map(([slug, value], position) => ({
+      game: 2,
+      slug,
+      position,
+      section,
+      payload: JSON.stringify(value),
+      source: "https://example.com/",
+    }));
+  });
+  verifyCatalogRows(rows);
+  const [a, b] = rows.filter((r) => r.section === "arcana_cards");
+  [a.position, b.position] = [b.position, a.position];
+  expect(() => verifyCatalogRows(rows)).toThrow(/Arcana card order/);
+  [a.position, b.position] = [b.position, a.position];
+  const god = rows.find((r) => r.section === "gods")!;
+  const data = JSON.parse(god.payload);
+  data.hades_2.curses.push("missing");
+  god.payload = JSON.stringify(data);
+  expect(() => verifyCatalogRows(rows)).toThrow(/Unknown curse/);
 });

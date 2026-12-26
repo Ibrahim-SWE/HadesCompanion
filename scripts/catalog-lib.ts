@@ -58,6 +58,15 @@ export function assertHttpsUrl(value: string, label: string) {
   assert.equal(parsed.protocol, "https:", `Source must use HTTPS for ${label}`);
 }
 
+function strings(value: unknown, field: string): string[] {
+  assert(
+    Array.isArray(value) &&
+      value.every((item) => typeof item === "string" && item.trim()),
+    `Expected a string array for ${field}`,
+  );
+  return value;
+}
+
 function assertPositiveIntCosts(value: unknown, label: string) {
   assert(
     Array.isArray(value) && value.length > 0,
@@ -169,6 +178,11 @@ export function verifyHades1(rows: CatalogRow[]) {
         !seenAspects.has(rawAspect.name),
         `Duplicate aspect "${rawAspect.name}" in ${slug}`,
       );
+      assert.equal(
+        typeof rawAspect.hidden,
+        "boolean",
+        `Missing hidden flag in ${slug}`,
+      );
       seenAspects.add(rawAspect.name);
       aspectRefs.add(`Aspect of ${rawAspect.name}`);
       assert(
@@ -196,9 +210,9 @@ export function verifyHades1(rows: CatalogRow[]) {
       `Missing effect in hades1/hammers/${slug}`,
     );
     const validAspects = aspectNamesByWeapon.get(weapon)!;
-    const req = Array.isArray(value.requires) ? value.requires : [];
-    const exc = Array.isArray(value.excludes) ? value.excludes : [];
-    const con = Array.isArray(value.conflicts) ? value.conflicts : [];
+    const req = strings(value.requires, `${slug}.requires`);
+    const exc = strings(value.excludes, `${slug}.excludes`);
+    const con = strings(value.conflicts, `${slug}.conflicts`);
     for (const a of [...req, ...exc]) {
       assert(
         typeof a === "string" && validAspects.has(a),
@@ -213,7 +227,7 @@ export function verifyHades1(rows: CatalogRow[]) {
     }
     hammersByName.set(value.name as string, {
       weapon,
-      conflicts: con as string[],
+      conflicts: con,
     });
   }
   for (const [name, info] of hammersByName) {
@@ -245,6 +259,11 @@ export function verifyHades1(rows: CatalogRow[]) {
     assert(
       typeof value.giver === "string" && value.giver.trim(),
       `Missing giver in hades1/keepsakes/${slug}`,
+    );
+    assert.equal(
+      typeof value.hidden,
+      "boolean",
+      `Missing hidden flag in ${slug}`,
     );
     assert.equal(
       typeof value.companion,
@@ -312,8 +331,11 @@ export function verifyHades1(rows: CatalogRow[]) {
       typeof value.effect === "string" && value.effect.trim(),
       `Missing effect in hades1/boons/${slug}`,
     );
-    const needs = Array.isArray(value.needs) ? value.needs : [];
-    const excludes = Array.isArray(value.excludes) ? value.excludes : [];
+    assert.equal(typeof value.stat, "string", `Missing stat in ${slug}`);
+    strings(value.values, `${slug}.values`);
+    const needs = value.needs;
+    assert(Array.isArray(needs), `Invalid needs in ${slug}`);
+    const excludes = strings(value.excludes, `${slug}.excludes`);
     const excludeSet = new Set<string>();
     for (const ex of excludes) {
       assert(
@@ -347,6 +369,7 @@ export function verifyHades1(rows: CatalogRow[]) {
           !seenOpts.has(opt),
           `Duplicate prerequisite "${opt}" in ${slug}`,
         );
+        assert.notEqual(opt, value.name, `Boon ${slug} requires itself`);
         seenOpts.add(opt);
         assert(
           !excludeSet.has(opt),
@@ -354,7 +377,7 @@ export function verifyHades1(rows: CatalogRow[]) {
         );
       }
     }
-    boonByName.set(value.name as string, { excludes: excludes as string[] });
+    boonByName.set(value.name as string, { excludes });
   }
   for (const [name, info] of boonByName) {
     for (const ex of info.excludes) {
@@ -375,6 +398,13 @@ export function verifyCatalogRows(rows: CatalogRow[]) {
   for (const section of HADES2_SECTIONS)
     assert(records(section).length, "Missing " + section);
   const gods = new Set(records("gods").map((r) => r.slug));
+  const curses = new Set(records("curses").map((r) => r.slug));
+  for (const { slug, payload } of records("gods")) {
+    const god = JSON.parse(payload);
+    for (const curse of strings(god.hades_2?.curses, `${slug}.curses`)) {
+      assert(curses.has(curse), `Unknown curse ${curse} for ${slug}`);
+    }
+  }
   const boons: BoonData[] = records("boons").map((r) => JSON.parse(r.payload));
   const names = new Set(boons.map((b) => b.name));
   assert.equal(names.size, boons.length, "Duplicate boon");
@@ -432,9 +462,18 @@ export function verifyCatalogRows(rows: CatalogRow[]) {
             `Invalid satisfy_one requirement for ${b.name}`,
           );
   }
-  assert.equal(records("arcana_cards").length, 25);
+  // These positions are the bit indices in existing shared Arcana links.
+  const cardOrder = records("arcana_cards")
+    .sort((a, b) => a.position - b.position)
+    .map((r) => r.slug);
+  assert.equal(
+    createHash("sha256").update(JSON.stringify(cardOrder)).digest("hex"),
+    "6f7ada3e4d67a2210a177774f17736e6d85209a9a1db7e1e864abab50417c737",
+    "Arcana card order would break shared links",
+  );
 
   const positions = new Map<string, number[]>();
+  const keys = new Set<string>();
   for (const row of rows) {
     assert(
       /^[a-z][a-z0-9_]+$/.test(row.section) &&
@@ -445,12 +484,15 @@ export function verifyCatalogRows(rows: CatalogRow[]) {
     );
     assertHttpsUrl(row.source, `${row.game}/${row.section}/${row.slug}`);
     assert(
-      row.game === 1 ||
+      (row.game === 1 && HADES1_SECTIONS.includes(row.section)) ||
         (row.game === 2 && HADES2_SECTIONS.includes(row.section)),
     );
     const value = JSON.parse(row.payload);
     assert(isPlainObject(value));
     const key = `${row.game}:${row.section}`;
+    const id = `${key}:${row.slug}`;
+    assert(!keys.has(id), `Duplicate record ${id}`);
+    keys.add(id);
     const list = positions.get(key) ?? [];
     list.push(row.position);
     positions.set(key, list);
