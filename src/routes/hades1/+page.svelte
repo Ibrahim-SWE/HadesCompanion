@@ -1,6 +1,23 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import { sections, sectionKeys } from "#lib/games.ts";
+  import ArtImg from "#lib/hades1/ArtImg.svelte";
+  import type { Hades1AssetCategory } from "#lib/assets/hades1Assets.ts";
+
+  const sectionArt: Record<
+    string,
+    { category: Hades1AssetCategory; id: string; fit?: "cover" | "contain" }
+  > = {
+    gods: { category: "gods", id: "zeus", fit: "contain" },
+    boons: { category: "icons", id: "ambrosia", fit: "contain" },
+    weapons: { category: "weapons", id: "stygius", fit: "contain" },
+    hammers: { category: "icons", id: "hammer", fit: "contain" },
+    keepsakes: { category: "icons", id: "keepsake", fit: "contain" },
+    companions: { category: "keepsakes", id: "companion-battie", fit: "contain" },
+    curses: { category: "icons", id: "curse", fit: "contain" },
+    mirror: { category: "icons", id: "darkness", fit: "contain" },
+    pact: { category: "icons", id: "heat", fit: "contain" },
+  };
 </script>
 
 <div class="guide">
@@ -15,8 +32,24 @@
   <div class="tiles">
     {#each sectionKeys.filter((key) => key !== "build") as key (key)}
       <a class="tile" href={resolve("/hades1/[section]", { section: key })}>
-        <h2>{sections[key][0]} ↗</h2>
-        <p>{sections[key][1]}</p>
+        <div class="flex items-start gap-3">
+          {#if sectionArt[key]}
+            <ArtImg
+              category={sectionArt[key].category}
+              id={sectionArt[key].id}
+              alt=""
+              sizeClass="h-14 w-14"
+              fit={sectionArt[key].fit ?? "contain"}
+              positionClass={key === "gods" ? "object-top" : "object-center"}
+              bgClass="bg-black/60"
+              sizes="56px"
+            />
+          {/if}
+          <div class="min-w-0 flex-1">
+            <h2>{sections[key][0]} ↗</h2>
+            <p>{sections[key][1]}</p>
+          </div>
+        </div>
       </a>
     {/each}
   </div>

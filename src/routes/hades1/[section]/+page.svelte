@@ -15,6 +15,7 @@
   } from "#lib/hades1/plan.ts";
   import { isHiddenBoon, isHiddenRef, maskRef } from "#lib/hades1/spoilers.ts";
   import Boons from "#lib/hades1/Boons.svelte";
+  import ArtImg from "#lib/hades1/ArtImg.svelte";
   import Planner from "#lib/hades1/Planner.svelte";
   import Arms from "#lib/hades1/Arms.svelte";
   import Build from "#lib/hades1/Build.svelte";
@@ -221,7 +222,7 @@
   );
 </script>
 
-{#if section === "boons"}
+{#if section === "boons" || section === "build"}
   <section
     class="mx-auto mt-2 flex w-full max-w-300 flex-col items-center border border-[#58352b] bg-[#2b1f1c] p-1"
     inert={!ready}
@@ -239,24 +240,27 @@
           <p
             class="mt-0.5 font-sans text-[0.7rem] leading-snug tracking-wide text-[#c8af9a] sm:text-xs"
           >
-            Browse and filter all boons in Hades. Use search or filters to narrow
-            results.
+            {section === "boons"
+              ? "Browse and filter all boons in Hades. Use search or filters to narrow results."
+              : "Plan your Zagreus run loadout, boon prerequisites, Mirror talents, and Pact Heat."}
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 font-sans">
-          <a
-            href={resolve(
-              sharedPlan
-                ? `/hades1/[section]?build=${encode(plan)}`
-                : "/hades1/[section]",
-              { section: "build" },
-            )}
-            class="inline-flex items-center gap-1.5 rounded-md border border-[#6b4934] bg-[#211917] px-2.5 py-1.5 text-[0.65rem] font-semibold uppercase tracking-widest text-[#eed8ac] transition-colors hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]"
-          >
-            Build · {plan.boons.length}
-            {plan.boons.length === 1 ? "boon" : "boons"} · {plan.hammers.length}
-            {plan.hammers.length === 1 ? "Hammer" : "Hammers"}
-          </a>
+          {#if section === "boons"}
+            <a
+              href={resolve(
+                sharedPlan
+                  ? `/hades1/[section]?build=${encode(plan)}`
+                  : "/hades1/[section]",
+                { section: "build" },
+              )}
+              class="inline-flex items-center gap-1.5 rounded-md border border-[#6b4934] bg-[#211917] px-2.5 py-1.5 text-[0.65rem] font-semibold uppercase tracking-widest text-[#eed8ac] transition-colors hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]"
+            >
+              Build · {plan.boons.length}
+              {plan.boons.length === 1 ? "boon" : "boons"} · {plan.hammers.length}
+              {plan.hammers.length === 1 ? "Hammer" : "Hammers"}
+            </a>
+          {/if}
           <label
             class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#6b4934] bg-[#211917] px-2.5 py-1.5 text-[0.65rem] uppercase tracking-widest text-[#d4bfac] select-none transition-colors hover:border-[#ffbe70]/50"
           >
@@ -319,7 +323,37 @@
         </div>
       {/if}
 
-      <Boons bind:plan {spoilers} />
+      {#if section === "boons"}
+        <Boons bind:plan {spoilers} />
+      {:else}
+        <Build bind:plan {section} {spoilers} preview={!!incoming} />
+        <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-[#4f3026] pt-3">
+          {#if reset}
+            <button
+              type="button"
+              onclick={resetBuild}
+              class="cursor-pointer rounded-md border border-[#ff9584] bg-[#52241c] px-3 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#ffd1c7] hover:bg-[#662c22]"
+            >
+              Confirm reset
+            </button>
+            <button
+              type="button"
+              onclick={() => (reset = false)}
+              class="cursor-pointer rounded-md border border-[#6b4934] bg-[#211917] px-3 py-1.5 font-sans text-[0.65rem] uppercase tracking-widest text-[#eed8ac] hover:border-[#ffbe70] hover:bg-[#421f18]"
+            >
+              Cancel
+            </button>
+          {:else}
+            <button
+              type="button"
+              onclick={() => (reset = true)}
+              class="cursor-pointer rounded-md border border-[#6b4934] bg-transparent px-3 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#d4bfac] transition-colors hover:border-[#ff9584] hover:bg-[#3a1818] hover:text-[#ffd1c7]"
+            >
+              Reset build
+            </button>
+          {/if}
+        </div>
+      {/if}
 
       <details
         class="mt-4 rounded-md border border-[#4f3026] bg-[#170f0e] px-3 py-2 font-sans text-xs text-[#c8af9a]"
@@ -365,20 +399,18 @@
   <small>Hades · Zagreus</small>
   <h1>{sections[section][0]}</h1>
   <div class="bar">
-    {#if section !== "build"}
-      <a
-        href={resolve(
-          sharedPlan
-            ? `/hades1/[section]?build=${encode(plan)}`
-            : "/hades1/[section]",
-          { section: "build" },
-        )}
-      >
-        Build · {plan.boons.length}
-        {plan.boons.length === 1 ? "boon" : "boons"} · {plan.hammers.length}
-        {plan.hammers.length === 1 ? "Hammer" : "Hammers"}
-      </a>
-    {/if}
+    <a
+      href={resolve(
+        sharedPlan
+          ? `/hades1/[section]?build=${encode(plan)}`
+          : "/hades1/[section]",
+        { section: "build" },
+      )}
+    >
+      Build · {plan.boons.length}
+      {plan.boons.length === 1 ? "boon" : "boons"} · {plan.hammers.length}
+      {plan.hammers.length === 1 ? "Hammer" : "Hammers"}
+    </a>
     <label>
       <input type="checkbox" bind:checked={spoilers} /> Show spoilers
     </label>
@@ -423,20 +455,44 @@
           ).length,
         )}
         <article class="tile">
-          <small>{g.curse || "Boons"}</small>
-          <h2>
-            <a
-              href={resolve(
-                `/hades1/[section]?god=${encodeURIComponent(g.name)}`,
-                { section: "gods" },
-              )}
-            >
-              {g.name}
-            </a>
-          </h2>
-          <p>{g.effect}</p>
+          <div class="flex items-start gap-3">
+            <ArtImg
+              category="gods"
+              id={g.id}
+              alt="{g.name} portrait"
+              sizeClass="h-20 w-20 sm:h-24 sm:w-24"
+              fit="contain"
+              positionClass="object-top"
+              bgClass="bg-black/60"
+              sizes="96px"
+            />
+            <div class="min-w-0 flex-1">
+              <small>{g.curse || "Boons"}</small>
+              <h2>
+                <a
+                  href={resolve(
+                    `/hades1/[section]?god=${encodeURIComponent(g.name)}`,
+                    { section: "gods" },
+                  )}
+                >
+                  {g.name}
+                </a>
+              </h2>
+              <p>{g.effect}</p>
+            </div>
+          </div>
           {#if gift}
-            <p>
+            <div class="mt-2 flex items-center gap-2 border-t border-[#543126] pt-2">
+              <ArtImg
+                category="keepsakes"
+                id={gift.id}
+                alt={gift.name}
+                sizeClass="h-9 w-9"
+                fit="contain"
+                bgClass="bg-black/70"
+                paddingClass="p-0.5"
+                sizes="36px"
+              />
               <a
                 href={resolve("/hades1/[section]", {
                   section: gift.companion ? "companions" : "keepsakes",
@@ -444,9 +500,10 @@
               >
                 {gift.name}
               </a>
-            </p>
+            </div>
           {/if}
           <a
+            class="mt-2 inline-block"
             href={resolve(
               `/hades1/[section]?god=${encodeURIComponent(g.name)}`,
               { section: "boons" },
@@ -513,9 +570,22 @@
               Reveal {slot}
             </button>
           {:else}
-            <small>{gift.giver}</small>
-            <h2>{gift.name}</h2>
-            <p>{gift.effect}</p>
+            <div class="flex items-start gap-3">
+              <ArtImg
+                category="keepsakes"
+                id={gift.id}
+                alt={gift.name}
+                sizeClass="h-16 w-16 sm:h-18 sm:w-18"
+                fit="contain"
+                bgClass="bg-black/70"
+                sizes="72px"
+              />
+              <div class="min-w-0 flex-1">
+                <small>{gift.giver}</small>
+                <h2>{gift.name}</h2>
+                <p>{gift.effect}</p>
+              </div>
+            </div>
             {#if interactions.length}
               <details>
                 <summary>Boon interactions</summary>
@@ -576,21 +646,8 @@
       {:else}<p>No matching {section}.</p>{/each}
     </div>
   {/if}
-  {#if ["build", "pact", "mirror"].includes(section)}
+  {#if section === "pact" || section === "mirror"}
     <Build bind:plan {section} {spoilers} preview={!!incoming} />
-    {#if section === "build"}
-      <div class="bar">
-        {#if reset}
-          <button type="button" onclick={resetBuild}>
-            Confirm reset
-          </button><button type="button" onclick={() => (reset = false)}>
-            Cancel
-          </button>
-        {:else}<button type="button" onclick={() => (reset = true)}>
-            Reset build
-          </button>{/if}
-      </div>
-    {/if}
   {/if}
   <details>
     <summary>Sources and coverage</summary>

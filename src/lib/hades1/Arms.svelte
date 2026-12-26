@@ -1,6 +1,8 @@
 <script lang="ts">
   import { browser } from "$app/env";
   import { weapons, hammers, reverse } from "./catalog.ts";
+  import { slugHades1Asset } from "#lib/assets/hades1Assets.ts";
+  import ArtImg from "./ArtImg.svelte";
   import { compatible, equipmentConflict, type Plan } from "./plan.ts";
   import { isHiddenAspect, isHiddenRef, maskRef } from "./spoilers.ts";
   import { page } from "$app/state";
@@ -127,6 +129,15 @@
 {#if mode === "weapons"}
   {#each weapons.filter((w) => !id || id === w.id) as w (w.id)}
     <div class="bar">
+      <ArtImg
+        category="weapons"
+        id={w.id}
+        alt={w.name}
+        sizeClass="h-14 w-14 sm:h-16 sm:w-16"
+        fit="contain"
+        bgClass="bg-black/60"
+        sizes="64px"
+      />
       <h2>{w.name} · {w.code}</h2>
       <small>{w.unlock}</small><a
         href={resolve(`/hades1/[section]?weapon=${encodeURIComponent(w.id)}`, {
@@ -158,8 +169,21 @@
               Reveal hidden aspect
             </button>
           {:else}
-            <h2>Aspect of {a.name}</h2>
-            <p>{a.effect}</p>
+            <div class="flex items-start gap-3">
+              <ArtImg
+                category="aspects"
+                id={`${w.id}-${slugHades1Asset(a.name)}`}
+                alt="Aspect of {a.name}"
+                sizeClass="h-16 w-16 sm:h-18 sm:w-18"
+                fit="contain"
+                bgClass="bg-black/70"
+                sizes="72px"
+              />
+              <div class="min-w-0 flex-1">
+                <h2>Aspect of {a.name}</h2>
+                <p>{a.effect}</p>
+              </div>
+            </div>
             <p>Titan Blood by rank · {a.costs.join(" / ")}</p>
             {#if unlocks.length}
               <details>
@@ -263,8 +287,22 @@
             Reveal hidden upgrade
           </button>
         {:else}
-          <h2>{h.name}</h2>
-          <p>{h.effect}</p>
+          <div class="flex items-start gap-3">
+            <ArtImg
+              category="hammers"
+              id={h.id}
+              alt={h.name}
+              sizeClass="h-14 w-14 sm:h-16 sm:w-16"
+              fit="cover"
+              paddingClass=""
+              bgClass="bg-black"
+              sizes="64px"
+            />
+            <div class="min-w-0 flex-1">
+              <h2>{h.name}</h2>
+              <p>{h.effect}</p>
+            </div>
+          </div>
           {#if h.requires.length}<p>Requires {h.requires.join(", ")}</p>{/if}
           {#if h.excludes.length}<p>
               Excludes {h.excludes

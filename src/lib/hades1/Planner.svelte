@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import { mirror, pact, reverse } from "./catalog.ts";
+  import ArtImg from "./ArtImg.svelte";
   import { cost, presets, type Plan } from "./plan.ts";
   let { plan = $bindable(), mode }: { plan: Plan; mode: "pact" | "mirror" } =
     $props();
@@ -45,6 +46,15 @@
 
 <div class="bar">
   {#if isMirror}
+    <ArtImg
+      category="icons"
+      id="darkness"
+      alt=""
+      sizeClass="h-9 w-9"
+      paddingClass="p-0.5"
+      bgClass="bg-black/70"
+      sizes="36px"
+    />
     <strong class="metric">
       {cost(mirror, plan.ranks).toLocaleString("en-US")} Darkness
     </strong>
@@ -52,6 +62,15 @@
       <small>Routine Inspection disables bottom {lockedRows} rows</small>
     {/if}
   {:else}
+    <ArtImg
+      category="icons"
+      id="heat"
+      alt=""
+      sizeClass="h-9 w-9"
+      paddingClass="p-0.5"
+      bgClass="bg-black/70"
+      sizes="36px"
+    />
     <strong class="metric">{activeHeat(plan.ranks)} Heat</strong>
     <span>Suggested presets</span>
     {#each [8, 16, 32] as heat (heat)}
@@ -116,8 +135,34 @@
       {:else}
         <small>{cost([item], plan.ranks)} Heat</small>
       {/if}
-      <h2>{item.name}</h2>
-      <p>{item.effect}</p>
+      <div class="flex items-start gap-3">
+        <ArtImg
+          category="icons"
+          id={talent(item)
+            ? ["shadow-presence", "fiery-presence", "infernal-soul", "stygian-soul"].includes(
+                item.id,
+              )
+              ? `talent-${item.id}`
+              : "darkness"
+            : item.id === "extreme-measures"
+              ? "extreme-measures"
+              : "heat"}
+          alt=""
+          sizeClass="h-11 w-11"
+          paddingClass="p-1"
+          bgClass="bg-black/70"
+          borderClass={talent(item)
+            ? item.side
+              ? "border border-[#92e7ad]/55"
+              : "border border-[#ff9584]/55"
+            : "border border-[#ff9c54]/45"}
+          sizes="44px"
+        />
+        <div class="min-w-0 flex-1">
+          <h2>{item.name}</h2>
+          <p>{item.effect}</p>
+        </div>
+      </div>
       {#if interactions.length}
         <details>
           <summary>Boon interactions</summary>

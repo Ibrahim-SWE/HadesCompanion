@@ -1,5 +1,7 @@
 <script lang="ts">
   import { weapons, boons, hammers, gifts, mirror, pact } from "./catalog.ts";
+  import { slugHades1Asset } from "#lib/assets/hades1Assets.ts";
+  import ArtImg from "./ArtImg.svelte";
   import { activeMirrorTalents, cost, encode, type Plan } from "./plan.ts";
   import { isHiddenAspect, maskRef } from "./spoilers.ts";
   import BuildGoals from "./BuildGoals.svelte";
@@ -18,10 +20,11 @@
     section: string;
     spoilers?: boolean;
   } = $props();
+
   let status = $state("");
   let statusTimer: ReturnType<typeof setTimeout> | undefined;
-
   let manualCopy = $state<"Summary" | "Build link" | null>(null);
+
   onDestroy(() => clearTimeout(statusTimer));
 
   function setStatus(text: string) {
@@ -59,17 +62,15 @@
     return `${selectedWeapon.name} · ${aspectName} (Rank ${plan.level}, ${titanBloodCost} Titan Blood)`;
   });
 
-  const keepsakeLine = $derived.by(() => {
-    const g = gifts.find((x) => x.id === plan.keepsake);
-    if (!g) return "";
-    return `Keepsake: ${maskRef(g.name, spoilers)}`;
-  });
+  const keepsakeItem = $derived(gifts.find((x) => x.id === plan.keepsake));
+  const keepsakeLine = $derived(
+    keepsakeItem ? `Keepsake: ${maskRef(keepsakeItem.name, spoilers)}` : "",
+  );
 
-  const companionLine = $derived.by(() => {
-    const g = gifts.find((x) => x.id === plan.companion);
-    if (!g) return "";
-    return `Companion: ${maskRef(g.name, spoilers)}`;
-  });
+  const companionItem = $derived(gifts.find((x) => x.id === plan.companion));
+  const companionLine = $derived(
+    companionItem ? `Companion: ${maskRef(companionItem.name, spoilers)}` : "",
+  );
 
   const chosenHammers = $derived(
     hammers.filter((x) => plan.hammers.includes(x.id)),
@@ -88,10 +89,11 @@
       ),
   );
 
+  const activeMirrorEntries = $derived(
+    activeMirrorTalents(plan).filter((x) => plan.ranks[x.id]),
+  );
   const activeMirrorLines = $derived(
-    activeMirrorTalents(plan)
-      .filter((x) => plan.ranks[x.id])
-      .map((x) => `${x.name} ${plan.ranks[x.id]}`),
+    activeMirrorEntries.map((x) => `${x.name} ${plan.ranks[x.id]}`),
   );
 
   const disabledMirrorCount = $derived(
@@ -103,18 +105,13 @@
     ).length,
   );
 
+  const pactEntries = $derived(pact.filter((x) => plan.ranks[x.id]));
   const pactLines = $derived(
-    pact
-      .filter((x) => plan.ranks[x.id])
-      .map(
-        (x) => `${x.name} ${plan.ranks[x.id]} (+${cost([x], plan.ranks)} Heat)`,
-      ),
+    pactEntries.map(
+      (x) => `${x.name} ${plan.ranks[x.id]} (+${cost([x], plan.ranks)} Heat)`,
+    ),
   );
 
-  const planners = $derived([
-    ["Mirror of Night", "mirror", activeMirrorLines],
-    ["Pact of Punishment", "pact", pactLines],
-  ] as const);
   const heatTotal = $derived(cost(pact, plan.ranks));
   const darknessTotal = $derived(cost(mirror, plan.ranks));
 
@@ -234,83 +231,514 @@
 </script>
 
 {#if section === "build"}
-  <div class="plan-summary">
-    <h2>Escape plan</h2>
-    <p class="metric">{lines[0]}</p>
+  <div
+    class="mb-3 rounded-md border border-[#58352b] border-l-[3px] bg-linear-to-r from-[#341812] via-[#211310] to-[#170f0e] p-3 shadow-[0_2px_14px_rgba(0,0,0,0.55)] sm:p-4"
+    style="border-left-color: #ffbe70;"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2
+          class="m-0 font-serif text-xl font-normal uppercase tracking-widest text-[#ffdf96] drop-shadow-[0_0_8px_rgba(255,190,112,0.25)] sm:text-2xl"
+        >
+          Escape plan
+        </h2>
+        <p
+          class="metric mt-1 mb-0 font-mono text-xs tracking-wide text-[#f19e78] sm:text-sm"
+        >
+          {lines[0]}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <div
+          class="flex items-center gap-2 rounded-md border border-[#6e421f] bg-[#1a0f0c]/90 px-2.5 py-1.5"
+        >
+          <ArtImg
+            category="icons"
+            id="heat"
+            alt=""
+            sizeClass="h-7 w-7"
+            paddingClass="p-0.5"
+            bgClass="bg-black/70"
+            sizes="28px"
+          />
+          <div class="leading-tight">
+            <span
+              class="block font-sans text-[0.58rem] uppercase tracking-widest text-[#c8af9a]"
+            >
+              Heat
+            </span>
+            <strong class="font-mono text-sm text-[#ffb26b]">{heatTotal}</strong>
+          </div>
+        </div>
+
+        <div
+          class="flex items-center gap-2 rounded-md border border-[#58352b] bg-[#1a0f0c]/90 px-2.5 py-1.5"
+        >
+          <ArtImg
+            category="icons"
+            id="darkness"
+            alt=""
+            sizeClass="h-7 w-7"
+            paddingClass="p-0.5"
+            bgClass="bg-black/70"
+            sizes="28px"
+          />
+          <div class="leading-tight">
+            <span
+              class="block font-sans text-[0.58rem] uppercase tracking-widest text-[#c8af9a]"
+            >
+              Darkness
+            </span>
+            <strong class="font-mono text-sm text-[#ffdf96]"
+              >{darknessTotal.toLocaleString("en-US")}</strong
+            >
+          </div>
+        </div>
+
+        <div
+          class="flex items-center gap-2 rounded-md border border-[#614e25] bg-[#1a0f0c]/90 px-2.5 py-1.5"
+        >
+          <ArtImg
+            category="icons"
+            id="ambrosia"
+            alt=""
+            sizeClass="h-7 w-7"
+            paddingClass="p-0.5"
+            bgClass="bg-black/70"
+            sizes="28px"
+          />
+          <div class="leading-tight">
+            <span
+              class="block font-sans text-[0.58rem] uppercase tracking-widest text-[#c8af9a]"
+            >
+              Boons
+            </span>
+            <strong class="font-mono text-sm text-[#ffdf96]"
+              >{plan.boons.length}</strong
+            >
+          </div>
+        </div>
+
+        <div
+          class="flex items-center gap-2 rounded-md border border-[#58352b] bg-[#1a0f0c]/90 px-2.5 py-1.5"
+        >
+          <ArtImg
+            category="icons"
+            id="hammer"
+            alt=""
+            sizeClass="h-7 w-7"
+            paddingClass="p-0.5"
+            bgClass="bg-black/70"
+            sizes="28px"
+          />
+          <div class="leading-tight">
+            <span
+              class="block font-sans text-[0.58rem] uppercase tracking-widest text-[#c8af9a]"
+            >
+              Hammers
+            </span>
+            <strong class="font-mono text-sm text-[#ffdf96]"
+              >{plan.hammers.length}</strong
+            >
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
-  <div class="loadout">
+
+  <div
+    class="mb-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]"
+  >
     <BuildGoals bind:plan {spoilers} {preview} />
-    <div class="gear">
-      <article class="tile">
-        <h2>Equipment</h2>
-        {#each [[weaponLabel, "weapons", "Choose a weapon"], [keepsakeLine, "keepsakes", "Choose a keepsake"], [companionLine, "companions", "Choose a companion"]] as [label, target, empty] (target)}
-          {#if label || !preview}
-            <p>
-              {#if preview}{label}{:else}<a
-                  href={resolve("/hades1/[section]", { section: target })}
-                >
-                  {label || empty}
-                </a>{/if}
+
+    <div class="flex min-w-0 flex-col gap-3">
+      <article
+        class="flex flex-col gap-2.5 rounded-md border border-[#4f3026] border-l-[3px] bg-linear-to-br from-[#1d1311] to-[#120c0b] p-3 shadow-[0_2px_12px_rgba(0,0,0,0.5)] sm:p-4"
+        style="border-left-color: #c96f4a;"
+      >
+        <div
+          class="flex items-center justify-between gap-2 border-b border-[#4f3026] pb-2"
+        >
+          <div class="flex items-center gap-2.5">
+            <ArtImg
+              category="weapons"
+              id={selectedWeapon?.id ?? "stygius"}
+              alt=""
+              sizeClass="h-9 w-9"
+              paddingClass="p-0.5"
+              bgClass="bg-black/70"
+              sizes="36px"
+            />
+            <div>
+              <h2
+                class="m-0 font-serif text-lg uppercase tracking-wide text-[#ffdf96]"
+              >
+                Equipment
+              </h2>
+              <p
+                class="m-0 font-sans text-[0.65rem] uppercase tracking-widest text-[#c8af9a]"
+              >
+                Arms, gifts &amp; hammers
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          {#each [
+            { label: weaponLabel, target: "weapons" as const, empty: "Choose a weapon", slotTitle: "Infernal Arm" },
+            { label: keepsakeLine, target: "keepsakes" as const, empty: "Choose a keepsake", slotTitle: "Keepsake" },
+            { label: companionLine, target: "companions" as const, empty: "Choose a companion", slotTitle: "Companion" },
+          ] as slot (slot.target)}
+            {#if slot.label || !preview}
+              <div
+                class="flex items-center gap-2.5 rounded-md border border-[#4a2e24] bg-[#170f0e] p-2"
+              >
+                {#if slot.target === "weapons"}
+                  {#if selectedWeapon && (!plan.aspect || spoilers || !isHiddenAspect(selectedWeapon.id, plan.aspect))}
+                    <ArtImg
+                      category={plan.aspect ? "aspects" : "weapons"}
+                      id={plan.aspect
+                        ? `${selectedWeapon.id}-${slugHades1Asset(plan.aspect)}`
+                        : selectedWeapon.id}
+                      alt={selectedWeapon.name}
+                      sizeClass="h-11 w-11"
+                      paddingClass="p-0.5"
+                      bgClass="bg-black/70"
+                      sizes="44px"
+                    />
+                  {:else}
+                    <ArtImg
+                      category="weapons"
+                      id="stygius"
+                      alt=""
+                      sizeClass="h-11 w-11 opacity-35"
+                      paddingClass="p-0.5"
+                      bgClass="bg-black/70"
+                      sizes="44px"
+                    />
+                  {/if}
+                {:else if slot.target === "keepsakes"}
+                  {#if plan.keepsake && (spoilers || !keepsakeItem?.hidden)}
+                    <ArtImg
+                      category="keepsakes"
+                      id={plan.keepsake}
+                      alt=""
+                      sizeClass="h-11 w-11"
+                      paddingClass="p-0.5"
+                      bgClass="bg-black/70"
+                      sizes="44px"
+                    />
+                  {:else}
+                    <ArtImg
+                      category="icons"
+                      id="keepsake"
+                      alt=""
+                      sizeClass="h-11 w-11 opacity-35"
+                      paddingClass="p-0.5"
+                      bgClass="bg-black/70"
+                      sizes="44px"
+                    />
+                  {/if}
+                {:else if plan.companion && (spoilers || !companionItem?.hidden)}
+                  <ArtImg
+                    category="keepsakes"
+                    id={plan.companion}
+                    alt=""
+                    sizeClass="h-11 w-11"
+                    paddingClass="p-0.5"
+                    bgClass="bg-black/70"
+                    sizes="44px"
+                  />
+                {:else}
+                  <ArtImg
+                    category="keepsakes"
+                    id="companion-battie"
+                    alt=""
+                    sizeClass="h-11 w-11 opacity-35"
+                    paddingClass="p-0.5"
+                    bgClass="bg-black/70"
+                    sizes="44px"
+                  />
+                {/if}
+                <div class="min-w-0 flex-1">
+                  <span
+                    class="block font-sans text-[0.58rem] uppercase tracking-widest text-[#c8af9a]"
+                  >
+                    {slot.slotTitle}
+                  </span>
+                  <p class="m-0 font-sans text-xs leading-snug text-[#f3e7db]">
+                    {#if preview}
+                      {slot.label}
+                    {:else}
+                      <a
+                        href={resolve("/hades1/[section]", {
+                          section: slot.target,
+                        })}
+                        class="text-[#f3bb75] underline decoration-[#ffbe70]/45 underline-offset-2 transition-colors hover:text-[#ffdf96]"
+                      >
+                        {slot.label || slot.empty}
+                      </a>
+                    {/if}
+                  </p>
+                </div>
+              </div>
+            {/if}
+          {/each}
+          {#if preview && !weaponLabel && !keepsakeLine && !companionLine}
+            <p class="m-0 font-sans text-xs text-[#c8af9a]">
+              No equipment selected.
             </p>
           {/if}
-        {/each}
-        {#if preview && !weaponLabel && !keepsakeLine && !companionLine}<p>
-            No equipment selected.
-          </p>{/if}
-        {#each chosenHammers as hammer, i (hammer.id)}
-          <div class="hammer">
-            <span>{hammerLines[i]}</span>
-            <button
-              type="button"
-              aria-label={"Remove " + hammerLines[i]}
-              onclick={() =>
-                (plan.hammers = plan.hammers.filter((id) => id !== hammer.id))}
-            >
-              Remove
-            </button>
+        </div>
+
+        <div class="border-t border-[#4f3026] pt-2.5">
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <ArtImg
+                category="icons"
+                id="hammer"
+                alt=""
+                sizeClass="h-7 w-7"
+                paddingClass="p-0.5"
+                bgClass="bg-black/70"
+                sizes="28px"
+              />
+              <span
+                class="font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#ffbe70]"
+              >
+                Daedalus Hammers ({chosenHammers.length})
+              </span>
+            </div>
+            {#if !preview}
+              <a
+                href={resolve(
+                  plan.weapon
+                    ? `/hades1/[section]?weapon=${plan.weapon}`
+                    : "/hades1/[section]",
+                  { section: "hammers" },
+                )}
+                class="font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#f3bb75] underline decoration-[#ffbe70]/45 underline-offset-2 hover:text-[#ffdf96]"
+              >
+                Browse Hammers
+              </a>
+            {/if}
           </div>
-        {/each}
-        {#if !preview}
-          <p>
+
+          {#if chosenHammers.length}
+            <div class="flex flex-col gap-1.5">
+              {#each chosenHammers as hammer, i (hammer.id)}
+                <div
+                  class="flex items-center justify-between gap-2 rounded-md border border-[#4a2e24] bg-[#170f0e] px-2 py-1.5"
+                >
+                  <div class="flex min-w-0 items-center gap-2">
+                    {#if spoilers || hammerLines[i] === hammer.name}
+                      <ArtImg
+                        category="hammers"
+                        id={hammer.id}
+                        alt=""
+                        sizeClass="h-9 w-9"
+                        fit="cover"
+                        paddingClass=""
+                        bgClass="bg-black"
+                        sizes="36px"
+                      />
+                    {/if}
+                    <span class="font-sans text-xs text-[#f3e7db]"
+                      >{hammerLines[i]}</span
+                    >
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={"Remove " + hammerLines[i]}
+                    onclick={() =>
+                      (plan.hammers = plan.hammers.filter(
+                        (id) => id !== hammer.id,
+                      ))}
+                    class="shrink-0 cursor-pointer rounded-md border border-[#6b4934] bg-[#211917] px-2 py-1 font-sans text-[0.6rem] font-semibold uppercase tracking-widest text-[#d4bfac] transition-colors hover:border-[#ff9584] hover:bg-[#3a1818] hover:text-[#ffd1c7]"
+                  >
+                    Remove
+                  </button>
+                </div>
+              {/each}
+            </div>
+          {:else}
+            <p class="m-0 font-sans text-xs text-[#c8af9a]">
+              No hammer upgrades selected.
+            </p>
+          {/if}
+        </div>
+      </article>
+
+      <article
+        class="flex flex-col gap-2 rounded-md border border-[#4f3026] border-l-[3px] bg-linear-to-br from-[#1d1311] to-[#120c0b] p-3 shadow-[0_2px_12px_rgba(0,0,0,0.5)] sm:p-4"
+        style="border-left-color: #92e7ad;"
+      >
+        <div
+          class="flex items-center justify-between gap-2 border-b border-[#4f3026] pb-2"
+        >
+          <div class="flex items-center gap-2.5">
+            <ArtImg
+              category="icons"
+              id="darkness"
+              alt=""
+              sizeClass="h-8 w-8"
+              paddingClass="p-0.5"
+              bgClass="bg-black/70"
+              sizes="32px"
+            />
+            <div>
+              <h2
+                class="m-0 font-serif text-base uppercase tracking-wide text-[#ffdf96]"
+              >
+                Mirror of Night
+              </h2>
+              <p
+                class="m-0 font-mono text-[0.65rem] text-[#c8af9a]"
+              >
+                {darknessTotal.toLocaleString("en-US")} Darkness
+              </p>
+            </div>
+          </div>
+          {#if !preview}
             <a
-              href={resolve(
-                plan.weapon
-                  ? `/hades1/[section]?weapon=${plan.weapon}`
-                  : "/hades1/[section]",
-                { section: "hammers" },
-              )}
+              href={resolve("/hades1/[section]", { section: "mirror" })}
+              class="rounded-md border border-[#6b4934] bg-[#211917] px-2.5 py-1 font-sans text-[0.62rem] font-semibold uppercase tracking-widest text-[#eed8ac] transition-colors hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]"
             >
-              Browse Hammers
+              Edit talents
             </a>
+          {/if}
+        </div>
+
+        {#if disabledMirrorCount}
+          <p
+            class="m-0 rounded border border-[#7d2c3b] bg-[#240d15] px-2.5 py-1.5 font-sans text-xs text-[#ffb3be]"
+          >
+            Routine Inspection disables {disabledMirrorCount} invested talents.
+          </p>
+        {/if}
+
+        {#if activeMirrorLines.length}
+          <div class="flex flex-wrap gap-1.5">
+            {#each activeMirrorLines as line (line)}
+              <span
+                class="rounded-md border border-[#4a2e24] bg-[#170f0e] px-2 py-1 font-sans text-xs text-[#e8d9c8]"
+              >
+                {line}
+              </span>
+            {/each}
+          </div>
+        {:else if preview}
+          <p class="m-0 font-sans text-xs text-[#c8af9a]">No ranks selected.</p>
+        {:else}
+          <p class="m-0 font-sans text-xs text-[#c8af9a]">
+            No active Mirror talents yet.
           </p>
         {/if}
       </article>
-      <article class="tile">
-        {#each planners as [title, target, items] (target)}
-          <h2>{title}</h2>
-          {#each items as line (line)}<p>{line}</p>{/each}
-          {#if target === "mirror" && disabledMirrorCount}<p>
-              Routine Inspection disables {disabledMirrorCount} invested talents.
-            </p>{/if}
-          {#if !preview}<p>
-              <a href={resolve("/hades1/[section]", { section: target })}>
-                {target === "mirror" ? "Edit talents" : "Adjust Heat"}
-              </a>
-            </p>
-          {:else if !items.length}<p>No ranks selected.</p>{/if}
-        {/each}
+
+      <article
+        class="flex flex-col gap-2 rounded-md border border-[#4f3026] border-l-[3px] bg-linear-to-br from-[#1d1311] to-[#120c0b] p-3 shadow-[0_2px_12px_rgba(0,0,0,0.5)] sm:p-4"
+        style="border-left-color: #ff9c54;"
+      >
+        <div
+          class="flex items-center justify-between gap-2 border-b border-[#4f3026] pb-2"
+        >
+          <div class="flex items-center gap-2.5">
+            <ArtImg
+              category="icons"
+              id="heat"
+              alt=""
+              sizeClass="h-8 w-8"
+              paddingClass="p-0.5"
+              bgClass="bg-black/70"
+              sizes="32px"
+            />
+            <div>
+              <h2
+                class="m-0 font-serif text-base uppercase tracking-wide text-[#ffdf96]"
+              >
+                Pact of Punishment
+              </h2>
+              <p class="m-0 font-mono text-[0.65rem] text-[#ffb26b]">
+                {heatTotal} Heat
+              </p>
+            </div>
+          </div>
+          {#if !preview}
+            <a
+              href={resolve("/hades1/[section]", { section: "pact" })}
+              class="rounded-md border border-[#6b4934] bg-[#211917] px-2.5 py-1 font-sans text-[0.62rem] font-semibold uppercase tracking-widest text-[#eed8ac] transition-colors hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]"
+            >
+              Adjust Heat
+            </a>
+          {/if}
+        </div>
+
+        {#if pactLines.length}
+          <div class="flex flex-wrap gap-1.5">
+            {#each pactLines as line (line)}
+              <span
+                class="rounded-md border border-[#6e421f]/80 bg-[#1a100b] px-2 py-1 font-sans text-xs text-[#ffdfb8]"
+              >
+                {line}
+              </span>
+            {/each}
+          </div>
+        {:else if preview}
+          <p class="m-0 font-sans text-xs text-[#c8af9a]">No ranks selected.</p>
+        {:else}
+          <p class="m-0 font-sans text-xs text-[#c8af9a]">
+            No Pact conditions active.
+          </p>
+        {/if}
       </article>
     </div>
   </div>
 {/if}
-<div class="bar">
-  <button type="button" onclick={() => copy("Build link")}>
+
+<div class={section === "build" ? "flex flex-wrap items-center gap-2" : "bar"}>
+  <button
+    type="button"
+    onclick={() => copy("Build link")}
+    class={section === "build"
+      ? "cursor-pointer rounded-md border border-[#6b4934] bg-[#211917] px-3 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#eed8ac] transition-colors hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]"
+      : ""}
+  >
     Copy build link
   </button>
-  <button type="button" onclick={() => copy("Summary")}> Copy summary </button>
-  <button type="button" onclick={image}>Save image</button>
+  <button
+    type="button"
+    onclick={() => copy("Summary")}
+    class={section === "build"
+      ? "cursor-pointer rounded-md border border-[#6b4934] bg-[#211917] px-3 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#eed8ac] transition-colors hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]"
+      : ""}
+  >
+    Copy summary
+  </button>
+  <button
+    type="button"
+    onclick={image}
+    class={section === "build"
+      ? "cursor-pointer rounded-md border border-[#ffbe70]/70 bg-[#421f18] px-3 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#ffdf96] transition-colors hover:border-[#ffbe70] hover:bg-[#52241c]"
+      : ""}
+  >
+    Save image
+  </button>
 </div>
-<p role="status" aria-live="polite" style="overflow-wrap:anywhere">{status}</p>
+{#if status}
+  <p
+    role="status"
+    aria-live="polite"
+    class={section === "build"
+      ? "mt-2 mb-0 rounded-md border border-[#6b4934] bg-[#170f0e] px-3 py-1.5 font-sans text-xs text-[#eed8ac]"
+      : ""}
+    style="overflow-wrap:anywhere"
+  >
+    {status}
+  </p>
+{/if}
 {#if manualCopy}
   <textarea
     readonly
@@ -318,48 +746,9 @@
     rows={manualCopy === "Summary" ? 6 : 3}
     value={manualCopy === "Summary" ? summary : link}
     onfocus={(e) => e.currentTarget.select()}
-    style="width:100%"></textarea>
+    class={section === "build"
+      ? "mt-2 w-full rounded-md border border-[#d6bc7b] bg-[#170f0e] p-2.5 font-mono text-xs text-[#ffdf96] focus:outline-none"
+      : ""}
+    style="width:100%"
+  ></textarea>
 {/if}
-
-<style>
-  .plan-summary {
-    padding: 1rem 1.25rem;
-    border-left: 3px solid #e9a762;
-    background: linear-gradient(95deg, #462118, #271712);
-    margin-bottom: 1rem;
-  }
-  .loadout,
-  .gear {
-    display: grid;
-    gap: 1rem;
-    align-items: start;
-    min-width: 0;
-  }
-  .loadout {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  }
-  .hammer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.65rem 0;
-    border-top: 1px solid #58352b;
-  }
-  .gear p + h2 {
-    margin-top: 1rem;
-    padding-top: 1rem;
-    border-top: 1px solid #58352b;
-  }
-  textarea {
-    padding: 0.75rem;
-    background: #170f0e;
-    color: #ffdf96;
-    border: 1px solid #d6bc7b;
-  }
-  @media (max-width: 740px) {
-    .loadout {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-</style>
