@@ -91,7 +91,7 @@ test("Routine Inspection disables 3 Mirror rows per rank from the bottom", () =>
   expect(activeMirrorTalents(plan)).toHaveLength(0);
 });
 
-test("spoiler helpers mask all hidden aspects, keepsakes, and Flare boons", () => {
+test("spoiler helpers mask hidden aspects, keepsakes, and exclusive boons", () => {
   expect(isHiddenAspect("aegis", "Beowulf")).toBe(true);
   expect(isHiddenAspect("exagryph", "Lucifer")).toBe(true);
   expect(isHiddenAspect("stygius", "Zagreus")).toBe(false);
@@ -189,12 +189,36 @@ test("changing equipment cannot strand an incompatible cast or keepsake", () => 
   expect(maskRef("Greater Consecration", false)).toBe("Hidden aspect upgrade");
 });
 
-test("a disabled Mirror talent cannot block a boon", () => {
+test("Hera loads Trippy Flare and keeps its Duo prerequisites and conflicts", () => {
+  const flare = boons.find((b) => b.name === "Trippy Flare")!;
+  const plan = { ...fresh(), weapon: "coronacht", aspect: "Hera" };
+  expect(isHiddenBoon(flare)).toBe(false);
+  expect(boonConflict(flare, plan)).toBeNull();
+  expect(
+    boonConflict(
+      boons.find((b) => b.name === "Trippy Shot")!,
+      plan,
+    ),
+  ).toBe("Aspect of Hera");
+  plan.boons.push(flare.id);
+  expect(reverse.get(flare.name)).toContain("Scintillating Feast");
+  expect(
+    boonConflict(
+      boons.find((b) => b.name === "Quick Reload")!,
+      plan,
+    ),
+  ).toBe(flare.name);
+});
+
+test("Routine Inspection uses the red side for offers but grants no talent benefits", () => {
   const boon = boons.find((b) => b.name === "Assault")!;
   const plan = fresh();
   expect(boonConflict(boon, plan)).toBe("Shadow Presence");
-  plan.ranks["routine-inspection"] = 4;
+  plan.green = [1];
   expect(boonConflict(boon, plan)).toBeNull();
+  plan.ranks["routine-inspection"] = 4;
+  expect(boonConflict(boon, plan)).toBe("Shadow Presence");
+  expect(activeMirrorTalents(plan)).toHaveLength(0);
 });
 
 test("planned prerequisites count alternatives once and respect every group", () => {
@@ -222,7 +246,7 @@ test("planned prerequisites count alternatives once and respect every group", ()
   );
 });
 
-test("only selected and enabled equipment and Mirror talents count towards goals", () => {
+test("equipment and Mirror selections count towards goals", () => {
   const plan = {
     ...fresh(),
     weapon: "aegis",
@@ -233,6 +257,23 @@ test("only selected and enabled equipment and Mirror talents count towards goals
   expect(planned.has("Lambent Plume")).toBe(true);
   expect(planned.has("Aspect of Beowulf")).toBe(true);
   expect(planned.has("Infernal Soul")).toBe(true);
-  plan.ranks["routine-inspection"] = 4;
+  plan.green = [6];
   expect(plannedRequirements(plan).has("Infernal Soul")).toBe(false);
+  plan.ranks["routine-inspection"] = 3;
+  expect(plannedRequirements(plan).has("Infernal Soul")).toBe(true);
+  expect(plannedRequirements(plan).has("Stygian Soul")).toBe(false);
+});
+
+test("older builds with new conflicts remain editable but invalid IDs and duplicate slots stay invalid", () => {
+  const plan = {
+    ...fresh(),
+    weapon: "aegis",
+    aspect: "Beowulf",
+    boons: ["phalanx-shot"],
+  };
+  const options = { allowLegacyConflicts: true };
+  expect(decode(encode(plan))).toBeNull();
+  expect(decode(encode(plan), options)).toEqual(plan);
+  for (const ids of [["unknown"], ["divine-strike", "lightning-strike"]])
+    expect(decode(encode({ ...plan, boons: ids }), options)).toBeNull();
 });

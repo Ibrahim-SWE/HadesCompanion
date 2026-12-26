@@ -25,14 +25,12 @@ export function isHiddenRef(name: string): boolean {
   );
 }
 
-export function isHiddenBoon(boon: Pick<Boon, "name" | "needs">): boolean {
-  return (
-    boon.name.endsWith("Flare") ||
-    boon.needs.some(
-      (g) =>
-        g.options.length > 0 &&
-        g.options.every((opt) => hiddenAspectLabels.has(opt)),
-    )
+export function isHiddenBoon(boon: Pick<Boon, "needs">): boolean {
+  // Trippy Flare can also be offered with Hera, a public aspect.
+  return boon.needs.some(
+    (g) =>
+      g.options.length > 0 &&
+      g.options.every((opt) => hiddenAspectLabels.has(opt)),
   );
 }
 

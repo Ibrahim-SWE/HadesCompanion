@@ -41,6 +41,15 @@ export function activeMirrorTalents(plan: Pick<Plan, "green" | "ranks">) {
   );
 }
 
+// The offer check uses the first (red) side for rows disabled by Routine
+// Inspection, while the player receives no benefits from either talent.
+function mirrorForBoonOffers(plan: Plan) {
+  const lastActive = 12 - 3 * (plan.ranks["routine-inspection"] ?? 0);
+  return mirror.filter(
+    (t) => t.side === Number(t.row <= lastActive && plan.green.includes(t.row)),
+  );
+}
+
 type Equipment = Pick<Plan, "weapon" | "aspect" | "keepsake">;
 type Boon = (typeof boons)[number];
 
@@ -89,7 +98,7 @@ export function boonConflict(boon: Boon, plan: Plan): string | null {
   return (
     incompatibleBoon(boon, selected)?.name ??
     incompatibleItem(boon, plan) ??
-    activeMirrorTalents(plan).find((t) => boon.excludes.includes(t.name))
+    mirrorForBoonOffers(plan).find((t) => boon.excludes.includes(t.name))
       ?.name ??
     null
   );
@@ -102,7 +111,7 @@ export function plannedRequirements(plan: Plan) {
   if (plan.aspect) names.add(`Aspect of ${plan.aspect}`);
   const gift = gifts.find((g) => g.id === plan.keepsake);
   if (gift) names.add(gift.name);
-  for (const talent of activeMirrorTalents(plan)) names.add(talent.name);
+  for (const talent of mirrorForBoonOffers(plan)) names.add(talent.name);
   return names;
 }
 
@@ -169,7 +178,10 @@ export function encode(plan: Plan) {
   );
 }
 
-export function decode(token: string): Plan | null {
+export function decode(
+  token: string,
+  options: { allowLegacyConflicts?: boolean } = {},
+): Plan | null {
   if (!token.startsWith("1.") || token.length > 24000) return null;
   try {
     const parsed: unknown = JSON.parse(
@@ -277,7 +289,18 @@ export function decode(token: string): Plan | null {
     for (const id of rawBoons) {
       if (typeof id !== "string") return null;
       const b = boonMap.get(id);
-      if (!b || incompatibleBoon(b, chosenBoons) || incompatibleItem(b, out))
+      if (!b) return null;
+      if (
+        CORE_SLOTS.has(b.kind) &&
+        chosenBoons.some((other) => other.kind === b.kind)
+      )
+        return null;
+      // A catalog update can change eligibility. Keep structurally valid saved
+      // plans editable so the player can resolve conflicts without losing work.
+      if (
+        !options.allowLegacyConflicts &&
+        (incompatibleBoon(b, chosenBoons) || incompatibleItem(b, out))
+      )
         return null;
       chosenBoons.push(b);
     }

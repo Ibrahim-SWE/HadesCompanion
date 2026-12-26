@@ -16,6 +16,7 @@ export type Boon = {
   effect: string;
   stat: string;
   values: string[];
+  condition?: string;
   needs: { count: number; options: string[] }[];
   excludes: string[];
 };

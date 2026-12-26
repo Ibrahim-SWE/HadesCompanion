@@ -58,8 +58,10 @@
       <button
         type="button"
         aria-pressed={isPresetActive(heat)}
-        onclick={() => replaceRanks(presets[heat])}>{heat} Heat</button
+        onclick={() => replaceRanks(presets[heat])}
       >
+        {heat} Heat
+      </button>
     {/each}
   {/if}
   {#if confirmingReset}
@@ -78,7 +80,9 @@
 {#if isMirror}
   <p>
     Darkness includes purchases on both sides. Only one talent per pair is
-    active. Unlock rows 5, 7, 9 and 11 for 5, 10, 20 and 30 Chthonic Keys.
+    active. Routine Inspection disables the benefits of affected rows. Boon
+    requirements still use the red side of those rows. Unlock rows 5, 7, 9 and
+    11 for 5, 10, 20 and 30 Chthonic Keys.
   </p>
 {/if}
 <div class="tiles">
@@ -126,8 +130,10 @@
                 href={resolve(
                   `/hades1/[section]?q=${encodeURIComponent(name)}`,
                   { section: "boons" },
-                )}>{name}</a
+                )}
               >
+                {name}
+              </a>
             {/each}
           </p>
         </details>
@@ -141,9 +147,9 @@
         >
           −
         </button>
-        <span class="metric" aria-live="polite"
-          >{level} / {item.costs.length}</span
-        >
+        <span class="metric" aria-live="polite">
+          {level} / {item.costs.length}
+        </span>
         <button
           type="button"
           aria-label={"Increase " + item.name}

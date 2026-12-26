@@ -40,10 +40,13 @@
       if (!spoilers && isHiddenBoon(b)) return false;
       if (god && !b.gods.includes(god)) return false;
       if (kind && b.kind !== kind) return false;
-      if (cast === "standard" && (b.kind !== "Cast" || isHiddenBoon(b)))
-        return false;
-      if (cast === "shield" && (b.kind !== "Cast" || !isHiddenBoon(b)))
-        return false;
+      if (cast === "standard" || cast === "shield") {
+        if (b.kind !== "Cast") return false;
+        const flare = b.needs.some((group) =>
+          group.options.includes("Aspect of Beowulf"),
+        );
+        if (cast === "shield" ? !spoilers || !flare : flare) return false;
+      }
       const needle = search.trim().toLowerCase();
       if (!needle) return true;
       return `${b.name} ${b.gods.join(" ")} ${b.kind} ${b.effect} ${b.stat}`
@@ -144,9 +147,10 @@
           {/each}
         </div>
       {/if}
-      {#if b.needs.length}
+      {#if b.needs.length || b.condition}
         <details>
           <summary>Prerequisites</summary>
+          {#if b.condition}<p>{b.condition}</p>{/if}
           {#each b.needs as group, index (index)}
             {const options = $derived(
               spoilers

@@ -142,7 +142,7 @@
         game === "hades1" &&
         typeof values.plan === "string" &&
         values.plan !== "" &&
-        !decode(values.plan)
+        !decode(values.plan, { allowLegacyConflicts: true })
       ) {
         throw new Error("The build plan in this backup is invalid.");
       }

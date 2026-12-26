@@ -33,7 +33,9 @@
       : new URLSearchParams()
     ).get("build"),
   );
-  const sharedPlan = $derived(incoming ? decode(incoming) : null);
+  const sharedPlan = $derived(
+    incoming ? decode(incoming, { allowLegacyConflicts: true }) : null,
+  );
   let ready = $state(false);
   let invalidPlan = $state(false);
   let invalidUnlocks = $state(false);
@@ -52,7 +54,9 @@
 
   function restore() {
     const rawPlan = progress.getItem("hades1:plan");
-    const parsed = rawPlan ? decode(rawPlan) : fresh();
+    const parsed = rawPlan
+      ? decode(rawPlan, { allowLegacyConflicts: true })
+      : fresh();
     invalidPlan = !parsed;
     plan = parsed ?? fresh();
     savedPlan = untrack(() => encode(plan));
@@ -453,9 +457,10 @@
   <details>
     <summary>Sources and coverage</summary>
     <p>
-      English, normal mode. Rank tables and prerequisites are based on public
-      references. Unconfirmed values and Pom scaling are omitted. Builds are
-      planning notes, not a simulation of boon offers.
+      English, normal mode. Costs and boon requirements were checked against
+      Hades on Steam (build 10929685). Ranges show possible base rolls before
+      rounding and Pom upgrades. Story events and other run conditions can also
+      affect offers.
     </p>
     <div class="bar">
       {#each sources as source (source[1])}<a

@@ -60,10 +60,11 @@
         </button>
       </div>
       {#if !concealed}
+        {#if boon.condition}<p>{boon.condition}</p>{/if}
         {#if conflict}<p class="warning">
             Conflicts with {maskRef(conflict, spoilers)}
           </p>{/if}
-        {#if !groups.length && boon.needs.length && !conflict}
+        {#if !groups.length && boon.needs.length && !conflict && !boon.condition}
           <p class="complete">✓ All prerequisite groups planned</p>
         {/if}
         {#each groups as { remaining, choices }, index (index)}
