@@ -2,14 +2,22 @@
   import { weapons, boons, hammers, gifts, mirror, pact } from "./catalog.ts";
   import { activeMirrorTalents, cost, encode, type Plan } from "./plan.ts";
   import { isHiddenAspect, maskRef } from "./spoilers.ts";
+  import BuildGoals from "./BuildGoals.svelte";
+  import { resolve } from "$app/paths";
   import { onDestroy } from "svelte";
   import { browser } from "$app/env";
 
   let {
-    plan,
+    plan = $bindable(),
+    preview,
     section,
     spoilers = false,
-  }: { plan: Plan; section: string; spoilers?: boolean } = $props();
+  }: {
+    plan: Plan;
+    preview: boolean;
+    section: string;
+    spoilers?: boolean;
+  } = $props();
   let status = $state("");
   let statusTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -63,10 +71,11 @@
     return `Companion: ${maskRef(g.name, spoilers)}`;
   });
 
+  const chosenHammers = $derived(
+    hammers.filter((x) => plan.hammers.includes(x.id)),
+  );
   const hammerLines = $derived(
-    hammers
-      .filter((x) => plan.hammers.includes(x.id))
-      .map((x) => maskRef(x.name, spoilers)),
+    chosenHammers.map((x) => maskRef(x.name, spoilers)),
   );
 
   const boonLines = $derived(
@@ -102,6 +111,10 @@
       ),
   );
 
+  const planners = $derived([
+    ["Mirror of Night", "mirror", activeMirrorLines],
+    ["Pact of Punishment", "pact", pactLines],
+  ] as const);
   const heatTotal = $derived(cost(pact, plan.ranks));
   const darknessTotal = $derived(cost(mirror, plan.ranks));
 
@@ -221,14 +234,74 @@
 </script>
 
 {#if section === "build"}
-  <article class="tile">
+  <div class="plan-summary">
     <h2>Escape plan</h2>
     <p class="metric">{lines[0]}</p>
-    {#each lines.slice(1) as line, i (i)}<p>{line}</p>{/each}
-    {#if lines.length === 1}<p>
-        Choose a weapon, boons and upgrades to get started.
-      </p>{/if}
-  </article>
+  </div>
+  <div class="loadout">
+    <BuildGoals bind:plan {spoilers} {preview} />
+    <div class="gear">
+      <article class="tile">
+        <h2>Equipment</h2>
+        {#each [[weaponLabel, "weapons", "Choose a weapon"], [keepsakeLine, "keepsakes", "Choose a keepsake"], [companionLine, "companions", "Choose a companion"]] as [label, target, empty] (target)}
+          {#if label || !preview}
+            <p>
+              {#if preview}{label}{:else}<a
+                  href={resolve("/hades1/[section]", { section: target })}
+                >
+                  {label || empty}
+                </a>{/if}
+            </p>
+          {/if}
+        {/each}
+        {#if preview && !weaponLabel && !keepsakeLine && !companionLine}<p>
+            No equipment selected.
+          </p>{/if}
+        {#each chosenHammers as hammer, i (hammer.id)}
+          <div class="hammer">
+            <span>{hammerLines[i]}</span>
+            <button
+              type="button"
+              aria-label={"Remove " + hammerLines[i]}
+              onclick={() =>
+                (plan.hammers = plan.hammers.filter((id) => id !== hammer.id))}
+            >
+              Remove
+            </button>
+          </div>
+        {/each}
+        {#if !preview}
+          <p>
+            <a
+              href={resolve(
+                plan.weapon
+                  ? `/hades1/[section]?weapon=${plan.weapon}`
+                  : "/hades1/[section]",
+                { section: "hammers" },
+              )}
+            >
+              Browse Hammers
+            </a>
+          </p>
+        {/if}
+      </article>
+      <article class="tile">
+        {#each planners as [title, target, items] (target)}
+          <h2>{title}</h2>
+          {#each items as line (line)}<p>{line}</p>{/each}
+          {#if target === "mirror" && disabledMirrorCount}<p>
+              Routine Inspection disables {disabledMirrorCount} invested talents.
+            </p>{/if}
+          {#if !preview}<p>
+              <a href={resolve("/hades1/[section]", { section: target })}>
+                {target === "mirror" ? "Edit talents" : "Adjust Heat"}
+              </a>
+            </p>
+          {:else if !items.length}<p>No ranks selected.</p>{/if}
+        {/each}
+      </article>
+    </div>
+  </div>
 {/if}
 <div class="bar">
   <button type="button" onclick={() => copy("Build link")}>
@@ -247,3 +320,46 @@
     onfocus={(e) => e.currentTarget.select()}
     style="width:100%"></textarea>
 {/if}
+
+<style>
+  .plan-summary {
+    padding: 1rem 1.25rem;
+    border-left: 3px solid #e9a762;
+    background: linear-gradient(95deg, #462118, #271712);
+    margin-bottom: 1rem;
+  }
+  .loadout,
+  .gear {
+    display: grid;
+    gap: 1rem;
+    align-items: start;
+    min-width: 0;
+  }
+  .loadout {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .hammer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0;
+    border-top: 1px solid #58352b;
+  }
+  .gear p + h2 {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #58352b;
+  }
+  textarea {
+    padding: 0.75rem;
+    background: #170f0e;
+    color: #ffdf96;
+    border: 1px solid #d6bc7b;
+  }
+  @media (max-width: 740px) {
+    .loadout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

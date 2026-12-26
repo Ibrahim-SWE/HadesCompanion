@@ -221,16 +221,20 @@
   <small>Hades · Zagreus</small>
   <h1>{sections[section][0]}</h1>
   <div class="bar">
-    <a
-      href={resolve(
-        sharedPlan
-          ? `/hades1/[section]?build=${encode(plan)}`
-          : "/hades1/[section]",
-        { section: "build" },
-      )}
-    >
-      Build · {plan.boons.length} boons · {plan.hammers.length} Hammers
-    </a>
+    {#if section !== "build"}
+      <a
+        href={resolve(
+          sharedPlan
+            ? `/hades1/[section]?build=${encode(plan)}`
+            : "/hades1/[section]",
+          { section: "build" },
+        )}
+      >
+        Build · {plan.boons.length}
+        {plan.boons.length === 1 ? "boon" : "boons"} · {plan.hammers.length}
+        {plan.hammers.length === 1 ? "Hammer" : "Hammers"}
+      </a>
+    {/if}
     <label>
       <input type="checkbox" bind:checked={spoilers} /> Show spoilers
     </label>
@@ -431,7 +435,7 @@
     </div>
   {/if}
   {#if ["build", "pact", "mirror"].includes(section)}
-    <Build {plan} {section} {spoilers} />
+    <Build bind:plan {section} {spoilers} preview={!!incoming} />
     {#if section === "build"}
       <div class="bar">
         {#if reset}

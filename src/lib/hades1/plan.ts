@@ -95,6 +95,25 @@ export function boonConflict(boon: Boon, plan: Plan): string | null {
   );
 }
 
+export function plannedRequirements(plan: Plan) {
+  const names = new Set(
+    boons.filter((b) => plan.boons.includes(b.id)).map((b) => b.name),
+  );
+  if (plan.aspect) names.add(`Aspect of ${plan.aspect}`);
+  const gift = gifts.find((g) => g.id === plan.keepsake);
+  if (gift) names.add(gift.name);
+  for (const talent of activeMirrorTalents(plan)) names.add(talent.name);
+  return names;
+}
+
+export function missingRequirements(boon: Boon, planned: Set<string>) {
+  return boon.needs.flatMap(({ options, count }) => {
+    const choices = options.filter((name) => !planned.has(name));
+    const remaining = count - (options.length - choices.length);
+    return remaining > 0 ? [{ remaining, choices }] : [];
+  });
+}
+
 export function cost(
   items: { id: string; costs: number[] }[],
   ranks: Plan["ranks"],

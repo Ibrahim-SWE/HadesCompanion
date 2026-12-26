@@ -261,3 +261,76 @@ test("shared edits and clipboard fallback preserve the original build", async ({
   await page.getByText("Return to my build").click();
   await expect(page.getByText(/Hades · 8 Heat/)).toBeVisible();
 });
+
+test("build goals update as prerequisite choices change on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/hades1/boons?q=Merciful%20End");
+  await expect(page.getByRole("searchbox")).toHaveValue("Merciful End");
+  await page.getByRole("button", { name: "Add to build" }).click();
+  await page.getByRole("link", { name: /Build ·/ }).click();
+  await page.getByRole("button", { name: "+ Curse of Agony" }).click();
+  await expect(
+    page.getByRole("button", { name: /Divine Strike .*conflicts/ }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "+ Divine Flourish" }).click();
+  await expect(page.getByText("All prerequisite groups planned")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("All prerequisite groups planned")).toBeVisible();
+  await page.getByRole("button", { name: "Remove Curse of Agony" }).click();
+  await expect(
+    page.getByRole("button", { name: "+ Curse of Agony" }),
+  ).toBeEnabled();
+  await expect(page.getByText("All prerequisite groups planned")).toHaveCount(
+    0,
+  );
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+});
+
+test("hidden casts stay masked in the build and shared text", async ({
+  page,
+}) => {
+  await page.goto("/hades1/boons?q=Phalanx%20Flare");
+  await page.getByLabel("Show spoilers").check();
+  await page
+    .locator("article")
+    .filter({
+      has: page.getByRole("heading", { name: "Phalanx Flare", exact: true }),
+    })
+    .getByRole("button", { name: "Add to build" })
+    .click();
+  await page.getByLabel("Show spoilers").uncheck();
+  await page.getByRole("link", { name: /Build ·/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Hidden boon" }),
+  ).toBeVisible();
+  await page.getByText("Copy summary").click();
+  await expect(page.getByText("Summary copied to clipboard.")).toBeVisible();
+  const summary = await page.evaluate(() => navigator.clipboard.readText());
+  expect(summary).toContain("Boon: Hidden boon");
+  expect(summary).not.toMatch(/Flare|Beowulf/);
+});
+
+test("a damaged build stays untouched until reset and does not block unlocks", async ({
+  page,
+}) => {
+  await page.goto("/hades1");
+  await page.evaluate(() => localStorage.setItem("hades1:plan", "1.damaged"));
+  await page.goto("/hades1/keepsakes");
+  await expect(page.getByText(/saved build could not be read/)).toBeVisible();
+  await page.getByRole("checkbox", { name: "Unlocked" }).first().check();
+  await page.goto("/hades1/build");
+  expect(await page.evaluate(() => localStorage.getItem("hades1:plan"))).toBe(
+    "1.damaged",
+  );
+  await page.getByRole("button", { name: "Reset build" }).click();
+  await page.getByRole("button", { name: "Confirm reset" }).click();
+  await page.goto("/hades1/keepsakes");
+  await expect(page.getByText(/saved build could not be read/)).toHaveCount(0);
+  await expect(
+    page.getByRole("checkbox", { name: "Unlocked" }).first(),
+  ).toBeChecked();
+});

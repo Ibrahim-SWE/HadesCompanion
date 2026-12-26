@@ -14,6 +14,8 @@ import {
   activeMirrorTalents,
   boonConflict,
   equipmentConflict,
+  plannedRequirements,
+  missingRequirements,
   fresh,
   encode,
   decode,
@@ -193,4 +195,44 @@ test("a disabled Mirror talent cannot block a boon", () => {
   expect(boonConflict(boon, plan)).toBe("Shadow Presence");
   plan.ranks["routine-inspection"] = 4;
   expect(boonConflict(boon, plan)).toBeNull();
+});
+
+test("planned prerequisites count alternatives once and respect every group", () => {
+  const target = boons.find((x) => x.name === "Merciful End")!;
+  const plan = fresh();
+  plan.boons = [target.id, "curse-of-agony"];
+  expect(missingRequirements(target, plannedRequirements(plan))).toEqual([
+    { remaining: 1, choices: ["Divine Strike", "Divine Flourish"] },
+  ]);
+  expect(
+    boonConflict(
+      boons.find((x) => x.name === "Divine Strike")!,
+      plan,
+    ),
+  ).toBe("Curse of Agony");
+  plan.boons.push("divine-flourish");
+  expect(missingRequirements(target, plannedRequirements(plan))).toEqual([]);
+  const legendary = boons.find((x) => x.name === "Fully Loaded")!;
+  const options = legendary.needs[0].options;
+  expect(
+    missingRequirements(legendary, new Set([options[0]]))[0].remaining,
+  ).toBe(1);
+  expect(missingRequirements(legendary, new Set(options.slice(0, 2)))).toEqual(
+    [],
+  );
+});
+
+test("only selected and enabled equipment and Mirror talents count towards goals", () => {
+  const plan = {
+    ...fresh(),
+    weapon: "aegis",
+    aspect: "Beowulf",
+    keepsake: "lambent-plume",
+  };
+  const planned = plannedRequirements(plan);
+  expect(planned.has("Lambent Plume")).toBe(true);
+  expect(planned.has("Aspect of Beowulf")).toBe(true);
+  expect(planned.has("Infernal Soul")).toBe(true);
+  plan.ranks["routine-inspection"] = 4;
+  expect(plannedRequirements(plan).has("Infernal Soul")).toBe(false);
 });
