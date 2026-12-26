@@ -221,6 +221,146 @@
   );
 </script>
 
+{#if section === "boons"}
+  <section
+    class="mx-auto mt-2 flex w-full max-w-300 flex-col items-center border border-[#58352b] bg-[#2b1f1c] p-1"
+    inert={!ready}
+  >
+    <div class="mx-auto w-full max-w-300 p-2 font-serif text-[#f3e7db] sm:p-3">
+      <header
+        class="mb-2 flex flex-wrap items-end justify-between gap-2 border-b border-[#ffbe70]/25 pb-1.5"
+      >
+        <div>
+          <h1
+            class="m-0 font-serif text-2xl font-normal uppercase tracking-widest text-[#ffdf96] drop-shadow-[0_0_10px_rgba(255,190,112,0.3)] sm:text-3xl"
+          >
+            {sections[section][0]}
+          </h1>
+          <p
+            class="mt-0.5 font-sans text-[0.7rem] leading-snug tracking-wide text-[#c8af9a] sm:text-xs"
+          >
+            Browse and filter all boons in Hades. Use search or filters to narrow
+            results.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 font-sans">
+          <a
+            href={resolve(
+              sharedPlan
+                ? `/hades1/[section]?build=${encode(plan)}`
+                : "/hades1/[section]",
+              { section: "build" },
+            )}
+            class="inline-flex items-center gap-1.5 rounded-md border border-[#6b4934] bg-[#211917] px-2.5 py-1.5 text-[0.65rem] font-semibold uppercase tracking-widest text-[#eed8ac] transition-colors hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]"
+          >
+            Build · {plan.boons.length}
+            {plan.boons.length === 1 ? "boon" : "boons"} · {plan.hammers.length}
+            {plan.hammers.length === 1 ? "Hammer" : "Hammers"}
+          </a>
+          <label
+            class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#6b4934] bg-[#211917] px-2.5 py-1.5 text-[0.65rem] uppercase tracking-widest text-[#d4bfac] select-none transition-colors hover:border-[#ffbe70]/50"
+          >
+            <input
+              type="checkbox"
+              bind:checked={spoilers}
+              class="accent-[#ffb26b]"
+            />
+            Show spoilers
+          </label>
+        </div>
+      </header>
+
+      {#if message}
+        <p
+          role="status"
+          class="mb-2 rounded-md border border-[#6b4934] bg-[#170f0e] px-3 py-2 font-sans text-xs text-[#eed8ac]"
+        >
+          {message}
+        </p>
+      {/if}
+      {#if !incoming && invalidPlan}
+        <p
+          role="alert"
+          class="mb-2 rounded-md border border-[#9e3555] bg-[#240d15] px-3 py-2 font-sans text-xs text-[#f3e7db]"
+        >
+          Your saved build could not be read. Changes won’t save until you reset
+          the build. Export your profile first to keep a backup.
+        </p>
+      {/if}
+      {#if invalidUnlocks}
+        <p
+          role="alert"
+          class="mb-2 rounded-md border border-[#9e3555] bg-[#240d15] px-3 py-2 font-sans text-xs text-[#f3e7db]"
+        >
+          Could not load your unlocks. The original data has been preserved.
+        </p>
+      {/if}
+      {#if incoming}
+        <div
+          class="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-[#d6bc7b] bg-[#2b1d12] px-3 py-2 font-sans text-xs text-[#ffdf96]"
+        >
+          <strong class="uppercase tracking-widest">Shared preview</strong>
+          {#if sharedPlan}
+            <button
+              type="button"
+              onclick={() => closePreview(true)}
+              class="cursor-pointer rounded-md border border-[#ffbe70] bg-[#52241c] px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-widest text-[#ffdf96] hover:bg-[#662c22]"
+            >
+              Replace my build
+            </button>
+          {/if}
+          <button
+            type="button"
+            onclick={() => closePreview(false)}
+            class="cursor-pointer rounded-md border border-[#6b4934] bg-[#211917] px-2.5 py-1 text-[0.65rem] uppercase tracking-widest text-[#eed8ac] hover:border-[#ffbe70] hover:bg-[#421f18]"
+          >
+            Return to my build
+          </button>
+        </div>
+      {/if}
+
+      <Boons bind:plan {spoilers} />
+
+      <details
+        class="mt-4 rounded-md border border-[#4f3026] bg-[#170f0e] px-3 py-2 font-sans text-xs text-[#c8af9a]"
+      >
+        <summary
+          class="cursor-pointer text-[0.65rem] font-semibold uppercase tracking-widest text-[#f3bb75] underline decoration-[#ffbe70]/45 underline-offset-2"
+        >
+          Sources and coverage
+        </summary>
+        <p class="mt-2 leading-relaxed">
+          English, normal mode. Costs and boon requirements were checked against
+          Hades on Steam (build 10929685). Ranges show possible base rolls
+          before rounding and Pom upgrades. Story events and other run
+          conditions can also affect offers.
+        </p>
+        <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+          {#each sources as source (source[1])}
+            <a
+              href={"https://justgameguides.com/game/hades/" + source[1]}
+              class="text-[#f3bb75] underline decoration-[#ffbe70]/45 underline-offset-2 hover:text-[#ffdf96]"
+            >
+              {source[0]}
+            </a>
+          {/each}
+          <a
+            href="https://github.com/mikemerin/HadesTracker/tree/master/src/data"
+            class="text-[#f3bb75] underline decoration-[#ffbe70]/45 underline-offset-2 hover:text-[#ffdf96]"
+          >
+            Prerequisites and exclusions
+          </a>
+          <a
+            href="https://www.supergiantgames.com/blog/hades-updates/"
+            class="text-[#f3bb75] underline decoration-[#ffbe70]/45 underline-offset-2 hover:text-[#ffdf96]"
+          >
+            Supergiant patch notes
+          </a>
+        </div>
+      </details>
+    </div>
+  </section>
+{:else}
 <section class="guide" inert={!ready}>
   <small>Hades · Zagreus</small>
   <h1>{sections[section][0]}</h1>
@@ -266,9 +406,7 @@
       </button>
     </div>
   {/if}
-  {#if section === "boons"}
-    <Boons bind:plan {spoilers} />
-  {:else if section === "pact" || section === "mirror"}
+  {#if section === "pact" || section === "mirror"}
     <Planner bind:plan mode={section} />
   {:else if section === "weapons" || section === "hammers"}
     <Arms bind:plan mode={section} {spoilers} />
@@ -477,6 +615,7 @@
     </div>
   </details>
 </section>
+{/if}
 
 <style>
   .preview-banner {

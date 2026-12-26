@@ -294,6 +294,7 @@ test("roll ranges, shared casts and Arcana titles match the catalog", async ({
   page,
 }) => {
   await page.goto("/hades1/boons?q=Divine%20Strike");
+  await expect(page.getByRole("searchbox")).toHaveValue("Divine Strike");
   await expect(page.getByText(/52–60%/)).toBeVisible();
   await page.getByRole("searchbox").fill("Trippy Flare");
   const flare = page.locator("article").filter({ hasText: "Trippy Flare" });
