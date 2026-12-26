@@ -121,11 +121,7 @@ test("the installed PWA opens both catalogs and deep links without a network", a
   await expect(page.getByText("Offline ready")).toBeVisible({ timeout: 95000 });
   await context.setOffline(true);
   await page.goto("/hades1/boons?god=Zeus");
-  await expect(
-    page
-      .getByRole("group", { name: "Filter by god" })
-      .getByRole("button", { name: "Zeus", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("combobox", { name: "God" })).toHaveValue("Zeus");
   await page.goto("/hades2/gods/Zeus");
   await expect(page.locator("h1")).toContainText("Zeus");
   await page.goto("/hades2/cards?b=sl&g=25");

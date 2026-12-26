@@ -418,13 +418,29 @@
   </button>
 {/snippet}
 
-<div class="mb-2 flex flex-col gap-2">
+<div class="mb-2 flex justify-center">
   <div
-    class="flex flex-wrap items-center justify-center gap-1.5 rounded-md border border-[#4f3026] border-l-[3px] bg-linear-to-r from-[#170f0e] to-[#211917] p-2 shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
+    class="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-md border border-[#4f3026] border-l-[3px] bg-linear-to-r from-[#170f0e] to-[#211917] p-2 shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
     style="border-left-color: #ffbe70;"
   >
+    <div class="relative">
+      <select
+        aria-label="God"
+        value={god}
+        onchange={(e) => filter("god", e.currentTarget.value)}
+        class="{filterChip} cursor-pointer pr-6 font-sans text-[0.65rem] uppercase tracking-widest focus:border-[#ffbe70] focus:ring-1 focus:ring-[#ffbe70]/60 focus:outline-none sm:text-xs {god
+          ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96] shadow-[inset_0_1px_0_rgba(255,190,112,0.15)]'
+          : 'border-[#6b4934] bg-[#211917] text-[#eed8ac] hover:border-[#ffbe70]/50'}"
+      >
+        <option value="">All gods</option>
+        {#each gods as g (g.id)}
+          <option value={g.name}>{g.name}</option>
+        {/each}
+      </select>
+    </div>
+
     <label
-      class="inline-flex min-w-28 items-center gap-2 rounded-md border border-[#6b4934] bg-[#2b1a16] px-2.5 py-1.5 shadow-[inset_0_1px_0_rgba(255,190,112,0.08)] focus-within:border-[#ffbe70] focus-within:ring-1 focus-within:ring-[#ffbe70]/60 sm:min-w-44"
+      class="inline-flex min-w-28 items-center gap-2 rounded-md border border-[#6b4934] bg-[#2b1a16] px-2.5 py-1.5 shadow-[inset_0_1px_0_rgba(255,190,112,0.08)] focus-within:border-[#ffbe70] focus-within:ring-1 focus-within:ring-[#ffbe70]/60 sm:min-w-40"
     >
       <span class="text-xs text-[#ffbe70]" aria-hidden="true">⌕</span>
       <input
@@ -436,6 +452,22 @@
         oninput={(e) => filter("q", e.currentTarget.value)}
       />
     </label>
+
+    <div class="relative">
+      <select
+        aria-label="Type"
+        value={kind}
+        onchange={(e) => filter("kind", e.currentTarget.value)}
+        class="{filterChip} cursor-pointer pr-6 font-sans text-[0.65rem] uppercase tracking-widest focus:border-[#ffbe70] focus:ring-1 focus:ring-[#ffbe70]/60 focus:outline-none sm:text-xs {kind
+          ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96] shadow-[inset_0_1px_0_rgba(255,190,112,0.15)]'
+          : 'border-[#6b4934] bg-[#211917] text-[#eed8ac] hover:border-[#ffbe70]/50'}"
+      >
+        <option value="">All types</option>
+        {#each allKinds as type (type)}
+          <option value={type}>{type}</option>
+        {/each}
+      </select>
+    </div>
 
     {@render triFilter("duo", "Duo", duoFilter)}
     {@render triFilter("legendary", "Legendary", legendaryFilter)}
@@ -489,66 +521,6 @@
         </div>
       {/if}
     </div>
-  </div>
-
-  <div
-    class="flex flex-wrap items-center justify-center gap-1 rounded-md border border-[#4f3026]/80 bg-[#170f0e]/90 px-2 py-1.5"
-    role="group"
-    aria-label="Filter by god"
-  >
-    <button
-      type="button"
-      aria-pressed={!god}
-      onclick={() => filter("god", "")}
-      class="cursor-pointer rounded-md border px-2 py-1 font-sans text-[0.62rem] uppercase tracking-widest transition-all {!god
-        ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96]'
-        : 'border-[#4f3026] bg-[#211917] text-[#c8af9a] hover:border-[#ffbe70]/50 hover:text-[#eed8ac]'}"
-    >
-      All gods
-    </button>
-    {#each gods as g (g.id)}
-      <button
-        type="button"
-        aria-pressed={god === g.name}
-        onclick={() => filter("god", god === g.name ? "" : g.name)}
-        class="cursor-pointer rounded-md border px-2 py-1 font-sans text-[0.62rem] uppercase tracking-widest transition-all {god ===
-        g.name
-          ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96]'
-          : 'border-[#4f3026] bg-[#211917] text-[#d4bfac] hover:border-[#ffbe70]/50 hover:text-[#ffdf96]'}"
-      >
-        {g.name}
-      </button>
-    {/each}
-  </div>
-
-  <div
-    class="flex flex-wrap items-center justify-center gap-1 rounded-md border border-[#4f3026]/80 bg-[#170f0e]/75 px-2 py-1.5"
-    role="group"
-    aria-label="Filter by type"
-  >
-    <button
-      type="button"
-      aria-pressed={!kind}
-      onclick={() => filter("kind", "")}
-      class="cursor-pointer rounded-md border px-2 py-1 font-sans text-[0.62rem] uppercase tracking-widest transition-all {!kind
-        ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96]'
-        : 'border-[#4f3026] bg-[#211917] text-[#c8af9a] hover:border-[#ffbe70]/50 hover:text-[#eed8ac]'}"
-    >
-      All types
-    </button>
-    {#each allKinds as type (type)}
-      <button
-        type="button"
-        aria-pressed={kind === type}
-        onclick={() => filter("kind", kind === type ? "" : type)}
-        class="cursor-pointer rounded-md border px-2 py-1 font-sans text-[0.62rem] uppercase tracking-widest transition-all {kind ===
-        type
-          ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96]'
-          : 'border-[#4f3026] bg-[#211917] text-[#d4bfac] hover:border-[#ffbe70]/50 hover:text-[#ffdf96]'}"
-      >
-        {type}
-      </button>
-    {/each}
   </div>
 </div>
 
@@ -797,5 +769,9 @@
   }
   .boon-fold[open] .fold-arrow {
     transform: rotate(90deg);
+  }
+  select option {
+    background-color: #170f0e;
+    color: #f3e7db;
   }
 </style>
