@@ -8,7 +8,7 @@
     string,
     { category: Hades1AssetCategory; id: string; fit?: "cover" | "contain" }
   > = {
-    gods: { category: "gods", id: "zeus", fit: "contain" },
+    gods: { category: "gods", id: "zeus", fit: "cover" },
     boons: { category: "icons", id: "ambrosia", fit: "contain" },
     weapons: { category: "weapons", id: "stygius", fit: "contain" },
     hammers: { category: "icons", id: "hammer", fit: "contain" },

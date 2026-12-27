@@ -407,17 +407,17 @@
               ></div>
 
               <div
-                class="pointer-events-none relative z-10 aspect-square w-full shrink-0 overflow-hidden rounded-lg border border-[#3d141f] bg-black shadow-[0_0_15px_rgba(0,0,0,0.85)]"
+                class="pointer-events-none relative z-10 aspect-3/4 w-full shrink-0 overflow-hidden rounded-lg border border-[#3d141f] bg-black shadow-[0_0_15px_rgba(0,0,0,0.85)]"
               >
                 <LazyEnhancedImg
                   load={() => loadHades1Asset("gods", g.id)}
                   alt="{g.name} portrait"
-                  class="h-full w-full object-contain object-bottom p-1"
+                  class="h-full w-full object-cover object-top"
                   placeholderClass="h-full w-full bg-[#120b0f]"
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 220px"
                 />
                 <div
-                  class="pointer-events-none absolute inset-0 rounded-lg shadow-[inset_0_0_14px_rgba(0,0,0,0.75)]"
+                  class="pointer-events-none absolute inset-0 rounded-lg shadow-[inset_0_0_12px_rgba(0,0,0,0.8)]"
                 ></div>
               </div>
 
