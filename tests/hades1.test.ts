@@ -120,12 +120,74 @@ test("aspect restrictions, conflicts, and strict versioned build decoding", () =
   plan.boons = ["divine-strike"];
   expect(decode(encode(plan))).toEqual(plan);
 
-  // Reject bad version / non-object JSON primitives
+  // Reject malformed / legacy / corrupted tokens
+  expect(decode("")).toBeNull();
+  expect(decode("!")).toBeNull();
+  expect(decode("bad")).toBeNull();
   expect(decode("2.bad")).toBeNull();
-  expect(decode("1." + btoa("null"))).toBeNull();
-  expect(decode("1." + btoa("123"))).toBeNull();
-  expect(decode("1." + btoa('"hello"'))).toBeNull();
-  expect(decode("1." + btoa("[]"))).toBeNull();
+  expect(decode("1.damaged")).toBeNull();
+  const validToken = encode(plan);
+  expect(validToken.length).toBeLessThan(16);
+  // Flipping the checksum char must invalidate the token
+  const flippedChar = validToken.endsWith("A") ? "B" : "A";
+  expect(decode(validToken.slice(0, -1) + flippedChar)).toBeNull();
+  // Truncating a token must invalidate it
+  expect(decode(validToken.slice(0, -1))).toBeNull();
+
+  // Compact encoding check for empty & full builds
+  expect(encode(fresh()).length).toBeLessThanOrEqual(3);
+  expect(decode(encode(fresh()))).toEqual(fresh());
+
+  // Dense Mirror + custom Pact + multiple boons round-trip (mask mode)
+  const denseMirror = {
+    ...fresh(),
+    green: [1, 3, 5, 7, 9, 11],
+    ranks: Object.fromEntries(mirror.map((m) => [m.id, m.costs.length])),
+  };
+  expect(decode(encode(denseMirror))).toEqual(denseMirror);
+  const customPact = {
+    ...fresh(),
+    ranks: Object.fromEntries(pact.map((p) => [p.id, 1])),
+  };
+  expect(decode(encode(customPact))).toEqual(customPact);
+  const bigBoons = {
+    ...fresh(),
+    weapon: "stygius",
+    aspect: "Arthur",
+    level: 5,
+    keepsake: "lucky-tooth",
+    companion: "companion-battie",
+    boons: [
+      "merciful-end",
+      "curse-of-agony",
+      "divine-flourish",
+      "athenas-aid",
+      "divine-dash",
+    ],
+    hammers: ["shadow-slash", "double-edge"],
+    green: [1, 3, 5, 8],
+    ranks: {
+      ...presets[32],
+      "shadow-presence": 5,
+      "death-defiance": 3,
+      "greater-reflex": 1,
+      "boiling-blood": 5,
+      "privileged-status": 2,
+      "fated-persuasion": 4,
+    },
+  };
+  const bigToken = encode(bigBoons);
+  expect(bigToken.length).toBeLessThan(30);
+  const bigDecoded = decode(bigToken)!;
+  expect(bigDecoded.weapon).toBe(bigBoons.weapon);
+  expect(bigDecoded.aspect).toBe(bigBoons.aspect);
+  expect(bigDecoded.level).toBe(bigBoons.level);
+  expect(bigDecoded.keepsake).toBe(bigBoons.keepsake);
+  expect(bigDecoded.companion).toBe(bigBoons.companion);
+  expect(bigDecoded.green).toEqual(bigBoons.green);
+  expect(bigDecoded.ranks).toEqual(bigBoons.ranks);
+  expect([...bigDecoded.boons].sort()).toEqual([...bigBoons.boons].sort());
+  expect([...bigDecoded.hammers].sort()).toEqual([...bigBoons.hammers].sort());
 
   // Reject invalid aspect, empty aspect with hidden hammer, level bounds, green bounds
   expect(decode(encode({ ...plan, aspect: "Nemesis" }))).toBeNull();
