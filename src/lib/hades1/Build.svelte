@@ -99,14 +99,14 @@
 
   // Live curse coverage derived from visible planned boons
   const CURSE_COLORS: Record<string, string> = {
-    Weak: "#ff85c0",
-    Doom: "#ff6b78",
-    Marked: "#5cf09d",
-    Exposed: "#ffe184",
-    Chill: "#7dd3fc",
-    Hangover: "#d09bff",
-    Ruptured: "#5eead4",
-    Jolted: "#fde047",
+    Weak: "light-dark(#9a1358, #ff85c0)",
+    Doom: "light-dark(#941220, #ff6b78)",
+    Marked: "light-dark(#0e6334, #5cf09d)",
+    Exposed: "light-dark(#7d5400, #ffe184)",
+    Chill: "light-dark(#085985, #7dd3fc)",
+    Hangover: "light-dark(#581c87, #d09bff)",
+    Ruptured: "light-dark(#0d5c56, #5eead4)",
+    Jolted: "light-dark(#735000, #fde047)",
   };
   const coveredCurses = $derived.by(() => {
     const visiblePlanned = chosenBoons.filter(

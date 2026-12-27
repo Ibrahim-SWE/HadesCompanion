@@ -5,8 +5,14 @@
   import robotoLatin from "@fontsource-variable/roboto/files/roboto-latin-wght-normal.woff2?url";
   import SeoHead from "#lib/components/SeoHead.svelte";
   import {onMount} from "svelte";
-  import {backupLegacy} from "#lib/profiles.ts";
-  onMount(()=>{void backupLegacy().catch(()=>console.warn("Could not back up progress"));});
+  import { backupLegacy } from "#lib/profiles.ts";
+  import { appearance } from "#lib/appearance.svelte.ts";
+  onMount(() => {
+    void backupLegacy().catch(() =>
+      console.warn("Could not back up progress"),
+    );
+    return appearance.init();
+  });
   import Offline from "#lib/components/Offline.svelte";
   import { FAVICON_PATH, HADES1_FAVICON_PATH } from "#lib/seo.ts";
   import { goto } from "$app/navigation";
@@ -153,6 +159,26 @@
     void page.url.pathname;
     mobileMenuOpen = false;
   });
+
+  $effect(() => {
+    if (!browser) return;
+    const isLight = appearance.mode === "light";
+    const themeColor = isLight
+      ? first
+        ? "#faf4ea"
+        : onGame
+          ? "#f0f6f0"
+          : "#f5f0e6"
+      : first
+        ? "#0a0709"
+        : onGame
+          ? "#07110b"
+          : "#090c0c";
+    const meta = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    );
+    if (meta) meta.content = themeColor;
+  });
 </script>
 
 <svelte:window onkeydown={handleWindowKeydown} onclick={handleWindowClick} />
@@ -214,8 +240,45 @@
         </span>
       </a>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <Offline />
+        <button
+          type="button"
+          class="theme-toggle inline-flex items-center justify-center min-w-9 min-h-9 sm:min-w-10 sm:min-h-10 rounded-md border border-[#1c3623] bg-[#0a140d] text-[#dfca9d] hover:opacity-85 transition-colors cursor-pointer"
+          aria-label={appearance.mode === "light"
+            ? "Switch to dark theme"
+            : "Switch to light theme"}
+          title={appearance.mode === "light"
+            ? "Switch to dark theme"
+            : "Switch to light theme"}
+          onclick={() => appearance.toggle()}
+        >
+          <svg
+            class="theme-icon-sun w-[18px] h-[18px]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg
+            class="theme-icon-moon w-[18px] h-[18px]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
         <a
           aria-label="Player profiles"
           title="Player profiles"
@@ -224,7 +287,7 @@
             : onGame
               ? resolve("/profiles?game=hades2")
               : resolve("/profiles")}
-          class="inline-flex items-center justify-center min-w-10 min-h-10 rounded-md text-[#dfca9d] hover:opacity-80 transition-opacity"
+          class="profile-link inline-flex items-center justify-center min-w-9 min-h-9 sm:min-w-10 sm:min-h-10 rounded-md text-[#dfca9d] hover:opacity-80 transition-opacity"
         >
          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2z"/></svg>
         </a>

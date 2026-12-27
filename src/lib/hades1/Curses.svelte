@@ -32,80 +32,80 @@
 
   const CURSE_THEMES: Record<string, CurseTheme> = {
     Weak: {
-      accent: "#e0489a",
-      text: "#ff85c0",
-      soft: "#ffc2e0",
-      glow: "rgba(224,72,154,0.18)",
+      accent: "light-dark(#b01c68, #e0489a)",
+      text: "light-dark(#9a1358, #ff85c0)",
+      soft: "light-dark(#7c1048, #ffc2e0)",
+      glow: "light-dark(rgba(176,28,104,0.14), rgba(224,72,154,0.18))",
       borderHover: "hover:border-[#ff85c0]/70",
       badgeBg: "bg-[#220715]",
       pillBorder: "border-[#6e1b44]",
       tagline: "Enemy damage reduction",
     },
     Doom: {
-      accent: "#e63946",
-      text: "#ff6b78",
-      soft: "#ffc2c8",
-      glow: "rgba(230,57,70,0.2)",
+      accent: "light-dark(#a81827, #e63946)",
+      text: "light-dark(#941220, #ff6b78)",
+      soft: "light-dark(#750e19, #ffc2c8)",
+      glow: "light-dark(rgba(168,24,39,0.14), rgba(230,57,70,0.2))",
       borderHover: "hover:border-[#ff6b78]/70",
       badgeBg: "bg-[#24080b]",
       pillBorder: "border-[#6e1c24]",
       tagline: "Delayed burst damage",
     },
     Marked: {
-      accent: "#2ecc71",
-      text: "#5cf09d",
-      soft: "#b8f7d3",
-      glow: "rgba(46,204,113,0.16)",
+      accent: "light-dark(#157a42, #2ecc71)",
+      text: "light-dark(#0e6334, #5cf09d)",
+      soft: "light-dark(#0c522b, #b8f7d3)",
+      glow: "light-dark(rgba(21,122,66,0.14), rgba(46,204,113,0.16))",
       borderHover: "hover:border-[#5cf09d]/70",
       badgeBg: "bg-[#071c10]",
       pillBorder: "border-[#1b5e38]",
       tagline: "Critical hit setup",
     },
     Exposed: {
-      accent: "#f2b705",
-      text: "#ffe184",
-      soft: "#fff0bf",
-      glow: "rgba(242,183,5,0.17)",
+      accent: "light-dark(#9c6b00, #f2b705)",
+      text: "light-dark(#7d5400, #ffe184)",
+      soft: "light-dark(#664400, #fff0bf)",
+      glow: "light-dark(rgba(156,107,0,0.14), rgba(242,183,5,0.17))",
       borderHover: "hover:border-[#ffe184]/70",
       badgeBg: "bg-[#211703]",
       pillBorder: "border-[#73550d]",
       tagline: "Backstab amplification",
     },
     Chill: {
-      accent: "#38bdf8",
-      text: "#7dd3fc",
-      soft: "#cceeff",
-      glow: "rgba(56,189,248,0.18)",
+      accent: "light-dark(#0b6fa4, #38bdf8)",
+      text: "light-dark(#085985, #7dd3fc)",
+      soft: "light-dark(#07496e, #cceeff)",
+      glow: "light-dark(rgba(11,111,164,0.14), rgba(56,189,248,0.18))",
       borderHover: "hover:border-[#7dd3fc]/70",
       badgeBg: "bg-[#061824]",
       pillBorder: "border-[#165273]",
       tagline: "Stacking slow & shatter",
     },
     Hangover: {
-      accent: "#a855f7",
-      text: "#d09bff",
-      soft: "#ebd6ff",
-      glow: "rgba(168,85,247,0.18)",
+      accent: "light-dark(#6b21a8, #a855f7)",
+      text: "light-dark(#581c87, #d09bff)",
+      soft: "light-dark(#481670, #ebd6ff)",
+      glow: "light-dark(rgba(107,33,168,0.14), rgba(168,85,247,0.18))",
       borderHover: "hover:border-[#d09bff]/70",
       badgeBg: "bg-[#160726]",
       pillBorder: "border-[#4d2078]",
       tagline: "Stacking damage over time",
     },
     Ruptured: {
-      accent: "#14b8a6",
-      text: "#5eead4",
-      soft: "#bef7ee",
-      glow: "rgba(20,184,166,0.17)",
+      accent: "light-dark(#0f766e, #14b8a6)",
+      text: "light-dark(#0d5c56, #5eead4)",
+      soft: "light-dark(#0a4d48, #bef7ee)",
+      glow: "light-dark(rgba(15,118,110,0.14), rgba(20,184,166,0.17))",
       borderHover: "hover:border-[#5eead4]/70",
       badgeBg: "bg-[#061c1a]",
       pillBorder: "border-[#165c54]",
       tagline: "Knockback movement hazard",
     },
     Jolted: {
-      accent: "#eab308",
-      text: "#fde047",
-      soft: "#fef3a8",
-      glow: "rgba(234,179,8,0.18)",
+      accent: "light-dark(#8a6100, #eab308)",
+      text: "light-dark(#735000, #fde047)",
+      soft: "light-dark(#5f4200, #fef3a8)",
+      glow: "light-dark(rgba(138,97,0,0.14), rgba(234,179,8,0.18))",
       borderHover: "hover:border-[#fde047]/70",
       badgeBg: "bg-[#211a03]",
       pillBorder: "border-[#6e560d]",
@@ -114,10 +114,10 @@
   };
 
   const DEFAULT_THEME: CurseTheme = {
-    accent: "#e63946",
-    text: "#ff6b78",
-    soft: "#ffc2c8",
-    glow: "rgba(230,57,70,0.18)",
+    accent: "light-dark(#a81827, #e63946)",
+    text: "light-dark(#941220, #ff6b78)",
+    soft: "light-dark(#750e19, #ffc2c8)",
+    glow: "light-dark(rgba(168,24,39,0.14), rgba(230,57,70,0.18))",
     borderHover: "hover:border-[#ff6b78]/70",
     badgeBg: "bg-[#1f090e]",
     pillBorder: "border-[#591d2a]",
@@ -402,7 +402,7 @@
           >
             <LazyEnhancedImg
               load={() => loadHades1Asset("gods", god.id)}
-              alt="{god.name}"
+              alt={god.name}
               class="h-full w-full object-cover object-top"
               placeholderClass="h-full w-full bg-[#120b0f]"
               sizes="24px"
@@ -431,8 +431,8 @@
               </span>
               {#each activeSlots as slot (slot)}
                 <span
-                  class="rounded-sm border px-1.5 py-0.5 text-[0.6rem] font-semibold uppercase tracking-widest"
-                  style="border-color: {theme.accent}66; background: {theme.accent}18; color: {theme.soft};"
+                  class="curse-slot-pill rounded-sm border px-1.5 py-0.5 text-[0.6rem] font-semibold uppercase tracking-widest"
+                  style="border-color: color-mix(in oklab, {theme.accent} 45%, transparent); background: color-mix(in oklab, {theme.accent} 12%, transparent); color: {theme.soft};"
                 >
                   {slot}
                 </span>
@@ -633,8 +633,8 @@
             `/hades1/[section]?${curseBoonsQuery(god.name, curseName)}`,
             { section: "boons" },
           )}
-          class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-widest transition-colors hover:text-white"
-          style="border-color: {theme.accent}99; background: {theme.accent}1f; color: {theme.soft};"
+          class="curse-cta inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-widest transition-colors"
+          style="border-color: color-mix(in oklab, {theme.accent} 60%, transparent); background: color-mix(in oklab, {theme.accent} 14%, transparent); color: {theme.soft};"
         >
           <span class="hidden sm:inline">Browse </span>{curseName} boons →
         </a>

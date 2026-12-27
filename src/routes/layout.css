@@ -1,5 +1,26 @@
 @import "tailwindcss";
+@import "./light-theme.css";
 @plugin '@tailwindcss/typography';
+
+:root {
+  color-scheme: dark;
+  scrollbar-color: light-dark(#9a8b7c, #4a3f38) light-dark(#efe8dc, #0e0b0c);
+}
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+/* Theme toggle icon visibility driven straight from <meta name="color-scheme"> */
+.theme-icon-moon {
+  display: none;
+}
+:root:has(> head > meta[name="color-scheme"][content="light"]) .theme-icon-sun {
+  display: none;
+}
+:root:has(> head > meta[name="color-scheme"][content="light"])
+  .theme-icon-moon {
+  display: block;
+}
 
 @theme {
   --font-sans: "Roboto", ui-sans-serif, system-ui, sans-serif;
@@ -78,6 +99,16 @@ picture:has(> img) {
 [data-theme="chooser"] .offline-status {
   color: #d6bc7b;
 }
+[data-theme="chooser"] .theme-toggle {
+  border-color: #4a4236;
+  background: #161412;
+  color: #e6c67c;
+}
+[data-theme="chooser"] .theme-toggle:hover {
+  border-color: #d6bc7b;
+  background: #241c13;
+  color: #ffefc2;
+}
 
 [data-theme="moon"] .footer-disclaimer {
   color: #9cb5a1;
@@ -121,12 +152,14 @@ body:has([data-theme="embers"]) {
   background: #3d0c16;
   color: #fff0b3;
 }
-[data-theme="embers"] .menu-btn {
+[data-theme="embers"] .menu-btn,
+[data-theme="embers"] .theme-toggle {
   border-color: #6b1d2b;
   background: #140a0e;
   color: #f0e4d0;
 }
-[data-theme="embers"] .menu-btn:hover {
+[data-theme="embers"] .menu-btn:hover,
+[data-theme="embers"] .theme-toggle:hover {
   background: #4a0e1b;
   border-color: #ffd15c;
   color: #ffe89e;
