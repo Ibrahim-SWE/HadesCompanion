@@ -65,7 +65,7 @@
     <div class="flex items-center gap-2.5">
       <ArtImg
         category="icons"
-        id="ambrosia"
+        id="boon"
         alt=""
         sizeClass="h-9 w-9"
         paddingClass="p-0.5"

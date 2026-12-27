@@ -301,7 +301,7 @@
         >
           <ArtImg
             category="icons"
-            id="ambrosia"
+            id="boon"
             alt=""
             sizeClass="h-7 w-7"
             paddingClass="p-0.5"
