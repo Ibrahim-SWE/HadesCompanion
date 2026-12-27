@@ -51,9 +51,9 @@
     return (
       [
         "text-[#d6d1c2]",
-        "text-[#70aaff]",
-        "text-[#c988ff]",
-        "text-[#ff6b78]",
+        "text-[#4da6ff]",
+        "text-[#c76dff]",
+        "text-[#ff4757]",
       ][index] ?? "text-[#d6d1c2]"
     );
   }
@@ -122,7 +122,7 @@
     <div
       {@attach portal}
       id={tooltipId}
-      class="pointer-events-none fixed z-9999 w-[280px] rounded-md border border-[#6b4934] border-l-[3px] border-l-[#ffbe70] bg-linear-to-r from-[#1d1311] to-[#120c0b] p-2.5 shadow-[0_6px_24px_rgba(0,0,0,0.85)]"
+      class="pointer-events-none fixed z-9999 w-[280px] rounded-md border border-[#7d2536] border-l-[3px] border-l-[#ffd15c] bg-linear-to-r from-[#11090d] to-[#060406] p-2.5 shadow-[0_6px_24px_rgba(0,0,0,0.85)]"
       style="top: {previewTop}px; left: {previewLeft}px;"
       role="tooltip"
     >
@@ -131,22 +131,22 @@
         <div class="min-w-0 flex-1">
           <div class="mb-0.5 flex flex-wrap items-center gap-1.5">
             <span
-              class="truncate font-sans text-[0.6rem] uppercase tracking-widest text-[#ffbe70]"
+              class="truncate font-sans text-[0.6rem] uppercase tracking-widest text-[#ffd15c]"
             >
               {resolvedBoon.gods.join(" · ")}
             </span>
             <span
-              class="rounded-sm border border-[#58352b] bg-[#1c1311] px-1 py-px font-sans text-[0.55rem] uppercase tracking-widest text-[#eed8ac]"
+              class="rounded-sm border border-[#591d2a] bg-[#1c1311] px-1 py-px font-sans text-[0.55rem] uppercase tracking-widest text-[#f5e6c8]"
             >
               {resolvedBoon.kind}
             </span>
           </div>
           <p
-            class="m-0 font-serif text-xs leading-tight uppercase tracking-wide text-[#ffdf96]"
+            class="m-0 font-serif text-xs leading-tight uppercase tracking-wide text-[#ffe184]"
           >
             {resolvedBoon.name}
           </p>
-          <p class="mt-1 mb-0 font-sans text-[0.68rem] leading-snug text-[#d4bfac]">
+          <p class="mt-1 mb-0 font-sans text-[0.68rem] leading-snug text-[#dcd0bf]">
             {resolvedBoon.effect}
           </p>
         </div>
@@ -154,17 +154,17 @@
 
       {#if resolvedBoon.values.length}
         <div
-          class="mt-2 flex flex-wrap items-center gap-x-1 gap-y-0.5 rounded border border-[#4a2e24] bg-[#170f0e] px-1.5 py-1"
+          class="mt-2 flex flex-wrap items-center gap-x-1 gap-y-0.5 rounded border border-[#3d141f] bg-[#0a0709] px-1.5 py-1"
         >
           {#if resolvedBoon.stat}
             <span
-              class="mr-1 font-sans text-[0.58rem] font-semibold uppercase tracking-widest text-[#ffbe70]"
+              class="mr-1 font-sans text-[0.58rem] font-semibold uppercase tracking-widest text-[#ffd15c]"
             >
               {resolvedBoon.stat}:
             </span>
           {/if}
           {#each resolvedBoon.values as value, i (i)}
-            {#if i > 0}<span class="text-[0.65rem] text-[#58352b]">/</span>{/if}
+            {#if i > 0}<span class="text-[0.65rem] text-[#591d2a]">/</span>{/if}
             <span
               class="rounded bg-black px-1 py-px font-mono text-[0.65rem] font-bold {rarityColorClass(
                 resolvedBoon.values.length,

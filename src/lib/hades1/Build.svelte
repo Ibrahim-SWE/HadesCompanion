@@ -197,27 +197,27 @@
       }
       ctx.scale(scale, scale);
       const grad = ctx.createLinearGradient(0, 0, width, height);
-      grad.addColorStop(0, "#1d100d");
-      grad.addColorStop(1, "#110c0c");
+      grad.addColorStop(0, "#240811");
+      grad.addColorStop(1, "#070506");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, width, height);
-      ctx.strokeStyle = "#b78a53";
+      ctx.strokeStyle = "#e6b84d";
       ctx.lineWidth = 3;
       ctx.strokeRect(18, 18, width - 36, height - 36);
-      ctx.fillStyle = "#ffc472";
+      ctx.fillStyle = "#ffe184";
       ctx.font = "bold 36px Georgia, serif";
       ctx.fillText("HADES   /   ESCAPE PLAN", pad, 76);
-      ctx.fillStyle = "#f19e78";
+      ctx.fillStyle = "#ff5f6d";
       ctx.font = "18px monospace";
       ctx.fillText(lines[0], pad, 112);
-      ctx.strokeStyle = "#58352b";
+      ctx.strokeStyle = "#6e1c2b";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(pad, 130);
       ctx.lineTo(width - pad, 130);
       ctx.stroke();
       ctx.font = "24px sans-serif";
-      ctx.fillStyle = "#ffeedc";
+      ctx.fillStyle = "#faf3e6";
       wrappedLines.forEach((text, i) => ctx.fillText(text, pad, 174 + i * 38));
       const a = document.createElement("a");
       a.href = canvas.toDataURL("image/png");
@@ -232,18 +232,18 @@
 
 {#if section === "build"}
   <div
-    class="mb-3 rounded-md border border-[#58352b] border-l-[3px] bg-linear-to-r from-[#341812] via-[#211310] to-[#170f0e] p-3 shadow-[0_2px_14px_rgba(0,0,0,0.55)] sm:p-4"
-    style="border-left-color: #ffbe70;"
+    class="mb-3 rounded-md border border-[#591d2a] border-l-[3px] bg-linear-to-r from-[#2e0812] via-[#12090d] to-[#0a0709] p-3 shadow-[0_2px_14px_rgba(0,0,0,0.55)] sm:p-4"
+    style="border-left-color: #ffd15c;"
   >
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2
-          class="m-0 font-serif text-xl font-normal uppercase tracking-widest text-[#ffdf96] drop-shadow-[0_0_8px_rgba(255,190,112,0.25)] sm:text-2xl"
+          class="m-0 font-serif text-xl font-normal uppercase tracking-widest text-[#ffe184] drop-shadow-[0_0_8px_rgba(255,190,112,0.25)] sm:text-2xl"
         >
           Escape plan
         </h2>
         <p
-          class="metric mt-1 mb-0 font-mono text-xs tracking-wide text-[#f19e78] sm:text-sm"
+          class="metric mt-1 mb-0 font-mono text-xs tracking-wide text-[#ff5f6d] sm:text-sm"
         >
           {lines[0]}
         </p>
@@ -251,7 +251,7 @@
 
       <div class="flex flex-wrap gap-2">
         <div
-          class="flex items-center gap-2 rounded-md border border-[#6e421f] bg-[#1a0f0c]/90 px-2.5 py-1.5"
+          class="flex items-center gap-2 rounded-md border border-[#8f6514] bg-[#090608]/90 px-2.5 py-1.5"
         >
           <ArtImg
             category="icons"
@@ -264,16 +264,16 @@
           />
           <div class="leading-tight">
             <span
-              class="block font-sans text-[0.58rem] uppercase tracking-widest text-[#c8af9a]"
+              class="block font-sans text-[0.58rem] uppercase tracking-widest text-[#c4b3a3]"
             >
               Heat
             </span>
-            <strong class="font-mono text-sm text-[#ffb26b]">{heatTotal}</strong>
+            <strong class="font-mono text-sm text-[#ffd15c]">{heatTotal}</strong>
           </div>
         </div>
 
         <div
-          class="flex items-center gap-2 rounded-md border border-[#58352b] bg-[#1a0f0c]/90 px-2.5 py-1.5"
+          class="flex items-center gap-2 rounded-md border border-[#591d2a] bg-[#090608]/90 px-2.5 py-1.5"
         >
           <ArtImg
             category="icons"
@@ -286,18 +286,18 @@
           />
           <div class="leading-tight">
             <span
-              class="block font-sans text-[0.58rem] uppercase tracking-widest text-[#c8af9a]"
+              class="block font-sans text-[0.58rem] uppercase tracking-widest text-[#c4b3a3]"
             >
               Darkness
             </span>
-            <strong class="font-mono text-sm text-[#ffdf96]"
+            <strong class="font-mono text-sm text-[#ffe184]"
               >{darknessTotal.toLocaleString("en-US")}</strong
             >
           </div>
         </div>
 
         <div
-          class="flex items-center gap-2 rounded-md border border-[#614e25] bg-[#1a0f0c]/90 px-2.5 py-1.5"
+          class="flex items-center gap-2 rounded-md border border-[#1e7a46] bg-[#090608]/90 px-2.5 py-1.5"
         >
           <ArtImg
             category="icons"
@@ -310,18 +310,18 @@
           />
           <div class="leading-tight">
             <span
-              class="block font-sans text-[0.58rem] uppercase tracking-widest text-[#c8af9a]"
+              class="block font-sans text-[0.58rem] uppercase tracking-widest text-[#c4b3a3]"
             >
               Boons
             </span>
-            <strong class="font-mono text-sm text-[#ffdf96]"
+            <strong class="font-mono text-sm text-[#ffe184]"
               >{plan.boons.length}</strong
             >
           </div>
         </div>
 
         <div
-          class="flex items-center gap-2 rounded-md border border-[#58352b] bg-[#1a0f0c]/90 px-2.5 py-1.5"
+          class="flex items-center gap-2 rounded-md border border-[#591d2a] bg-[#090608]/90 px-2.5 py-1.5"
         >
           <ArtImg
             category="icons"
@@ -334,11 +334,11 @@
           />
           <div class="leading-tight">
             <span
-              class="block font-sans text-[0.58rem] uppercase tracking-widest text-[#c8af9a]"
+              class="block font-sans text-[0.58rem] uppercase tracking-widest text-[#c4b3a3]"
             >
               Hammers
             </span>
-            <strong class="font-mono text-sm text-[#ffdf96]"
+            <strong class="font-mono text-sm text-[#ffe184]"
               >{plan.hammers.length}</strong
             >
           </div>
@@ -354,11 +354,11 @@
 
     <div class="flex min-w-0 flex-col gap-3">
       <article
-        class="flex flex-col gap-2.5 rounded-md border border-[#4f3026] border-l-[3px] bg-linear-to-br from-[#1d1311] to-[#120c0b] p-3 shadow-[0_2px_12px_rgba(0,0,0,0.5)] sm:p-4"
-        style="border-left-color: #c96f4a;"
+        class="flex flex-col gap-2.5 rounded-md border border-[#4a1723] border-l-[3px] bg-linear-to-br from-[#11090d] to-[#060406] p-3 shadow-[0_2px_12px_rgba(0,0,0,0.5)] sm:p-4"
+        style="border-left-color: #e63946;"
       >
         <div
-          class="flex items-center justify-between gap-2 border-b border-[#4f3026] pb-2"
+          class="flex items-center justify-between gap-2 border-b border-[#4a1723] pb-2"
         >
           <div class="flex items-center gap-2.5">
             <ArtImg
@@ -372,12 +372,12 @@
             />
             <div>
               <h2
-                class="m-0 font-serif text-lg uppercase tracking-wide text-[#ffdf96]"
+                class="m-0 font-serif text-lg uppercase tracking-wide text-[#ffe184]"
               >
                 Equipment
               </h2>
               <p
-                class="m-0 font-sans text-[0.65rem] uppercase tracking-widest text-[#c8af9a]"
+                class="m-0 font-sans text-[0.65rem] uppercase tracking-widest text-[#c4b3a3]"
               >
                 Arms, gifts &amp; hammers
               </p>
@@ -393,7 +393,7 @@
           ] as slot (slot.target)}
             {#if slot.label || !preview}
               <div
-                class="flex items-center gap-2.5 rounded-md border border-[#4a2e24] bg-[#170f0e] p-2"
+                class="flex items-center gap-2.5 rounded-md border border-[#3d141f] bg-[#0a0709] p-2"
               >
                 {#if slot.target === "weapons"}
                   {#if selectedWeapon && (!plan.aspect || spoilers || !isHiddenAspect(selectedWeapon.id, plan.aspect))}
@@ -464,11 +464,11 @@
                 {/if}
                 <div class="min-w-0 flex-1">
                   <span
-                    class="block font-sans text-[0.58rem] uppercase tracking-widest text-[#c8af9a]"
+                    class="block font-sans text-[0.58rem] uppercase tracking-widest text-[#c4b3a3]"
                   >
                     {slot.slotTitle}
                   </span>
-                  <p class="m-0 font-sans text-xs leading-snug text-[#f3e7db]">
+                  <p class="m-0 font-sans text-xs leading-snug text-[#faf3e6]">
                     {#if preview}
                       {slot.label}
                     {:else}
@@ -476,7 +476,7 @@
                         href={resolve("/hades1/[section]", {
                           section: slot.target,
                         })}
-                        class="text-[#f3bb75] underline decoration-[#ffbe70]/45 underline-offset-2 transition-colors hover:text-[#ffdf96]"
+                        class="text-[#ffd15c] underline decoration-[#ffd15c]/45 underline-offset-2 transition-colors hover:text-[#ffe184]"
                       >
                         {slot.label || slot.empty}
                       </a>
@@ -487,13 +487,13 @@
             {/if}
           {/each}
           {#if preview && !weaponLabel && !keepsakeLine && !companionLine}
-            <p class="m-0 font-sans text-xs text-[#c8af9a]">
+            <p class="m-0 font-sans text-xs text-[#c4b3a3]">
               No equipment selected.
             </p>
           {/if}
         </div>
 
-        <div class="border-t border-[#4f3026] pt-2.5">
+        <div class="border-t border-[#4a1723] pt-2.5">
           <div class="mb-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <ArtImg
@@ -506,7 +506,7 @@
                 sizes="28px"
               />
               <span
-                class="font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#ffbe70]"
+                class="font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#ffd15c]"
               >
                 Daedalus Hammers ({chosenHammers.length})
               </span>
@@ -519,7 +519,7 @@
                     : "/hades1/[section]",
                   { section: "hammers" },
                 )}
-                class="font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#f3bb75] underline decoration-[#ffbe70]/45 underline-offset-2 hover:text-[#ffdf96]"
+                class="font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#ffd15c] underline decoration-[#ffd15c]/45 underline-offset-2 hover:text-[#ffe184]"
               >
                 Browse Hammers
               </a>
@@ -530,7 +530,7 @@
             <div class="flex flex-col gap-1.5">
               {#each chosenHammers as hammer, i (hammer.id)}
                 <div
-                  class="flex items-center justify-between gap-2 rounded-md border border-[#4a2e24] bg-[#170f0e] px-2 py-1.5"
+                  class="flex items-center justify-between gap-2 rounded-md border border-[#3d141f] bg-[#0a0709] px-2 py-1.5"
                 >
                   <div class="flex min-w-0 items-center gap-2">
                     {#if spoilers || hammerLines[i] === hammer.name}
@@ -545,7 +545,7 @@
                         sizes="36px"
                       />
                     {/if}
-                    <span class="font-sans text-xs text-[#f3e7db]"
+                    <span class="font-sans text-xs text-[#faf3e6]"
                       >{hammerLines[i]}</span
                     >
                   </div>
@@ -556,7 +556,7 @@
                       (plan.hammers = plan.hammers.filter(
                         (id) => id !== hammer.id,
                       ))}
-                    class="shrink-0 cursor-pointer rounded-md border border-[#6b4934] bg-[#211917] px-2 py-1 font-sans text-[0.6rem] font-semibold uppercase tracking-widest text-[#d4bfac] transition-colors hover:border-[#ff9584] hover:bg-[#3a1818] hover:text-[#ffd1c7]"
+                    class="shrink-0 cursor-pointer rounded-md border border-[#7d2536] bg-[#120b0f] px-2 py-1 font-sans text-[0.6rem] font-semibold uppercase tracking-widest text-[#dcd0bf] transition-colors hover:border-[#ff9584] hover:bg-[#3f0c17] hover:text-[#ffd1c7]"
                   >
                     Remove
                   </button>
@@ -564,7 +564,7 @@
               {/each}
             </div>
           {:else}
-            <p class="m-0 font-sans text-xs text-[#c8af9a]">
+            <p class="m-0 font-sans text-xs text-[#c4b3a3]">
               No hammer upgrades selected.
             </p>
           {/if}
@@ -572,11 +572,11 @@
       </article>
 
       <article
-        class="flex flex-col gap-2 rounded-md border border-[#4f3026] border-l-[3px] bg-linear-to-br from-[#1d1311] to-[#120c0b] p-3 shadow-[0_2px_12px_rgba(0,0,0,0.5)] sm:p-4"
+        class="flex flex-col gap-2 rounded-md border border-[#4a1723] border-l-[3px] bg-linear-to-br from-[#11090d] to-[#060406] p-3 shadow-[0_2px_12px_rgba(0,0,0,0.5)] sm:p-4"
         style="border-left-color: #92e7ad;"
       >
         <div
-          class="flex items-center justify-between gap-2 border-b border-[#4f3026] pb-2"
+          class="flex items-center justify-between gap-2 border-b border-[#4a1723] pb-2"
         >
           <div class="flex items-center gap-2.5">
             <ArtImg
@@ -590,12 +590,12 @@
             />
             <div>
               <h2
-                class="m-0 font-serif text-base uppercase tracking-wide text-[#ffdf96]"
+                class="m-0 font-serif text-base uppercase tracking-wide text-[#ffe184]"
               >
                 Mirror of Night
               </h2>
               <p
-                class="m-0 font-mono text-[0.65rem] text-[#c8af9a]"
+                class="m-0 font-mono text-[0.65rem] text-[#c4b3a3]"
               >
                 {darknessTotal.toLocaleString("en-US")} Darkness
               </p>
@@ -604,7 +604,7 @@
           {#if !preview}
             <a
               href={resolve("/hades1/[section]", { section: "mirror" })}
-              class="rounded-md border border-[#6b4934] bg-[#211917] px-2.5 py-1 font-sans text-[0.62rem] font-semibold uppercase tracking-widest text-[#eed8ac] transition-colors hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]"
+              class="rounded-md border border-[#7d2536] bg-[#120b0f] px-2.5 py-1 font-sans text-[0.62rem] font-semibold uppercase tracking-widest text-[#f5e6c8] transition-colors hover:border-[#ffd15c] hover:bg-[#4a0e1b] hover:text-[#ffe184]"
             >
               Edit talents
             </a>
@@ -613,7 +613,7 @@
 
         {#if disabledMirrorCount}
           <p
-            class="m-0 rounded border border-[#7d2c3b] bg-[#240d15] px-2.5 py-1.5 font-sans text-xs text-[#ffb3be]"
+            class="m-0 rounded border border-[#7d2c3b] bg-[#220715] px-2.5 py-1.5 font-sans text-xs text-[#ffb3be]"
           >
             Routine Inspection disables {disabledMirrorCount} invested talents.
           </p>
@@ -623,27 +623,27 @@
           <div class="flex flex-wrap gap-1.5">
             {#each activeMirrorLines as line (line)}
               <span
-                class="rounded-md border border-[#4a2e24] bg-[#170f0e] px-2 py-1 font-sans text-xs text-[#e8d9c8]"
+                class="rounded-md border border-[#3d141f] bg-[#0a0709] px-2 py-1 font-sans text-xs text-[#f0e4d0]"
               >
                 {line}
               </span>
             {/each}
           </div>
         {:else if preview}
-          <p class="m-0 font-sans text-xs text-[#c8af9a]">No ranks selected.</p>
+          <p class="m-0 font-sans text-xs text-[#c4b3a3]">No ranks selected.</p>
         {:else}
-          <p class="m-0 font-sans text-xs text-[#c8af9a]">
+          <p class="m-0 font-sans text-xs text-[#c4b3a3]">
             No active Mirror talents yet.
           </p>
         {/if}
       </article>
 
       <article
-        class="flex flex-col gap-2 rounded-md border border-[#4f3026] border-l-[3px] bg-linear-to-br from-[#1d1311] to-[#120c0b] p-3 shadow-[0_2px_12px_rgba(0,0,0,0.5)] sm:p-4"
-        style="border-left-color: #ff9c54;"
+        class="flex flex-col gap-2 rounded-md border border-[#4a1723] border-l-[3px] bg-linear-to-br from-[#11090d] to-[#060406] p-3 shadow-[0_2px_12px_rgba(0,0,0,0.5)] sm:p-4"
+        style="border-left-color: #ff4d5e;"
       >
         <div
-          class="flex items-center justify-between gap-2 border-b border-[#4f3026] pb-2"
+          class="flex items-center justify-between gap-2 border-b border-[#4a1723] pb-2"
         >
           <div class="flex items-center gap-2.5">
             <ArtImg
@@ -657,11 +657,11 @@
             />
             <div>
               <h2
-                class="m-0 font-serif text-base uppercase tracking-wide text-[#ffdf96]"
+                class="m-0 font-serif text-base uppercase tracking-wide text-[#ffe184]"
               >
                 Pact of Punishment
               </h2>
-              <p class="m-0 font-mono text-[0.65rem] text-[#ffb26b]">
+              <p class="m-0 font-mono text-[0.65rem] text-[#ffd15c]">
                 {heatTotal} Heat
               </p>
             </div>
@@ -669,7 +669,7 @@
           {#if !preview}
             <a
               href={resolve("/hades1/[section]", { section: "pact" })}
-              class="rounded-md border border-[#6b4934] bg-[#211917] px-2.5 py-1 font-sans text-[0.62rem] font-semibold uppercase tracking-widest text-[#eed8ac] transition-colors hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]"
+              class="rounded-md border border-[#7d2536] bg-[#120b0f] px-2.5 py-1 font-sans text-[0.62rem] font-semibold uppercase tracking-widest text-[#f5e6c8] transition-colors hover:border-[#ffd15c] hover:bg-[#4a0e1b] hover:text-[#ffe184]"
             >
               Adjust Heat
             </a>
@@ -680,16 +680,16 @@
           <div class="flex flex-wrap gap-1.5">
             {#each pactLines as line (line)}
               <span
-                class="rounded-md border border-[#6e421f]/80 bg-[#1a100b] px-2 py-1 font-sans text-xs text-[#ffdfb8]"
+                class="rounded-md border border-[#8f6514]/80 bg-[#1a100b] px-2 py-1 font-sans text-xs text-[#ffdfb8]"
               >
                 {line}
               </span>
             {/each}
           </div>
         {:else if preview}
-          <p class="m-0 font-sans text-xs text-[#c8af9a]">No ranks selected.</p>
+          <p class="m-0 font-sans text-xs text-[#c4b3a3]">No ranks selected.</p>
         {:else}
-          <p class="m-0 font-sans text-xs text-[#c8af9a]">
+          <p class="m-0 font-sans text-xs text-[#c4b3a3]">
             No Pact conditions active.
           </p>
         {/if}
@@ -703,7 +703,7 @@
     type="button"
     onclick={() => copy("Build link")}
     class={section === "build"
-      ? "cursor-pointer rounded-md border border-[#6b4934] bg-[#211917] px-3 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#eed8ac] transition-colors hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]"
+      ? "cursor-pointer rounded-md border border-[#7d2536] bg-[#120b0f] px-3 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#f5e6c8] transition-colors hover:border-[#ffd15c] hover:bg-[#4a0e1b] hover:text-[#ffe184]"
       : ""}
   >
     Copy build link
@@ -712,7 +712,7 @@
     type="button"
     onclick={() => copy("Summary")}
     class={section === "build"
-      ? "cursor-pointer rounded-md border border-[#6b4934] bg-[#211917] px-3 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#eed8ac] transition-colors hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]"
+      ? "cursor-pointer rounded-md border border-[#7d2536] bg-[#120b0f] px-3 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#f5e6c8] transition-colors hover:border-[#ffd15c] hover:bg-[#4a0e1b] hover:text-[#ffe184]"
       : ""}
   >
     Copy summary
@@ -721,7 +721,7 @@
     type="button"
     onclick={image}
     class={section === "build"
-      ? "cursor-pointer rounded-md border border-[#ffbe70]/70 bg-[#421f18] px-3 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#ffdf96] transition-colors hover:border-[#ffbe70] hover:bg-[#52241c]"
+      ? "cursor-pointer rounded-md border border-[#ffd15c]/70 bg-[#4a0e1b] px-3 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#ffe184] transition-colors hover:border-[#ffd15c] hover:bg-[#611122]"
       : ""}
   >
     Save image
@@ -732,7 +732,7 @@
     role="status"
     aria-live="polite"
     class={section === "build"
-      ? "mt-2 mb-0 rounded-md border border-[#6b4934] bg-[#170f0e] px-3 py-1.5 font-sans text-xs text-[#eed8ac]"
+      ? "mt-2 mb-0 rounded-md border border-[#7d2536] bg-[#0a0709] px-3 py-1.5 font-sans text-xs text-[#f5e6c8]"
       : ""}
     style="overflow-wrap:anywhere"
   >
@@ -747,7 +747,7 @@
     value={manualCopy === "Summary" ? summary : link}
     onfocus={(e) => e.currentTarget.select()}
     class={section === "build"
-      ? "mt-2 w-full rounded-md border border-[#d6bc7b] bg-[#170f0e] p-2.5 font-mono text-xs text-[#ffdf96] focus:outline-none"
+      ? "mt-2 w-full rounded-md border border-[#e6b84d] bg-[#0a0709] p-2.5 font-mono text-xs text-[#ffe184] focus:outline-none"
       : ""}
     style="width:100%"
   ></textarea>

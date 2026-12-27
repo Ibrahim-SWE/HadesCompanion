@@ -207,12 +207,12 @@
 
   function getToggleStyles(state: boolean | null): string {
     if (state === true) {
-      return "border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96] shadow-[inset_0_1px_0_rgba(255,190,112,0.15)]";
+      return "border-[#ffd15c]/70 bg-[#4a0e1b] text-[#ffe184] shadow-[inset_0_1px_0_rgba(255,190,112,0.15)]";
     }
     if (state === false) {
-      return "border-[#6e223b] bg-[#240d15] text-[#c8af9a] line-through opacity-75 hover:border-[#9e3555]";
+      return "border-[#b82d6f] bg-[#220715] text-[#c4b3a3] line-through opacity-75 hover:border-[#e0489a]";
     }
-    return "border-[#6b4934] bg-[#211917] text-[#d4bfac] hover:border-[#ffbe70]/50";
+    return "border-[#7d2536] bg-[#120b0f] text-[#dcd0bf] hover:border-[#ffd15c]/50";
   }
 
   function clickOutside(handler: () => void) {
@@ -328,9 +328,9 @@
     return (
       [
         "text-[#d6d1c2]",
-        "text-[#70aaff]",
-        "text-[#c988ff]",
-        "text-[#ff6b78]",
+        "text-[#4da6ff]",
+        "text-[#c76dff]",
+        "text-[#ff4757]",
       ][index] ?? "text-[#d6d1c2]"
     );
   }
@@ -344,75 +344,75 @@
   }
 
   const typeAccents: Record<string, string> = {
-    duo: "#d6bc7b",
-    legendary: "#ff9c54",
-    blessing: "#e6d5c4",
-    curse: "#a83b5b",
-    default: "#c96f4a",
+    duo: "#2ecc71",
+    legendary: "#f2b705",
+    blessing: "#f0e6d2",
+    curse: "#d63384",
+    default: "#e63946",
   };
 
   const typeCardStyles: Record<string, string> = {
-    duo: "bg-linear-to-r from-[#261e10] to-[#141008] border-[#b89140]/60 hover:border-[#d6bc7b]",
+    duo: "bg-linear-to-r from-[#091c12] to-[#040c08] border-[#2ecc71]/60 hover:border-[#e6b84d]",
     legendary:
-      "bg-linear-to-r from-[#2b180c] to-[#140b06] border-[#d27a34]/60 hover:border-[#ff9c54]",
+      "bg-linear-to-r from-[#261a05] to-[#0e0902] border-[#f2b705]/60 hover:border-[#ff4d5e]",
     blessing:
-      "bg-linear-to-r from-[#3f3733] to-[#322b27] border-[#e6d5c4]/40 hover:border-[#e6d5c4]/60",
+      "bg-linear-to-r from-[#2d2830] to-[#1a171c] border-[#f0e6d2]/40 hover:border-[#f0e6d2]/60",
     curse:
-      "bg-linear-to-r from-[#240d15] to-[#12070a] border-[#6e223b]/70 hover:border-[#9e3555]",
+      "bg-linear-to-r from-[#220715] to-[#0c0308] border-[#b82d6f]/70 hover:border-[#e0489a]",
     default:
-      "bg-linear-to-r from-[#1d1311] to-[#120c0b] border-[#4f3026] hover:border-[#8a513a]",
+      "bg-linear-to-r from-[#11090d] to-[#060406] border-[#4a1723] hover:border-[#d1293b]",
   };
 
   const typeHoverShadows: Record<string, string> = {
-    duo: "hover:shadow-[0_2px_14px_rgba(214,188,123,0.16)]",
-    legendary: "hover:shadow-[0_2px_14px_rgba(255,156,84,0.16)]",
-    blessing: "hover:shadow-[0_2px_14px_rgba(230,213,196,0.12)]",
-    curse: "hover:shadow-[0_2px_14px_rgba(168,59,91,0.3)]",
-    default: "hover:shadow-[0_2px_12px_rgba(0,0,0,0.65)]",
+    duo: "hover:shadow-[0_2px_16px_rgba(46,204,113,0.24)]",
+    legendary: "hover:shadow-[0_2px_16px_rgba(242,183,5,0.24)]",
+    blessing: "hover:shadow-[0_2px_16px_rgba(240,230,210,0.18)]",
+    curse: "hover:shadow-[0_2px_16px_rgba(214,51,132,0.34)]",
+    default: "hover:shadow-[0_2px_14px_rgba(230,57,70,0.24)]",
   };
 
   const typeHoverAccents: Record<string, string> = {
-    duo: "from-[#ffdf96]/80",
-    legendary: "from-[#ff9c54]/80",
-    blessing: "from-[#e6d5c4]/55",
-    curse: "from-[#a83b5b]/75",
-    default: "from-[#ffbe70]/45",
+    duo: "from-[#52f09a]/90",
+    legendary: "from-[#ffe184]/90",
+    blessing: "from-[#ffffff]/70",
+    curse: "from-[#ff7ab8]/85",
+    default: "from-[#ff4d5e]/75",
   };
 
   const effectContainerStyles: Record<string, string> = {
-    duo: "bg-[#1f190d] border-[#614e25] shadow-[inset_0_1px_0_rgba(255,223,150,0.12)]",
+    duo: "bg-[#08170f] border-[#1e7a46] shadow-[inset_0_1px_0_rgba(255,223,150,0.12)]",
     legendary:
-      "bg-[#21140a] border-[#6e421f] shadow-[inset_0_1px_0_rgba(255,156,84,0.12)]",
+      "bg-[#1a1204] border-[#8f6514] shadow-[inset_0_1px_0_rgba(255,156,84,0.12)]",
     blessing:
-      "bg-[#2b2421] border-[#72645d] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]",
+      "bg-[#1c191f] border-[#85798a] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]",
     curse:
-      "bg-[#17090e] border-[#4d182a] shadow-[inset_0_1px_0_rgba(168,59,91,0.15)]",
+      "bg-[#14040c] border-[#6e1b44] shadow-[inset_0_1px_0_rgba(168,59,91,0.15)]",
     default:
-      "bg-[#170f0e] border-[#4a2e24] shadow-[inset_0_1px_0_rgba(255,190,112,0.08)]",
+      "bg-[#0a0709] border-[#3d141f] shadow-[inset_0_1px_0_rgba(255,190,112,0.08)]",
   };
 
   const effectLabelColors: Record<string, string> = {
-    duo: "text-[#ffdf96]",
-    legendary: "text-[#ffb26b]",
-    blessing: "text-[#f2e6da]",
-    curse: "text-[#d96f8d]",
-    default: "text-[#ffbe70]",
+    duo: "text-[#52f09a]",
+    legendary: "text-[#ffe184]",
+    blessing: "text-[#ffffff]",
+    curse: "text-[#ff7ab8]",
+    default: "text-[#ffd15c]",
   };
 
   const effectDividerColors: Record<string, string> = {
-    duo: "text-[#614e25]",
-    legendary: "text-[#6e421f]",
-    blessing: "text-[#72645d]",
-    curse: "text-[#4d182a]",
-    default: "text-[#58352b]",
+    duo: "text-[#1e7a46]",
+    legendary: "text-[#8f6514]",
+    blessing: "text-[#85798a]",
+    curse: "text-[#6e1b44]",
+    default: "text-[#591d2a]",
   };
 
   const typeBadgeStyles: Record<string, string> = {
-    duo: "border-[#614e25] text-[#ffdf96] bg-[#1f190d]",
-    legendary: "border-[#6e421f] text-[#ffb26b] bg-[#21140a]",
-    blessing: "border-[#7d6d66] text-[#f2e6da] bg-[#2b2421]",
-    curse: "border-[#5c1e33] text-[#de7e98] bg-[#17090e]",
-    default: "border-[#58352b] text-[#eed8ac] bg-[#1c1311]",
+    duo: "border-[#2ecc71]/70 text-[#52f09a] bg-[#08170f]",
+    legendary: "border-[#f2b705]/70 text-[#ffe184] bg-[#1a1204]",
+    blessing: "border-[#968a9c] text-[#ffffff] bg-[#1c191f]",
+    curse: "border-[#b82d6f] text-[#ff8ec4] bg-[#14040c]",
+    default: "border-[#7d2536] text-[#f5e6c8] bg-[#14090d]",
   };
 
   const filterChip =
@@ -427,14 +427,14 @@
 
 {#snippet links(names: string[])}
   {#each names as name, i (name)}
-    {#if i}<span class="mx-1 text-[#705548]">·</span>{/if}
+    {#if i}<span class="mx-1 text-[#783140]">·</span>{/if}
     {#if (spoilers || !isHiddenRef(name)) && boons.some((x) => x.name === name)}
       <BoonHover {name} {spoilers}>
         <a
           href={resolve(`/hades1/[section]?q=${encodeURIComponent(name)}`, {
             section: "boons",
           })}
-          class="text-[#f3bb75] underline decoration-dotted decoration-[#ffbe70]/55 underline-offset-2 transition-colors hover:text-[#ffdf96] hover:decoration-[#ffdf96]"
+          class="text-[#ffd15c] underline decoration-dotted decoration-[#ffd15c]/55 underline-offset-2 transition-colors hover:text-[#ffe184] hover:decoration-[#ffe184]"
         >
           {maskRef(name, spoilers)}
         </a>
@@ -468,7 +468,7 @@
 {#snippet shareItem(label: string, onclick: () => void)}
   <button
     type="button"
-    class="rounded-md px-2 py-1.5 text-left text-sm text-[#d4bfac] transition-colors hover:bg-[#421f18] hover:text-[#ffdf96]"
+    class="rounded-md px-2 py-1.5 text-left text-sm text-[#dcd0bf] transition-colors hover:bg-[#4a0e1b] hover:text-[#ffe184]"
     {onclick}
   >
     {label}
@@ -477,18 +477,18 @@
 
 <div class="mb-2 flex justify-center">
   <div
-    class="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-md border border-[#4f3026] border-l-[3px] bg-linear-to-r from-[#170f0e] to-[#211917] p-2 shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
-    style="border-left-color: #ffbe70;"
+    class="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-md border border-[#4a1723] border-l-[3px] bg-linear-to-r from-[#0a0709] to-[#120b0f] p-2 shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
+    style="border-left-color: #ffd15c;"
   >
     <div class="relative">
       <select
         aria-label="God"
         value={selectedGods[0] ?? ""}
         onchange={(e) => setGodFilter(e.currentTarget.value)}
-        class="{filterChip} cursor-pointer pr-6 font-sans text-[0.65rem] uppercase tracking-widest focus:border-[#ffbe70] focus:ring-1 focus:ring-[#ffbe70]/60 focus:outline-none sm:text-xs {selectedGods.length >
+        class="{filterChip} cursor-pointer pr-6 font-sans text-[0.65rem] uppercase tracking-widest focus:border-[#ffd15c] focus:ring-1 focus:ring-[#ffd15c]/60 focus:outline-none sm:text-xs {selectedGods.length >
         0
-          ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96] shadow-[inset_0_1px_0_rgba(255,190,112,0.15)]'
-          : 'border-[#6b4934] bg-[#211917] text-[#eed8ac] hover:border-[#ffbe70]/50'}"
+          ? 'border-[#ffd15c]/70 bg-[#4a0e1b] text-[#ffe184] shadow-[inset_0_1px_0_rgba(255,190,112,0.15)]'
+          : 'border-[#7d2536] bg-[#120b0f] text-[#f5e6c8] hover:border-[#ffd15c]/50'}"
       >
         <option value="">All gods</option>
         {#each H1_BOON_GODS as god (god)}
@@ -498,11 +498,11 @@
     </div>
 
     <label
-      class="inline-flex min-w-28 items-center gap-2 rounded-md border border-[#6b4934] bg-[#2b1a16] px-2.5 py-1.5 shadow-[inset_0_1px_0_rgba(255,190,112,0.08)] focus-within:border-[#ffbe70] focus-within:ring-1 focus-within:ring-[#ffbe70]/60 sm:min-w-40"
+      class="inline-flex min-w-28 items-center gap-2 rounded-md border border-[#7d2536] bg-[#14090d] px-2.5 py-1.5 shadow-[inset_0_1px_0_rgba(255,190,112,0.08)] focus-within:border-[#ffd15c] focus-within:ring-1 focus-within:ring-[#ffd15c]/60 sm:min-w-40"
     >
-      <span class="text-xs text-[#ffbe70]" aria-hidden="true">⌕</span>
+      <span class="text-xs text-[#ffd15c]" aria-hidden="true">⌕</span>
       <input
-        class="w-full min-w-0 bg-transparent font-sans text-sm text-[#f3e7db] placeholder:text-[#b59c87] focus:outline-none"
+        class="w-full min-w-0 bg-transparent font-sans text-sm text-[#faf3e6] placeholder:text-[#ab988a] focus:outline-none"
         type="search"
         placeholder="Search boons..."
         aria-label="Search boons"
@@ -515,10 +515,10 @@
         aria-label="Type"
         value={selectedTypes[0] ?? ""}
         onchange={(e) => setTypeFilter(e.currentTarget.value)}
-        class="{filterChip} cursor-pointer pr-6 font-sans text-[0.65rem] uppercase tracking-widest focus:border-[#ffbe70] focus:ring-1 focus:ring-[#ffbe70]/60 focus:outline-none sm:text-xs {selectedTypes.length >
+        class="{filterChip} cursor-pointer pr-6 font-sans text-[0.65rem] uppercase tracking-widest focus:border-[#ffd15c] focus:ring-1 focus:ring-[#ffd15c]/60 focus:outline-none sm:text-xs {selectedTypes.length >
         0
-          ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96] shadow-[inset_0_1px_0_rgba(255,190,112,0.15)]'
-          : 'border-[#6b4934] bg-[#211917] text-[#eed8ac] hover:border-[#ffbe70]/50'}"
+          ? 'border-[#ffd15c]/70 bg-[#4a0e1b] text-[#ffe184] shadow-[inset_0_1px_0_rgba(255,190,112,0.15)]'
+          : 'border-[#7d2536] bg-[#120b0f] text-[#f5e6c8] hover:border-[#ffd15c]/50'}"
       >
         <option value="">All types</option>
         {#each H1_BOON_TYPES as type (type)}
@@ -542,8 +542,8 @@
     <button
       type="button"
       class="{filterChip} {hasActiveFilters
-        ? 'cursor-pointer border-[#6b4934] bg-transparent text-[#ffbe70] hover:border-[#ffbe70]/60 hover:bg-[#421f18]'
-        : 'cursor-default border-[#3d261f] bg-transparent text-[#9e8673] opacity-75'}"
+        ? 'cursor-pointer border-[#7d2536] bg-transparent text-[#ffd15c] hover:border-[#ffd15c]/60 hover:bg-[#4a0e1b]'
+        : 'cursor-default border-[#2e1018] bg-transparent text-[#998578] opacity-75'}"
       disabled={!hasActiveFilters}
       onclick={clearFilters}
     >
@@ -563,9 +563,9 @@
         onclick={() => {
           shareOpen = !shareOpen;
         }}
-        class="{filterChip} cursor-pointer border-[#6b4934] bg-[#211917] text-[#d4bfac] hover:border-[#ffbe70]/50"
+        class="{filterChip} cursor-pointer border-[#7d2536] bg-[#120b0f] text-[#dcd0bf] hover:border-[#ffd15c]/50"
       >
-        <span class="text-[0.65rem] uppercase tracking-widest text-[#ffbe70]">
+        <span class="text-[0.65rem] uppercase tracking-widest text-[#ffd15c]">
           {linkCopied ? "Copied!" : copyError ? "Copy failed" : "Share"}
         </span>
         <span class="text-[0.55rem] opacity-60">
@@ -575,7 +575,7 @@
 
       {#if shareOpen}
         <div
-          class="absolute right-0 z-30 mt-1.5 flex w-44 flex-col rounded-md border border-[#6b4934] bg-[#170f0e] p-1.5 shadow-[0_4px_24px_rgba(0,0,0,0.75)]"
+          class="absolute right-0 z-30 mt-1.5 flex w-44 flex-col rounded-md border border-[#7d2536] bg-[#0a0709] p-1.5 shadow-[0_4px_24px_rgba(0,0,0,0.75)]"
         >
           {@render shareItem("Copy link", copyShareLink)}
           {@render shareItem("Share on Reddit", () => shareOn("reddit"))}
@@ -587,20 +587,20 @@
 </div>
 
 <p
-  class="mb-2 text-center font-sans text-[0.65rem] uppercase tracking-widest text-[#c8af9a]"
+  class="mb-2 text-center font-sans text-[0.65rem] uppercase tracking-widest text-[#c4b3a3]"
 >
   Showing {results.length} of {visibleBoons.length}
 </p>
 
 {#if results.length === 0}
   <div
-    class="rounded-md border border-[#4f3026] border-l-[3px] bg-linear-to-r from-[#170f0e] to-[#211917] px-4 py-10 text-center shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
-    style="border-left-color: #ffbe70;"
+    class="rounded-md border border-[#4a1723] border-l-[3px] bg-linear-to-r from-[#0a0709] to-[#120b0f] px-4 py-10 text-center shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
+    style="border-left-color: #ffd15c;"
   >
-    <p class="m-0 font-serif text-lg uppercase tracking-wide text-[#ffdf96]">
+    <p class="m-0 font-serif text-lg uppercase tracking-wide text-[#ffe184]">
       No boons match
     </p>
-    <p class="mt-1.5 font-sans text-sm text-[#c8af9a]">
+    <p class="mt-1.5 font-sans text-sm text-[#c4b3a3]">
       {flareFilter === true && !spoilers
         ? "Show spoilers to see casts for the hidden shield aspect."
         : "Try adjusting your search or filters."}
@@ -652,10 +652,10 @@
               : "Add to build"}
           onclick={() => toggle(b.id)}
           class="absolute top-2 right-2 z-20 flex h-7 w-7 items-center justify-center rounded-md border font-mono text-sm leading-none font-bold transition-all {added
-            ? 'cursor-pointer border-[#ffbe70] bg-[#52241c] text-[#ffdf96] shadow-[0_0_8px_rgba(255,190,112,0.2)] hover:bg-[#662c22]'
+            ? 'cursor-pointer border-[#ffd15c] bg-[#611122] text-[#ffe184] shadow-[0_0_8px_rgba(255,190,112,0.2)] hover:bg-[#78152a]'
             : blocked
               ? 'cursor-default border-[#4a242b] bg-[#1a0d10] text-[#b88d94] opacity-70'
-              : 'cursor-pointer border-[#6b4934] bg-[#211917]/90 text-[#eed8ac] hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]'}"
+              : 'cursor-pointer border-[#7d2536] bg-[#120b0f]/90 text-[#f5e6c8] hover:border-[#ffd15c] hover:bg-[#4a0e1b] hover:text-[#ffe184]'}"
         >
           {added ? "✓" : blocked ? "×" : "+"}
         </button>
@@ -665,13 +665,13 @@
 
           <div class="min-w-0 flex-1 pr-8">
             <span
-              class="mb-0.5 block truncate text-[0.65rem] leading-tight uppercase tracking-widest text-[#ffbe70]"
+              class="mb-0.5 block truncate text-[0.65rem] leading-tight uppercase tracking-widest text-[#ffd15c]"
             >
               {#each b.gods as g, i (g)}
                 {#if i}<span class="opacity-60"> · </span>{/if}
                 <button
                   type="button"
-                  class="cursor-pointer underline-offset-2 transition-colors hover:text-[#ffdf96] hover:underline"
+                  class="cursor-pointer underline-offset-2 transition-colors hover:text-[#ffe184] hover:underline"
                   onclick={() => setGodFilter(g)}
                 >
                   {g}
@@ -679,11 +679,11 @@
               {/each}
             </span>
             <h2
-              class="m-0 font-serif text-sm leading-tight uppercase tracking-wide text-[#ffdf96] drop-shadow-sm sm:text-base"
+              class="m-0 font-serif text-sm leading-tight uppercase tracking-wide text-[#ffe184] drop-shadow-sm sm:text-base"
             >
               {b.name}
             </h2>
-            <p class="mt-1 font-sans text-xs leading-snug text-[#d4bfac]">
+            <p class="mt-1 font-sans text-xs leading-snug text-[#dcd0bf]">
               {b.effect}
             </p>
           </div>
@@ -739,7 +739,7 @@
           {#if b.needs.length || b.condition}
             <details class="boon-fold rounded-md border px-2 py-1.5 {effectBox}">
               <summary
-                class="flex cursor-pointer items-center gap-1.5 text-left font-sans text-[0.65rem] font-semibold uppercase tracking-widest underline decoration-[#ffbe70]/50 underline-offset-2 transition-colors hover:text-[#ffdf96] hover:decoration-[#ffdf96] {effectLabel}"
+                class="flex cursor-pointer items-center gap-1.5 text-left font-sans text-[0.65rem] font-semibold uppercase tracking-widest underline decoration-[#ffd15c]/50 underline-offset-2 transition-colors hover:text-[#ffe184] hover:decoration-[#ffe184] {effectLabel}"
               >
                 <span class="fold-arrow inline-block w-2.5 text-[0.65rem]"
                   >▶</span
@@ -747,7 +747,7 @@
                 <span>Prerequisites</span>
               </summary>
               <div
-                class="mt-1 space-y-1 pl-3.5 font-sans text-[0.7rem] leading-snug text-[#d4bfac]"
+                class="mt-1 space-y-1 pl-3.5 font-sans text-[0.7rem] leading-snug text-[#dcd0bf]"
               >
                 {#if b.condition}
                   <p class="m-0">{b.condition}</p>
@@ -760,10 +760,10 @@
                   )}
                   {#if options.length}
                     <div
-                      class="rounded border border-[#58352b]/80 px-1.5 py-1"
+                      class="rounded border border-[#591d2a]/80 px-1.5 py-1"
                     >
                       <span
-                        class="text-[0.62rem] uppercase tracking-wide text-[#c8af9a]"
+                        class="text-[0.62rem] uppercase tracking-wide text-[#c4b3a3]"
                       >
                         {index ? "And " : ""}{group.count} of:
                       </span>
@@ -780,7 +780,7 @@
           {#if unlocks.length}
             <details class="boon-fold rounded-md border px-2 py-1.5 {effectBox}">
               <summary
-                class="flex cursor-pointer items-center gap-1.5 text-left font-sans text-[0.65rem] font-semibold uppercase tracking-widest underline decoration-[#ffbe70]/50 underline-offset-2 transition-colors hover:text-[#ffdf96] hover:decoration-[#ffdf96] {effectLabel}"
+                class="flex cursor-pointer items-center gap-1.5 text-left font-sans text-[0.65rem] font-semibold uppercase tracking-widest underline decoration-[#ffd15c]/50 underline-offset-2 transition-colors hover:text-[#ffe184] hover:decoration-[#ffe184] {effectLabel}"
               >
                 <span class="fold-arrow inline-block w-2.5 text-[0.65rem]"
                   >▶</span
@@ -788,7 +788,7 @@
                 <span>Helps unlock</span>
               </summary>
               <div
-                class="mt-1 flex flex-wrap items-center gap-y-0.5 pl-3.5 font-sans text-[0.7rem] leading-snug text-[#d4bfac]"
+                class="mt-1 flex flex-wrap items-center gap-y-0.5 pl-3.5 font-sans text-[0.7rem] leading-snug text-[#dcd0bf]"
               >
                 {@render links(unlocks)}
               </div>
@@ -798,7 +798,7 @@
           {#if b.excludes.length}
             <details class="boon-fold rounded-md border px-2 py-1.5 {effectBox}">
               <summary
-                class="flex cursor-pointer items-center gap-1.5 text-left font-sans text-[0.65rem] font-semibold uppercase tracking-widest underline decoration-[#ffbe70]/50 underline-offset-2 transition-colors hover:text-[#ffdf96] hover:decoration-[#ffdf96] {effectLabel}"
+                class="flex cursor-pointer items-center gap-1.5 text-left font-sans text-[0.65rem] font-semibold uppercase tracking-widest underline decoration-[#ffd15c]/50 underline-offset-2 transition-colors hover:text-[#ffe184] hover:decoration-[#ffe184] {effectLabel}"
               >
                 <span class="fold-arrow inline-block w-2.5 text-[0.65rem]"
                   >▶</span
@@ -806,7 +806,7 @@
                 <span>Incompatible with</span>
               </summary>
               <div
-                class="mt-1 flex flex-wrap items-center gap-y-0.5 pl-3.5 font-sans text-[0.7rem] leading-snug text-[#d4bfac]"
+                class="mt-1 flex flex-wrap items-center gap-y-0.5 pl-3.5 font-sans text-[0.7rem] leading-snug text-[#dcd0bf]"
               >
                 {@render links(b.excludes)}
               </div>
@@ -832,7 +832,7 @@
     transform: rotate(90deg);
   }
   select option {
-    background-color: #170f0e;
-    color: #f3e7db;
+    background-color: #0a0709;
+    color: #faf3e6;
   }
 </style>

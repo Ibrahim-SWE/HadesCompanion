@@ -87,72 +87,71 @@ picture:has(> img) {
 }
 
 [data-theme="embers"] {
-  background:
-    radial-gradient(ellipse at top, #381710, transparent 46rem), #100c0c;
+  background: radial-gradient(ellipse at top, #4a0a16, #0b0608 42rem), #050406;
 }
 [data-theme="embers"] :is(.siteHeader, footer, .drawer) {
-  background: #170f0ef7;
-  border-color: #4f3026;
+  background: #0a0709f7;
+  border-color: #4f1622;
 }
 [data-theme="embers"] :is(.siteHeader, footer) :is(a, span, button) {
-  color: #dbb598;
+  color: #e8dac5;
 }
 [data-theme="embers"] .siteHeader .brand-accent {
-  color: #ffbe70;
+  color: #ff4d5e;
 }
 [data-theme="embers"] .brand-glow {
-  background: #ff9c54;
+  background: #ff3b4f;
 }
 [data-theme="embers"] .skip-link:focus {
-  border-color: #ffbe70;
-  background: #3a1a14;
-  color: #ffe3a8;
+  border-color: #ffd15c;
+  background: #3d0c16;
+  color: #fff0b3;
 }
 [data-theme="embers"] .menu-btn {
-  border-color: #58352b;
-  background: #1f1412;
-  color: #e6c5aa;
+  border-color: #6b1d2b;
+  background: #140a0e;
+  color: #f0e4d0;
 }
 [data-theme="embers"] .menu-btn:hover {
-  background: #421f18;
-  border-color: #ffbe70;
-  color: #ffdf94;
+  background: #4a0e1b;
+  border-color: #ffd15c;
+  color: #ffe89e;
 }
 [data-theme="embers"] .drawer-link {
-  border-color: #4f3026;
-  color: #dbb598;
+  border-color: #4a1722;
+  color: #e8dac5;
 }
 [data-theme="embers"] .drawer-link:hover,
 [data-theme="embers"] .drawer-link[aria-current="page"] {
-  background: #51201a;
-  border-color: #d29459;
-  color: #ffdc87;
-  box-shadow: 0 0 8px rgba(255, 166, 92, 0.16);
+  background: #4f0e1c;
+  border-color: #e63946;
+  color: #ffe184;
+  box-shadow: 0 0 10px rgba(230, 57, 70, 0.28);
 }
 [data-theme="embers"] .siteHeader nav a:is(:hover, [aria-current="page"]) {
-  color: #ffdc87;
-  background: #51201a;
+  color: #ffe184;
+  background: #4f0e1c;
 }
 [data-theme="embers"] footer a {
-  color: #ffbe70;
-  text-decoration-color: #6b4934;
+  color: #ffd15c;
+  text-decoration-color: #7d2534;
 }
 [data-theme="embers"] footer a:hover {
-  color: #ffe5ab;
-  text-decoration-color: #ffbe70;
+  color: #fff0b3;
+  text-decoration-color: #ffd15c;
 }
 [data-theme="embers"] .footer-disclaimer {
-  color: #c8af9a;
+  color: #c2b2a3;
 }
 [data-theme="embers"] .offline-status {
-  color: #d6bc7b;
+  color: #ffd15c;
 }
 
 .switcher,
 .guide :is(button, select, input:not([type="checkbox"]), .link) {
-  color: #eed8ac;
-  background: #211917;
-  border: 1px solid #6b4934;
+  color: #f5e6c8;
+  background: #140b0e;
+  border: 1px solid #752534;
   border-radius: 5px;
   padding: 0.55rem 0.8rem;
   font-size: 0.9rem;
@@ -167,15 +166,15 @@ picture:has(> img) {
 .switcher:hover,
 .guide :is(button, .link):hover,
 .guide button[aria-pressed="true"] {
-  color: #ffdf94;
-  border-color: #ffbe70;
-  background: #52241c;
+  color: #ffe89e;
+  border-color: #ffd15c;
+  background: #520f1e;
 }
 .switcher:focus-visible,
 .siteHeader :is(a, button):focus-visible,
 footer a:focus-visible,
 .guide :is(button, select, input, a, summary):focus-visible {
-  outline: 2px solid #ffbe70;
+  outline: 2px solid #ffd15c;
   outline-offset: 2px;
 }
 [data-theme="moon"] .siteHeader :is(a, button):focus-visible,
@@ -186,12 +185,12 @@ footer a:focus-visible,
 .guide {
   width: min(1140px, 100%);
   padding: clamp(1.15rem, 4vw, 3rem) 1rem 4rem;
-  color: #eee0ce;
+  color: #f5ede0;
 }
 .guide :is(h1, h2, h3) {
   font-family: Georgia, serif;
   letter-spacing: 0.035em;
-  color: #ffdf96;
+  color: #ffe184;
   line-height: 1.25;
 }
 .guide h1 {
@@ -203,7 +202,7 @@ footer a:focus-visible,
   margin: 0.25rem 0;
 }
 .guide p {
-  color: #d4bfac;
+  color: #dfd1be;
   font-size: 0.95rem;
   line-height: 1.55;
   margin: 0.4rem 0;
@@ -212,7 +211,7 @@ footer a:focus-visible,
   font: 0.73rem monospace;
   text-transform: uppercase;
   letter-spacing: 0.09em;
-  color: #f19e78;
+  color: #ff5f6d;
 }
 .guide .tiles {
   display: grid;
@@ -221,16 +220,16 @@ footer a:focus-visible,
 }
 .guide .tile {
   display: block;
-  background: linear-gradient(115deg, #281914, #191314 85%);
-  border: 1px solid #58352b;
+  background: linear-gradient(125deg, #160c10, #090608 85%);
+  border: 1px solid #4f1a26;
   border-radius: 6px;
   padding: 1.15rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .guide a.tile:hover {
-  border-color: #d29459;
-  box-shadow: 0 0 1rem #bb593126;
+  border-color: #e63946;
+  box-shadow: 0 0 1.25rem rgba(230, 57, 70, 0.22);
 }
 .guide .bar {
   display: flex;
@@ -251,21 +250,21 @@ footer a:focus-visible,
   cursor: default;
 }
 .guide :is(a:not(.tile), summary) {
-  color: #f3bb75;
+  color: #ffd15c;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .guide details {
-  border-top: 1px solid #543126;
+  border-top: 1px solid #451520;
   padding-top: 0.75rem;
   margin-top: 0.85rem;
 }
 .guide .metric {
   font: 1rem monospace;
-  color: #ffe5ab;
+  color: #ffe89e;
 }
 .guide input {
-  accent-color: #ffb26b;
+  accent-color: #ff3b4f;
 }
 .drawer {
   width: 100%;

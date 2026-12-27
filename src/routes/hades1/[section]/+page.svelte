@@ -252,21 +252,21 @@
 
 {#if section === "boons" || section === "build"}
   <section
-    class="mx-auto mt-2 flex w-full max-w-300 flex-col items-center border border-[#58352b] bg-[#2b1f1c] p-1"
+    class="mx-auto mt-2 flex w-full max-w-300 flex-col items-center border border-[#591d2a] bg-[#120a0d] p-1"
     inert={!ready}
   >
-    <div class="mx-auto w-full max-w-300 p-2 font-serif text-[#f3e7db] sm:p-3">
+    <div class="mx-auto w-full max-w-300 p-2 font-serif text-[#faf3e6] sm:p-3">
       <header
-        class="mb-2 flex flex-wrap items-end justify-between gap-2 border-b border-[#ffbe70]/25 pb-1.5"
+        class="mb-2 flex flex-wrap items-end justify-between gap-2 border-b border-[#ffd15c]/25 pb-1.5"
       >
         <div>
           <h1
-            class="m-0 font-serif text-2xl font-normal uppercase tracking-widest text-[#ffdf96] drop-shadow-[0_0_10px_rgba(255,190,112,0.3)] sm:text-3xl"
+            class="m-0 font-serif text-2xl font-normal uppercase tracking-widest text-[#ffe184] drop-shadow-[0_0_10px_rgba(255,190,112,0.3)] sm:text-3xl"
           >
             {sections[section][0]}
           </h1>
           <p
-            class="mt-0.5 font-sans text-[0.7rem] leading-snug tracking-wide text-[#c8af9a] sm:text-xs"
+            class="mt-0.5 font-sans text-[0.7rem] leading-snug tracking-wide text-[#c4b3a3] sm:text-xs"
           >
             {section === "boons"
               ? "Browse and filter all boons in Hades. Use search or filters to narrow results."
@@ -282,7 +282,7 @@
                   : "/hades1/[section]",
                 { section: "build" },
               )}
-              class="inline-flex items-center gap-1.5 rounded-md border border-[#6b4934] bg-[#211917] px-2.5 py-1.5 text-[0.65rem] font-semibold uppercase tracking-widest text-[#eed8ac] transition-colors hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]"
+              class="inline-flex items-center gap-1.5 rounded-md border border-[#7d2536] bg-[#120b0f] px-2.5 py-1.5 text-[0.65rem] font-semibold uppercase tracking-widest text-[#f5e6c8] transition-colors hover:border-[#ffd15c] hover:bg-[#4a0e1b] hover:text-[#ffe184]"
             >
               Build · {plan.boons.length}
               {plan.boons.length === 1 ? "boon" : "boons"} · {plan.hammers.length}
@@ -290,12 +290,12 @@
             </a>
           {/if}
           <label
-            class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#6b4934] bg-[#211917] px-2.5 py-1.5 text-[0.65rem] uppercase tracking-widest text-[#d4bfac] select-none transition-colors hover:border-[#ffbe70]/50"
+            class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#7d2536] bg-[#120b0f] px-2.5 py-1.5 text-[0.65rem] uppercase tracking-widest text-[#dcd0bf] select-none transition-colors hover:border-[#ffd15c]/50"
           >
             <input
               type="checkbox"
               bind:checked={spoilers}
-              class="accent-[#ffb26b]"
+              class="accent-[#ffd15c]"
             />
             Show spoilers
           </label>
@@ -305,7 +305,7 @@
       {#if message}
         <p
           role="status"
-          class="mb-2 rounded-md border border-[#6b4934] bg-[#170f0e] px-3 py-2 font-sans text-xs text-[#eed8ac]"
+          class="mb-2 rounded-md border border-[#7d2536] bg-[#0a0709] px-3 py-2 font-sans text-xs text-[#f5e6c8]"
         >
           {message}
         </p>
@@ -313,7 +313,7 @@
       {#if !incoming && invalidPlan}
         <p
           role="alert"
-          class="mb-2 rounded-md border border-[#9e3555] bg-[#240d15] px-3 py-2 font-sans text-xs text-[#f3e7db]"
+          class="mb-2 rounded-md border border-[#e0489a] bg-[#220715] px-3 py-2 font-sans text-xs text-[#faf3e6]"
         >
           Your saved build could not be read. Changes won’t save until you reset
           the build. Export your profile first to keep a backup.
@@ -322,21 +322,21 @@
       {#if invalidUnlocks}
         <p
           role="alert"
-          class="mb-2 rounded-md border border-[#9e3555] bg-[#240d15] px-3 py-2 font-sans text-xs text-[#f3e7db]"
+          class="mb-2 rounded-md border border-[#e0489a] bg-[#220715] px-3 py-2 font-sans text-xs text-[#faf3e6]"
         >
           Could not load your unlocks. The original data has been preserved.
         </p>
       {/if}
       {#if incoming}
         <div
-          class="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-[#d6bc7b] bg-[#2b1d12] px-3 py-2 font-sans text-xs text-[#ffdf96]"
+          class="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-[#e6b84d] bg-[#240a12] px-3 py-2 font-sans text-xs text-[#ffe184]"
         >
           <strong class="uppercase tracking-widest">Shared preview</strong>
           {#if sharedPlan}
             <button
               type="button"
               onclick={() => closePreview(true)}
-              class="cursor-pointer rounded-md border border-[#ffbe70] bg-[#52241c] px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-widest text-[#ffdf96] hover:bg-[#662c22]"
+              class="cursor-pointer rounded-md border border-[#ffd15c] bg-[#611122] px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-widest text-[#ffe184] hover:bg-[#78152a]"
             >
               Replace my build
             </button>
@@ -344,7 +344,7 @@
           <button
             type="button"
             onclick={() => closePreview(false)}
-            class="cursor-pointer rounded-md border border-[#6b4934] bg-[#211917] px-2.5 py-1 text-[0.65rem] uppercase tracking-widest text-[#eed8ac] hover:border-[#ffbe70] hover:bg-[#421f18]"
+            class="cursor-pointer rounded-md border border-[#7d2536] bg-[#120b0f] px-2.5 py-1 text-[0.65rem] uppercase tracking-widest text-[#f5e6c8] hover:border-[#ffd15c] hover:bg-[#4a0e1b]"
           >
             Return to my build
           </button>
@@ -355,19 +355,19 @@
         <Boons bind:plan {spoilers} />
       {:else}
         <Build bind:plan {section} {spoilers} preview={!!incoming} />
-        <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-[#4f3026] pt-3">
+        <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-[#4a1723] pt-3">
           {#if reset}
             <button
               type="button"
               onclick={resetBuild}
-              class="cursor-pointer rounded-md border border-[#ff9584] bg-[#52241c] px-3 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#ffd1c7] hover:bg-[#662c22]"
+              class="cursor-pointer rounded-md border border-[#ff9584] bg-[#611122] px-3 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#ffd1c7] hover:bg-[#78152a]"
             >
               Confirm reset
             </button>
             <button
               type="button"
               onclick={() => (reset = false)}
-              class="cursor-pointer rounded-md border border-[#6b4934] bg-[#211917] px-3 py-1.5 font-sans text-[0.65rem] uppercase tracking-widest text-[#eed8ac] hover:border-[#ffbe70] hover:bg-[#421f18]"
+              class="cursor-pointer rounded-md border border-[#7d2536] bg-[#120b0f] px-3 py-1.5 font-sans text-[0.65rem] uppercase tracking-widest text-[#f5e6c8] hover:border-[#ffd15c] hover:bg-[#4a0e1b]"
             >
               Cancel
             </button>
@@ -375,7 +375,7 @@
             <button
               type="button"
               onclick={() => (reset = true)}
-              class="cursor-pointer rounded-md border border-[#6b4934] bg-transparent px-3 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#d4bfac] transition-colors hover:border-[#ff9584] hover:bg-[#3a1818] hover:text-[#ffd1c7]"
+              class="cursor-pointer rounded-md border border-[#7d2536] bg-transparent px-3 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#dcd0bf] transition-colors hover:border-[#ff9584] hover:bg-[#3f0c17] hover:text-[#ffd1c7]"
             >
               Reset build
             </button>
@@ -384,10 +384,10 @@
       {/if}
 
       <details
-        class="mt-4 rounded-md border border-[#4f3026] bg-[#170f0e] px-3 py-2 font-sans text-xs text-[#c8af9a]"
+        class="mt-4 rounded-md border border-[#4a1723] bg-[#0a0709] px-3 py-2 font-sans text-xs text-[#c4b3a3]"
       >
         <summary
-          class="cursor-pointer text-[0.65rem] font-semibold uppercase tracking-widest text-[#f3bb75] underline decoration-[#ffbe70]/45 underline-offset-2"
+          class="cursor-pointer text-[0.65rem] font-semibold uppercase tracking-widest text-[#ffd15c] underline decoration-[#ffd15c]/45 underline-offset-2"
         >
           Sources and coverage
         </summary>
@@ -401,20 +401,20 @@
           {#each sources as source (source[1])}
             <a
               href={"https://justgameguides.com/game/hades/" + source[1]}
-              class="text-[#f3bb75] underline decoration-[#ffbe70]/45 underline-offset-2 hover:text-[#ffdf96]"
+              class="text-[#ffd15c] underline decoration-[#ffd15c]/45 underline-offset-2 hover:text-[#ffe184]"
             >
               {source[0]}
             </a>
           {/each}
           <a
             href="https://github.com/mikemerin/HadesTracker/tree/master/src/data"
-            class="text-[#f3bb75] underline decoration-[#ffbe70]/45 underline-offset-2 hover:text-[#ffdf96]"
+            class="text-[#ffd15c] underline decoration-[#ffd15c]/45 underline-offset-2 hover:text-[#ffe184]"
           >
             Prerequisites and exclusions
           </a>
           <a
             href="https://www.supergiantgames.com/blog/hades-updates/"
-            class="text-[#f3bb75] underline decoration-[#ffbe70]/45 underline-offset-2 hover:text-[#ffdf96]"
+            class="text-[#ffd15c] underline decoration-[#ffd15c]/45 underline-offset-2 hover:text-[#ffe184]"
           >
             Supergiant patch notes
           </a>
@@ -517,7 +517,7 @@
             </div>
           </div>
           {#if gift}
-            <div class="mt-2 flex items-center gap-2 border-t border-[#543126] pt-2">
+            <div class="mt-2 flex items-center gap-2 border-t border-[#4d1724] pt-2">
               <ArtImg
                 category="keepsakes"
                 id={gift.id}
@@ -611,9 +611,9 @@
             "tile transition-all",
             canToggle && "cursor-pointer",
             isRevealed && isUnlocked
-              ? "border-l-[3px] border-l-[#ffbe70] bg-linear-to-r from-[#2e1c14] to-[#1d1412] shadow-[0_0_12px_rgba(255,190,112,0.12)]"
+              ? "border-l-[3px] border-l-[#ffd15c] bg-linear-to-r from-[#260911] to-[#0d080b] shadow-[0_0_12px_rgba(255,190,112,0.12)]"
               : isRevealed
-                ? "opacity-90 hover:border-[#d29459]/70"
+                ? "opacity-90 hover:border-[#e63946]/70"
                 : "",
           ]}
           role={isRevealed ? "button" : undefined}
@@ -646,8 +646,8 @@
                   <small>{gift.giver}</small>
                   <span
                     class="rounded-sm border px-1.5 py-0.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest {isUnlocked
-                      ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96]'
-                      : 'border-[#58352b] bg-[#1a1210] text-[#b59c87]'}"
+                      ? 'border-[#ffd15c]/70 bg-[#4a0e1b] text-[#ffe184]'
+                      : 'border-[#591d2a] bg-[#0c070a] text-[#ab988a]'}"
                   >
                     {isUnlocked ? "✓ Unlocked" : "Locked"}
                   </span>
@@ -738,8 +738,8 @@
 <style>
   .preview-banner {
     padding: 0.75rem 1rem;
-    border: 1px solid #d6bc7b;
+    border: 1px solid #e6b84d;
     border-radius: 6px;
-    background: #2b1d12;
+    background: #240a12;
   }
 </style>

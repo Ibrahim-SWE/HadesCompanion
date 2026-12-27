@@ -156,7 +156,7 @@
             ? item.side
               ? "border border-[#92e7ad]/55"
               : "border border-[#ff9584]/55"
-            : "border border-[#ff9c54]/45"}
+            : "border border-[#ff4d5e]/45"}
           sizes="44px"
         />
         <div class="min-w-0 flex-1">

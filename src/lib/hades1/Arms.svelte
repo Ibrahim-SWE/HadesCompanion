@@ -256,9 +256,9 @@
             "tile transition-all",
             canToggle && "cursor-pointer",
             isRevealed && isUnlocked
-              ? "border-l-[3px] border-l-[#ffbe70] bg-linear-to-r from-[#2e1c14] to-[#1d1412] shadow-[0_0_12px_rgba(255,190,112,0.12)]"
+              ? "border-l-[3px] border-l-[#ffd15c] bg-linear-to-r from-[#260911] to-[#0d080b] shadow-[0_0_12px_rgba(255,190,112,0.12)]"
               : isRevealed
-                ? "opacity-90 hover:border-[#d29459]/70"
+                ? "opacity-90 hover:border-[#e63946]/70"
                 : "",
           ]}
           role={isRevealed ? "button" : undefined}
@@ -294,8 +294,8 @@
                   <h2>Aspect of {a.name}</h2>
                   <span
                     class="shrink-0 rounded-sm border px-1.5 py-0.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest {isUnlocked
-                      ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96]'
-                      : 'border-[#58352b] bg-[#1a1210] text-[#b59c87]'}"
+                      ? 'border-[#ffd15c]/70 bg-[#4a0e1b] text-[#ffe184]'
+                      : 'border-[#591d2a] bg-[#0c070a] text-[#ab988a]'}"
                   >
                     {isUnlocked ? "✓ Unlocked" : "Locked"}
                   </span>

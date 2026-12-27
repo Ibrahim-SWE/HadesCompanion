@@ -59,10 +59,10 @@
   .hero {
     padding: clamp(1.5rem, 4vw, 3rem) 1.5rem;
     margin-bottom: 1.3rem;
-    border-bottom: 1px solid #ae7c46;
+    border-bottom: 2px solid #e63946;
     position: relative;
     isolation: isolate;
-    background: #170d0a;
+    background: #0a0608;
     overflow: hidden;
     border-radius: 6px 6px 0 0;
   }
@@ -71,8 +71,9 @@
     align-items: center;
     margin-top: 0.65rem;
     text-decoration: none;
-    background: #51201a;
-    border-color: #a76739;
+    background: #5c101e;
+    border-color: #ff4d5e;
+    color: #ffe89e;
   }
   .hero::before {
     content: "";
@@ -81,7 +82,7 @@
     width: clamp(300px, 62%, 650px);
     z-index: -1;
     background:
-      linear-gradient(90deg, #170d0a, transparent 56%),
+      linear-gradient(90deg, #0a0608, transparent 56%),
       url(/underworld.webp) left 10% / 200% auto no-repeat;
   }
   @media (max-width: 600px) {
@@ -91,7 +92,7 @@
         0 0,
         left 23%;
       background-image:
-        linear-gradient(90deg, #170d0a 12%, transparent 85%),
+        linear-gradient(90deg, #0a0608 12%, transparent 85%),
         url(/underworld.webp);
     }
     .hero p {
