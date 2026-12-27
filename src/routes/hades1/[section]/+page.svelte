@@ -6,7 +6,9 @@
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { sections } from "#lib/games.ts";
-  import { gods, gifts, sources, boons, reverse } from "#lib/hades1/catalog.ts";
+  import { gods, gifts, boons, reverse } from "#lib/hades1/catalog.ts";
+  import { loadHades1Asset } from "#lib/assets/hades1Assets.ts";
+  import LazyEnhancedImg from "#lib/components/LazyEnhancedImg.svelte";
   import {
     fresh,
     decode,
@@ -250,7 +252,7 @@
   );
 </script>
 
-{#if section === "boons" || section === "build"}
+{#if section === "boons" || section === "build" || section === "gods" || section === "curses"}
   <section
     class="mx-auto mt-2 flex w-full max-w-300 flex-col items-center border border-[#591d2a] bg-[#120a0d] p-1"
     inert={!ready}
@@ -270,11 +272,15 @@
           >
             {section === "boons"
               ? "Browse and filter all boons in Hades. Use search or filters to narrow results."
-              : "Plan your Zagreus run loadout, boon prerequisites, Mirror talents, and Pact Heat."}
+              : section === "build"
+                ? "Plan your Zagreus run loadout, boon prerequisites, Mirror talents, and Pact Heat."
+                : section === "gods"
+                  ? "Olympians and primordial beings who grant boons and offerings in Hades."
+                  : "Status curses granted by Olympian boons in Hades."}
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 font-sans">
-          {#if section === "boons"}
+          {#if section !== "build"}
             <a
               href={resolve(
                 sharedPlan
@@ -353,6 +359,159 @@
 
       {#if section === "boons"}
         <Boons bind:plan {spoilers} />
+      {:else if section === "gods" || section === "curses"}
+        {#if god}
+          <div class="mb-2">
+            <a
+              href={resolve("/hades1/[section]", { section: "gods" })}
+              class="inline-flex items-center gap-1 rounded-md border border-[#7d2536] bg-[#120b0f] px-2.5 py-1.5 font-sans text-[0.65rem] font-semibold uppercase tracking-widest text-[#f5e6c8] transition-colors hover:border-[#ffd15c] hover:bg-[#4a0e1b] hover:text-[#ffe184]"
+            >
+              ← All gods
+            </a>
+          </div>
+        {/if}
+
+        <div
+          class="grid w-full grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+        >
+          {#each gods.filter((g) => (!god || god === g.name) && (section !== "curses" || g.curse)) as g (g.id)}
+            {const gift = $derived(gifts.find((x) => x.giver === g.name))}
+            {const count = $derived(
+              boons.filter(
+                (b) => b.gods.includes(g.name) && (spoilers || !isHiddenBoon(b)),
+              ).length,
+            )}
+            {const isChaos = $derived(g.id === "chaos")}
+            {const accent = $derived(isChaos ? "#d63384" : "#e63946")}
+            {const hoverAccent = $derived(
+              isChaos ? "from-[#ff7ab8]/85" : "from-[#ff4d5e]/85",
+            )}
+            {const labelColor = $derived(
+              isChaos ? "text-[#ff7ab8]" : "text-[#ff5f6d]",
+            )}
+            <article
+              class="group relative flex w-full min-w-0 flex-col gap-1.5 overflow-hidden rounded-md border border-[#4a1723] border-l-[3px] bg-linear-to-b from-[#140b0e] to-[#080507] p-2 shadow-[0_2px_10px_rgba(0,0,0,0.6)] transition-all hover:border-[#e63946]/70 hover:shadow-[0_2px_16px_rgba(230,57,70,0.22)]"
+              style="border-left-color: {accent};"
+            >
+              <a
+                href={resolve(
+                  `/hades1/[section]?god=${encodeURIComponent(g.name)}`,
+                  { section: "boons" },
+                )}
+                class="absolute inset-0 z-0"
+                aria-label={`View ${g.name} boons`}
+              ></a>
+
+              <div
+                class="absolute top-0 bottom-0 left-0 z-10 w-0.5 bg-linear-to-b {hoverAccent} to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              ></div>
+
+              <div
+                class="pointer-events-none relative z-10 aspect-square w-full shrink-0 overflow-hidden rounded-lg border border-[#3d141f] bg-black shadow-[0_0_15px_rgba(0,0,0,0.85)]"
+              >
+                <LazyEnhancedImg
+                  load={() => loadHades1Asset("gods", g.id)}
+                  alt="{g.name} portrait"
+                  class="h-full w-full object-contain object-bottom p-1"
+                  placeholderClass="h-full w-full bg-[#120b0f]"
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 220px"
+                />
+                <div
+                  class="pointer-events-none absolute inset-0 rounded-lg shadow-[inset_0_0_14px_rgba(0,0,0,0.75)]"
+                ></div>
+              </div>
+
+              <div
+                class="pointer-events-none relative z-10 flex min-w-0 flex-1 flex-col gap-1.5"
+              >
+                <div>
+                  <span
+                    class="mb-0.5 block text-[0.62rem] leading-tight uppercase tracking-widest {labelColor}"
+                  >
+                    {isChaos ? "Primordial" : "Olympian"}
+                  </span>
+                  <h2
+                    class="m-0 font-serif text-base leading-tight uppercase tracking-wide text-[#ffe184] drop-shadow-sm sm:text-lg"
+                  >
+                    {g.name}
+                  </h2>
+                  <p
+                    class="mt-0.5 mb-0 line-clamp-2 font-sans text-xs leading-snug text-[#dcd0bf]"
+                  >
+                    {g.effect}
+                  </p>
+                </div>
+
+                <div class="h-px w-full bg-white/10"></div>
+
+                <div class="pointer-events-auto flex flex-col gap-1">
+                  {#if gift}
+                    <a
+                      href={resolve("/hades1/[section]", {
+                        section: gift.companion ? "companions" : "keepsakes",
+                      })}
+                      class="relative z-20 flex min-w-0 items-center justify-between gap-1.5 rounded border border-[#4a1723] bg-[#0a0709] px-2 py-1 shadow-[inset_0_1px_0_rgba(255,209,92,0.06)] transition-colors hover:border-[#ffd15c]/60 hover:bg-[#260911]"
+                    >
+                      <span
+                        class="shrink-0 font-sans text-[0.6rem] font-semibold uppercase tracking-widest text-[#ff5f6d]"
+                      >
+                        {gift.companion ? "Companion" : "Keepsake"}
+                      </span>
+                      <span
+                        class="truncate text-right font-sans text-xs font-medium text-[#ffe184]"
+                      >
+                        {gift.name}
+                      </span>
+                    </a>
+                  {/if}
+
+                  {#if g.curse}
+                    <a
+                      href={resolve("/hades1/[section]", {
+                        section: "curses",
+                      })}
+                      class="relative z-20 flex min-w-0 items-center justify-between gap-1.5 rounded border border-[#4a1723] bg-[#0a0709] px-2 py-1 shadow-[inset_0_1px_0_rgba(255,209,92,0.06)] transition-colors hover:border-[#ffd15c]/60 hover:bg-[#260911]"
+                    >
+                      <span
+                        class="shrink-0 font-sans text-[0.6rem] font-semibold uppercase tracking-widest text-[#ff5f6d]"
+                      >
+                        Curse
+                      </span>
+                      <span
+                        class="truncate text-right font-sans text-xs font-medium text-[#ffe184]"
+                      >
+                        {g.curse}
+                      </span>
+                    </a>
+                  {/if}
+
+                  <a
+                    href={resolve(
+                      `/hades1/[section]?god=${encodeURIComponent(g.name)}`,
+                      { section: "boons" },
+                    )}
+                    class="relative z-20 flex min-w-0 items-center justify-between gap-1.5 rounded border border-[#7d2536] bg-[#14090d] px-2 py-1 transition-colors hover:border-[#ffd15c] hover:bg-[#4a0e1b]"
+                  >
+                    <span
+                      class="shrink-0 font-sans text-[0.6rem] font-semibold uppercase tracking-widest text-[#c4b3a3]"
+                    >
+                      Boons
+                    </span>
+                    <span
+                      class="truncate text-right font-sans text-xs font-semibold text-[#ffe184]"
+                    >
+                      {count} boons →
+                    </span>
+                  </a>
+                </div>
+              </div>
+            </article>
+          {:else}
+            <p class="col-span-full py-8 text-center font-sans text-sm text-[#c4b3a3]">
+              No matching god.
+            </p>
+          {/each}
+        </div>
       {:else}
         <Build bind:plan {section} {spoilers} preview={!!incoming} />
         <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-[#4a1723] pt-3">
@@ -382,44 +541,6 @@
           {/if}
         </div>
       {/if}
-
-      <details
-        class="mt-4 rounded-md border border-[#4a1723] bg-[#0a0709] px-3 py-2 font-sans text-xs text-[#c4b3a3]"
-      >
-        <summary
-          class="cursor-pointer text-[0.65rem] font-semibold uppercase tracking-widest text-[#ffd15c] underline decoration-[#ffd15c]/45 underline-offset-2"
-        >
-          Sources and coverage
-        </summary>
-        <p class="mt-2 leading-relaxed">
-          English, normal mode. Costs and boon requirements were checked against
-          Hades on Steam (build 10929685). Ranges show possible base rolls
-          before rounding and Pom upgrades. Story events and other run
-          conditions can also affect offers.
-        </p>
-        <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-          {#each sources as source (source[1])}
-            <a
-              href={"https://justgameguides.com/game/hades/" + source[1]}
-              class="text-[#ffd15c] underline decoration-[#ffd15c]/45 underline-offset-2 hover:text-[#ffe184]"
-            >
-              {source[0]}
-            </a>
-          {/each}
-          <a
-            href="https://github.com/mikemerin/HadesTracker/tree/master/src/data"
-            class="text-[#ffd15c] underline decoration-[#ffd15c]/45 underline-offset-2 hover:text-[#ffe184]"
-          >
-            Prerequisites and exclusions
-          </a>
-          <a
-            href="https://www.supergiantgames.com/blog/hades-updates/"
-            class="text-[#ffd15c] underline decoration-[#ffd15c]/45 underline-offset-2 hover:text-[#ffe184]"
-          >
-            Supergiant patch notes
-          </a>
-        </div>
-      </details>
     </div>
   </section>
 {:else}
@@ -477,78 +598,6 @@
       unlockDisabled={!!incoming || invalidUnlocks}
       onToggleUnlock={toggleUnlocked}
     />
-  {:else if section === "gods" || section === "curses"}
-    {#if god}<a href={resolve("/hades1/[section]", { section: "gods" })}>
-        All gods
-      </a>{/if}
-    <div class="tiles">
-      {#each gods.filter((g) => (!god || god === g.name) && (section !== "curses" || g.curse)) as g (g.id)}
-        {const gift = $derived(gifts.find((x) => x.giver === g.name))}
-        {const count = $derived(
-          boons.filter(
-            (b) => b.gods.includes(g.name) && (spoilers || !isHiddenBoon(b)),
-          ).length,
-        )}
-        <article class="tile">
-          <div class="flex items-start gap-3">
-            <ArtImg
-              category="gods"
-              id={g.id}
-              alt="{g.name} portrait"
-              sizeClass="h-20 w-20 sm:h-24 sm:w-24"
-              fit="contain"
-              positionClass="object-top"
-              bgClass="bg-black/60"
-              sizes="96px"
-            />
-            <div class="min-w-0 flex-1">
-              <small>{g.curse || "Boons"}</small>
-              <h2>
-                <a
-                  href={resolve(
-                    `/hades1/[section]?god=${encodeURIComponent(g.name)}`,
-                    { section: "gods" },
-                  )}
-                >
-                  {g.name}
-                </a>
-              </h2>
-              <p>{g.effect}</p>
-            </div>
-          </div>
-          {#if gift}
-            <div class="mt-2 flex items-center gap-2 border-t border-[#4d1724] pt-2">
-              <ArtImg
-                category="keepsakes"
-                id={gift.id}
-                alt={gift.name}
-                sizeClass="h-9 w-9"
-                fit="contain"
-                bgClass="bg-black/70"
-                paddingClass="p-0.5"
-                sizes="36px"
-              />
-              <a
-                href={resolve("/hades1/[section]", {
-                  section: gift.companion ? "companions" : "keepsakes",
-                })}
-              >
-                {gift.name}
-              </a>
-            </div>
-          {/if}
-          <a
-            class="mt-2 inline-block"
-            href={resolve(
-              `/hades1/[section]?god=${encodeURIComponent(g.name)}`,
-              { section: "boons" },
-            )}
-          >
-            View {count} boons →
-          </a>
-        </article>
-      {:else}<p>No matching god.</p>{/each}
-    </div>
   {:else if section === "keepsakes" || section === "companions"}
     {#if section === "companions"}<p>
         Raise a summon from one to five uses per run with 1, 2, 3 and 4
@@ -710,28 +759,6 @@
   {#if section === "pact" || section === "mirror"}
     <Build bind:plan {section} {spoilers} preview={!!incoming} />
   {/if}
-  <details>
-    <summary>Sources and coverage</summary>
-    <p>
-      English, normal mode. Costs and boon requirements were checked against
-      Hades on Steam (build 10929685). Ranges show possible base rolls before
-      rounding and Pom upgrades. Story events and other run conditions can also
-      affect offers.
-    </p>
-    <div class="bar">
-      {#each sources as source (source[1])}<a
-          href={"https://justgameguides.com/game/hades/" + source[1]}
-        >
-          {source[0]}
-        </a>{/each}
-      <a href="https://github.com/mikemerin/HadesTracker/tree/master/src/data">
-        Prerequisites and exclusions
-      </a>
-      <a href="https://www.supergiantgames.com/blog/hades-updates/">
-        Supergiant patch notes
-      </a>
-    </div>
-  </details>
 </section>
 {/if}
 
