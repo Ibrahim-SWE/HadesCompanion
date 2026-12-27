@@ -1,11 +1,21 @@
 <script lang="ts">
   import { browser } from "$app/env";
   import { page } from "$app/state";
-  import { goto } from "$app/navigation";
+  import { replaceState } from "$app/navigation";
   import { resolve } from "$app/paths";
+  import { onMount } from "svelte";
   import { SITE_ORIGIN } from "#lib/seo.ts";
   import BoonImg from "./BoonImg.svelte";
-  import { boons, gods, reverse, type Boon } from "./catalog.ts";
+  import { boons, reverse, type Boon } from "./catalog.ts";
+  import { H1_BOON_GODS, H1_BOON_TYPES } from "./boons-filter-registry.ts";
+  import {
+    buildH1BoonFilterReplaceHref,
+    buildH1ShareSummary,
+    buildH1ShareUrl,
+    h1BoonFilterUrlMatchesState,
+    parseH1BoonFiltersFromSearchParams,
+    type H1BoonFilterState,
+  } from "./boons-filter-url.ts";
   import { CORE_SLOTS, boonConflict, type Plan } from "./plan.ts";
   import { isHiddenBoon, isHiddenRef, maskRef } from "./spoilers.ts";
 
@@ -17,77 +27,181 @@
     spoilers: boolean;
   } = $props();
 
-  const query = $derived(
-    browser
-      ? (page.shallow?.url ?? page.url).searchParams
-      : new URLSearchParams(),
-  );
-  const kind = $derived(query.get("kind") ?? "");
-  const god = $derived(query.get("god") ?? "");
-  const search = $derived(query.get("q") ?? "");
-  const castParam = $derived(query.get("cast") ?? "");
-  const duoFilter = $derived(parseTri(query.get("duo"), kind === "Duo"));
-  const legendaryFilter = $derived(
-    parseTri(query.get("legendary"), kind === "Legendary"),
-  );
-  const coreFilter = $derived(parseTri(query.get("core"), false));
-  const castFilter = $derived(
-    castParam === "1"
-      ? true
-      : castParam === "0"
-        ? false
-        : castParam === "standard" || castParam === "shield"
-          ? true
-          : null,
-  );
-  const flareFilter = $derived(
-    parseTri(query.get("flare"), castParam === "shield"),
+  let selectedGods: string[] = $state([]);
+  let selectedTypes: string[] = $state([]);
+  let coreFilter: boolean | null = $state(null);
+  let duoFilter: boolean | null = $state(null);
+  let legendaryFilter: boolean | null = $state(null);
+  let castFilter: boolean | null = $state(null);
+  let flareFilter: boolean | null = $state(null);
+  let searchQuery = $state("");
+  let urlSyncSearchQuery = $state("");
+  let syncingFromUrl = false;
+  let syncingToUrl = false;
+  let searchDebounceTimer: ReturnType<typeof setTimeout> | undefined;
+
+  let shareOpen = $state(false);
+  let linkCopied = $state(false);
+  let copyError = $state(false);
+
+  const visibleBoons = $derived(
+    boons.filter((b) => spoilers || !isHiddenBoon(b)),
   );
 
-  function parseTri(raw: string | null, impliedTrue: boolean): boolean | null {
-    if (raw === "1") return true;
-    if (raw === "0") return false;
-    return impliedTrue ? true : null;
+  function getFilterState(search = urlSyncSearchQuery): H1BoonFilterState {
+    return {
+      selectedGods,
+      selectedTypes,
+      coreFilter,
+      duoFilter,
+      legendaryFilter,
+      castFilter,
+      flareFilter,
+      searchQuery: search,
+    };
   }
 
-  function cycleTriParam(key: string, current: boolean | null) {
-    const url = new URL((page.shallow?.url ?? page.url).href);
-    // Keep URL clean when transitioning from legacy ?kind=Duo / ?kind=Legendary / ?cast=standard|shield
-    if (key === "duo" && url.searchParams.get("kind") === "Duo") {
-      url.searchParams.delete("kind");
-    }
-    if (key === "legendary" && url.searchParams.get("kind") === "Legendary") {
-      url.searchParams.delete("kind");
-    }
-    if (
-      key === "cast" &&
-      (url.searchParams.get("cast") === "standard" ||
-        url.searchParams.get("cast") === "shield")
-    ) {
-      url.searchParams.delete("cast");
-    }
-    if (key === "flare" && url.searchParams.get("cast") === "shield") {
-      url.searchParams.delete("cast");
+  function applyFilterState(state: H1BoonFilterState) {
+    selectedGods = state.selectedGods;
+    selectedTypes = state.selectedTypes;
+    coreFilter = state.coreFilter;
+    duoFilter = state.duoFilter;
+    legendaryFilter = state.legendaryFilter;
+    castFilter = state.castFilter;
+    flareFilter = state.flareFilter;
+    searchQuery = state.searchQuery;
+    urlSyncSearchQuery = state.searchQuery;
+  }
+
+  function isBoonsPath(pathname: string): boolean {
+    return pathname === "/hades1/boons" || pathname.endsWith("/hades1/boons");
+  }
+
+  function hydrateFromPageUrl() {
+    if (!browser || syncingToUrl) return;
+    const location = new URL(window.location.href);
+    if (!isBoonsPath(location.pathname)) return;
+
+    if (searchDebounceTimer) {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = undefined;
     }
 
-    const next = current === null ? true : current === true ? false : null;
-    if (next === true) url.searchParams.set(key, "1");
-    else if (next === false) url.searchParams.set(key, "0");
-    else url.searchParams.delete(key);
+    syncingFromUrl = true;
+    applyFilterState(parseH1BoonFiltersFromSearchParams(location.searchParams));
+    syncingFromUrl = false;
+  }
 
-    void goto(
+  $effect(() => {
+    if (!browser || syncingToUrl) return;
+    void page.url.pathname;
+    void page.url.search;
+    hydrateFromPageUrl();
+  });
+
+  onMount(() => {
+    hydrateFromPageUrl();
+
+    const onPopState = () => {
+      queueMicrotask(() => {
+        if (isBoonsPath(window.location.pathname)) {
+          hydrateFromPageUrl();
+        }
+      });
+    };
+
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  });
+
+  function pushFiltersToUrl() {
+    if (!browser || syncingFromUrl || syncingToUrl) return;
+    const state = getFilterState();
+    const location = new URL(window.location.href);
+    if (!isBoonsPath(location.pathname)) return;
+    if (h1BoonFilterUrlMatchesState(state, location)) return;
+
+    syncingToUrl = true;
+    const href = buildH1BoonFilterReplaceHref(state, "/hades1/boons");
+    const search = href.includes("?") ? href.slice(href.indexOf("?")) : "";
+    replaceState(
       resolve(
-        url.search
-          ? `/hades1/[section]${url.search as `?${string}`}`
+        search
+          ? `/hades1/[section]${search as `?${string}`}`
           : "/hades1/[section]",
         { section: "boons" },
       ),
-      {
-        replace: true,
-        shallow: true,
-        reset: false,
-      },
+      {},
     );
+    syncingToUrl = false;
+  }
+
+  function syncSearchNow() {
+    if (searchDebounceTimer) {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = undefined;
+    }
+    urlSyncSearchQuery = searchQuery;
+  }
+
+  $effect(() => {
+    if (!browser) return;
+
+    const query = searchQuery;
+    if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+      urlSyncSearchQuery = query;
+      searchDebounceTimer = undefined;
+      if (!syncingFromUrl) pushFiltersToUrl();
+    }, 300);
+
+    return () => {
+      if (searchDebounceTimer) {
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = undefined;
+      }
+    };
+  });
+
+  function commitFilterChange(mutate: () => void) {
+    syncSearchNow();
+    mutate();
+    pushFiltersToUrl();
+  }
+
+  function cycleTriState(
+    current: boolean | null,
+    set: (value: boolean | null) => void,
+  ) {
+    commitFilterChange(() =>
+      set(current === null ? true : current === true ? false : null),
+    );
+  }
+
+  function setGodFilter(god: string) {
+    commitFilterChange(() => {
+      selectedGods = god ? [god] : [];
+    });
+  }
+
+  function setTypeFilter(type: string) {
+    commitFilterChange(() => {
+      selectedTypes = type ? [type] : [];
+    });
+  }
+
+  function clearFilters() {
+    commitFilterChange(() => {
+      selectedGods = [];
+      selectedTypes = [];
+      coreFilter = null;
+      duoFilter = null;
+      legendaryFilter = null;
+      castFilter = null;
+      flareFilter = null;
+      searchQuery = "";
+    });
+    shareOpen = false;
   }
 
   function getToggleStyles(state: boolean | null): string {
@@ -100,48 +214,6 @@
     return "border-[#6b4934] bg-[#211917] text-[#d4bfac] hover:border-[#ffbe70]/50";
   }
 
-  let shareOpen = $state(false);
-  let linkCopied = $state(false);
-  let copyError = $state(false);
-
-  const visibleBoons = $derived(
-    boons.filter((b) => spoilers || !isHiddenBoon(b)),
-  );
-
-  const allKinds = $derived([...new Set(boons.map((b) => b.kind))]);
-
-  function filter(key: string, value: string) {
-    const url = new URL((page.shallow?.url ?? page.url).href);
-    if (value) url.searchParams.set(key, value);
-    else url.searchParams.delete(key);
-    if (key === "kind") {
-      if (value === "Duo") url.searchParams.delete("duo");
-      if (value === "Legendary") url.searchParams.delete("legendary");
-    }
-    void goto(
-      resolve(
-        url.search
-          ? `/hades1/[section]${url.search as `?${string}`}`
-          : "/hades1/[section]",
-        { section: "boons" },
-      ),
-      {
-        replace: true,
-        shallow: true,
-        reset: false,
-      },
-    );
-  }
-
-  function clearFilters() {
-    void goto(resolve("/hades1/[section]", { section: "boons" }), {
-      replace: true,
-      shallow: true,
-      reset: false,
-    });
-    shareOpen = false;
-  }
-
   function clickOutside(handler: () => void) {
     return (node: HTMLElement) => {
       const handleClick = (event: MouseEvent) => {
@@ -152,35 +224,16 @@
     };
   }
 
-  function getShareUrl(): string {
-    const current = browser ? (page.shallow?.url ?? page.url) : null;
-    if (!current) return `${SITE_ORIGIN}/hades1/boons`;
-    return `${SITE_ORIGIN}${current.pathname}${current.search}`;
-  }
-
-  function getShareSummary(): string {
-    const parts: string[] = [];
-    if (god) parts.push(god);
-    if (kind) parts.push(kind);
-    if (duoFilter === true) parts.push("Duo");
-    if (duoFilter === false) parts.push("No Duo");
-    if (legendaryFilter === true) parts.push("Legendary");
-    if (legendaryFilter === false) parts.push("No Legendary");
-    if (coreFilter === true) parts.push("Core");
-    if (coreFilter === false) parts.push("No Core");
-    if (castFilter === true) parts.push("Cast");
-    if (castFilter === false) parts.push("No Cast");
-    if (flareFilter === true) parts.push("Flare");
-    if (flareFilter === false) parts.push("No Flare");
-    if (search.trim()) parts.push(`"${search.trim()}"`);
-    const prefix = parts.length ? `${parts.join(" · ")} — ` : "";
-    return `${prefix}${results.length} Hades boons`;
+  function getLiveShareState(): H1BoonFilterState {
+    return getFilterState(searchQuery);
   }
 
   async function copyShareLink() {
     copyError = false;
     try {
-      await navigator.clipboard.writeText(getShareUrl());
+      await navigator.clipboard.writeText(
+        buildH1ShareUrl(getLiveShareState(), SITE_ORIGIN),
+      );
       linkCopied = true;
       shareOpen = false;
       setTimeout(() => {
@@ -195,8 +248,9 @@
   }
 
   function shareOn(target: "reddit" | "x") {
-    const url = getShareUrl();
-    const text = getShareSummary();
+    const state = getLiveShareState();
+    const url = buildH1ShareUrl(state, SITE_ORIGIN);
+    const text = buildH1ShareSummary(state, results.length);
     const shareUrl =
       target === "reddit"
         ? `https://www.reddit.com/submit?url=${encodeURIComponent(url)}&title=${encodeURIComponent(text)}`
@@ -205,13 +259,18 @@
     shareOpen = false;
   }
 
-  const results = $derived(
-    visibleBoons.filter((b) => {
+  const results = $derived.by(() => {
+    const godsSet = selectedGods.length > 0 ? new Set(selectedGods) : null;
+    const typesSet = selectedTypes.length > 0 ? new Set(selectedTypes) : null;
+    const needle = searchQuery.trim().toLowerCase();
+    const searchWords = needle ? needle.split(/\s+/) : null;
+
+    return visibleBoons.filter((b) => {
       const isFlare = b.needs.some((group) =>
         group.options.includes("Aspect of Beowulf"),
       );
-      if (god && !b.gods.includes(god)) return false;
-      if (kind && b.kind !== kind) return false;
+      if (godsSet && !b.gods.some((g) => godsSet.has(g))) return false;
+      if (typesSet && !typesSet.has(b.kind)) return false;
       if (duoFilter !== null && (b.kind === "Duo") !== duoFilter) return false;
       if (
         legendaryFilter !== null &&
@@ -222,39 +281,30 @@
       if (coreFilter !== null && CORE_SLOTS.has(b.kind) !== coreFilter) {
         return false;
       }
-      if (castParam === "standard" || castParam === "shield") {
-        if (b.kind !== "Cast") return false;
-        if (castParam === "shield" ? !spoilers || !isFlare : isFlare) {
-          return false;
-        }
-      } else {
-        if (castFilter !== null && (b.kind === "Cast") !== castFilter) {
-          return false;
-        }
-        if (flareFilter !== null && isFlare !== flareFilter) {
-          return false;
-        }
+      if (castFilter !== null && (b.kind === "Cast") !== castFilter) {
+        return false;
       }
-      const needle = search.trim().toLowerCase();
-      if (!needle) return true;
-      return `${b.name} ${b.gods.join(" ")} ${b.kind} ${b.effect} ${b.stat}`
-        .toLowerCase()
-        .includes(needle);
-    }),
-  );
+      if (flareFilter !== null && isFlare !== flareFilter) {
+        return false;
+      }
+      if (searchWords) {
+        const text =
+          `${b.name} ${b.gods.join(" ")} ${b.kind} ${b.effect} ${b.stat}`.toLowerCase();
+        if (!searchWords.every((word) => text.includes(word))) return false;
+      }
+      return true;
+    });
+  });
 
   const hasActiveFilters = $derived(
-    Boolean(
-      god ||
-        kind ||
-        castParam ||
-        duoFilter !== null ||
-        legendaryFilter !== null ||
-        coreFilter !== null ||
-        castFilter !== null ||
-        flareFilter !== null ||
-        search.trim(),
-    ),
+    selectedGods.length > 0 ||
+      selectedTypes.length > 0 ||
+      coreFilter !== null ||
+      duoFilter !== null ||
+      legendaryFilter !== null ||
+      castFilter !== null ||
+      flareFilter !== null ||
+      searchQuery.trim().length > 0,
   );
 
   function conflict(b: Boon & { id: string }): string | null {
@@ -392,7 +442,11 @@
   {/each}
 {/snippet}
 
-{#snippet triFilter(key: string, label: string, value: boolean | null)}
+{#snippet triFilter(
+  label: string,
+  value: boolean | null,
+  set: (value: boolean | null) => void,
+)}
   <button
     type="button"
     aria-pressed={value === true ? "true" : value === false ? "mixed" : "false"}
@@ -402,7 +456,7 @@
         ? 'excluded'
         : 'any'}"
     class="{filterChip} cursor-pointer {getToggleStyles(value)}"
-    onclick={() => cycleTriParam(key, value)}
+    onclick={() => cycleTriState(value, set)}
   >
     <span class="text-[0.65rem] uppercase tracking-widest">{label}</span>
   </button>
@@ -426,15 +480,16 @@
     <div class="relative">
       <select
         aria-label="God"
-        value={god}
-        onchange={(e) => filter("god", e.currentTarget.value)}
-        class="{filterChip} cursor-pointer pr-6 font-sans text-[0.65rem] uppercase tracking-widest focus:border-[#ffbe70] focus:ring-1 focus:ring-[#ffbe70]/60 focus:outline-none sm:text-xs {god
+        value={selectedGods[0] ?? ""}
+        onchange={(e) => setGodFilter(e.currentTarget.value)}
+        class="{filterChip} cursor-pointer pr-6 font-sans text-[0.65rem] uppercase tracking-widest focus:border-[#ffbe70] focus:ring-1 focus:ring-[#ffbe70]/60 focus:outline-none sm:text-xs {selectedGods.length >
+        0
           ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96] shadow-[inset_0_1px_0_rgba(255,190,112,0.15)]'
           : 'border-[#6b4934] bg-[#211917] text-[#eed8ac] hover:border-[#ffbe70]/50'}"
       >
         <option value="">All gods</option>
-        {#each gods as g (g.id)}
-          <option value={g.name}>{g.name}</option>
+        {#each H1_BOON_GODS as god (god)}
+          <option value={god}>{god}</option>
         {/each}
       </select>
     </div>
@@ -448,33 +503,37 @@
         type="search"
         placeholder="Search boons..."
         aria-label="Search boons"
-        value={search}
-        oninput={(e) => filter("q", e.currentTarget.value)}
+        bind:value={searchQuery}
       />
     </label>
 
     <div class="relative">
       <select
         aria-label="Type"
-        value={kind}
-        onchange={(e) => filter("kind", e.currentTarget.value)}
-        class="{filterChip} cursor-pointer pr-6 font-sans text-[0.65rem] uppercase tracking-widest focus:border-[#ffbe70] focus:ring-1 focus:ring-[#ffbe70]/60 focus:outline-none sm:text-xs {kind
+        value={selectedTypes[0] ?? ""}
+        onchange={(e) => setTypeFilter(e.currentTarget.value)}
+        class="{filterChip} cursor-pointer pr-6 font-sans text-[0.65rem] uppercase tracking-widest focus:border-[#ffbe70] focus:ring-1 focus:ring-[#ffbe70]/60 focus:outline-none sm:text-xs {selectedTypes.length >
+        0
           ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96] shadow-[inset_0_1px_0_rgba(255,190,112,0.15)]'
           : 'border-[#6b4934] bg-[#211917] text-[#eed8ac] hover:border-[#ffbe70]/50'}"
       >
         <option value="">All types</option>
-        {#each allKinds as type (type)}
+        {#each H1_BOON_TYPES as type (type)}
           <option value={type}>{type}</option>
         {/each}
       </select>
     </div>
 
-    {@render triFilter("duo", "Duo", duoFilter)}
-    {@render triFilter("legendary", "Legendary", legendaryFilter)}
-    {@render triFilter("core", "Core", coreFilter)}
-    {@render triFilter("cast", "Cast", castFilter)}
+    {@render triFilter("Duo", duoFilter, (v) => (duoFilter = v))}
+    {@render triFilter(
+      "Legendary",
+      legendaryFilter,
+      (v) => (legendaryFilter = v),
+    )}
+    {@render triFilter("Core", coreFilter, (v) => (coreFilter = v))}
+    {@render triFilter("Cast", castFilter, (v) => (castFilter = v))}
     {#if spoilers}
-      {@render triFilter("flare", "Beowulf Flare", flareFilter)}
+      {@render triFilter("Beowulf Flare", flareFilter, (v) => (flareFilter = v))}
     {/if}
 
     <button
@@ -539,7 +598,7 @@
       No boons match
     </p>
     <p class="mt-1.5 font-sans text-sm text-[#c8af9a]">
-      {castParam === "shield" && !spoilers
+      {flareFilter === true && !spoilers
         ? "Show spoilers to see casts for the hidden shield aspect."
         : "Try adjusting your search or filters."}
     </p>
@@ -589,7 +648,7 @@
               ? `Conflicts with ${maskRef(blocked, spoilers)}`
               : "Add to build"}
           onclick={() => toggle(b.id)}
-          class="absolute top-2 right-2 z-20 flex h-7 w-7 items-center justify-center rounded-md border font-mono text-sm font-bold leading-none transition-all {added
+          class="absolute top-2 right-2 z-20 flex h-7 w-7 items-center justify-center rounded-md border font-mono text-sm leading-none font-bold transition-all {added
             ? 'cursor-pointer border-[#ffbe70] bg-[#52241c] text-[#ffdf96] shadow-[0_0_8px_rgba(255,190,112,0.2)] hover:bg-[#662c22]'
             : blocked
               ? 'cursor-default border-[#4a242b] bg-[#1a0d10] text-[#b88d94] opacity-70'
@@ -610,7 +669,7 @@
                 <button
                   type="button"
                   class="cursor-pointer underline-offset-2 transition-colors hover:text-[#ffdf96] hover:underline"
-                  onclick={() => filter("god", g)}
+                  onclick={() => setGodFilter(g)}
                 >
                   {g}
                 </button>
@@ -750,7 +809,6 @@
               </div>
             </details>
           {/if}
-
         </div>
       </article>
     {/each}

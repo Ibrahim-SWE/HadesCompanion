@@ -64,6 +64,14 @@ test("spoilers, weapon filter mode, Routine Inspection, and Pact reset behave cl
   ).toBeVisible();
   await page.getByRole("button", { name: "Reveal hidden aspect" }).click();
   await expect(page.getByText("Aspect of Arthur")).toBeVisible();
+  // Whole-card click unlocks the aspect
+  const arthurCard = page
+    .locator("article")
+    .filter({ hasText: "Aspect of Arthur" });
+  await arthurCard.getByRole("heading", { name: "Aspect of Arthur" }).click();
+  await expect(arthurCard).toHaveAttribute("aria-pressed", "true");
+  await arthurCard.getByRole("heading", { name: "Aspect of Arthur" }).click();
+  await expect(arthurCard).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: "Hide" }).click();
   await expect(page.getByText("Aspect of Arthur")).toBeHidden();
 
@@ -85,7 +93,7 @@ test("spoilers, weapon filter mode, Routine Inspection, and Pact reset behave cl
     page.getByRole("button", { name: "Hide" }).first(),
   ).toBeVisible();
   await page.getByRole("button", { name: "Hide" }).first().click();
-  await page.getByRole("checkbox", { name: "Unlocked" }).first().check();
+  await page.locator("article[role='button']").first().click();
   await expect(page.getByText(/1 \/ \d+ unlocked/)).toBeVisible();
   await page.getByRole("button", { name: "Unlocked", exact: true }).click();
   await expect(page.locator("article")).toHaveCount(1);
@@ -189,22 +197,25 @@ test("filtered unlocks survive switching gifts and reloading", async ({
   page,
 }) => {
   await page.goto("/hades1/keepsakes");
-  const first = page.getByRole("checkbox", { name: "Unlocked" }).first();
-  await first.check();
+  const firstCard = page.locator("article[role='button']").first();
+  await firstCard.locator("h2").click();
   await page.getByRole("searchbox").fill("Lucky Tooth");
-  await first.check();
+  await page.locator("article[role='button']").first().locator("h2").click();
   await page.goto("/hades1/companions");
   await page.getByLabel("Show spoilers").check();
-  await first.check();
+  await page.locator("article[role='button']").first().locator("h2").click();
   await page.goto("/hades1/keepsakes");
   await expect(page.getByText(/2 \/ \d+ unlocked/)).toBeVisible();
   await page.getByRole("button", { name: "Unlocked", exact: true }).click();
-  await first.click();
+  await firstCard.locator("h2").click();
   await expect(page.locator("article")).toHaveCount(1);
   await page.reload();
   await expect(page.getByText(/1 \/ \d+ unlocked/)).toBeVisible();
   await page.goto("/hades1/companions");
-  await expect(first).toBeChecked();
+  await expect(page.locator("article[role='button']").first()).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
 test("aspect changes respect casts and hidden upgrades stay discoverable", async ({
@@ -296,16 +307,19 @@ test("roll ranges, shared casts and Arcana titles match the catalog", async ({
   await page.goto("/hades1/boons?q=Divine%20Strike");
   await expect(page.getByRole("searchbox")).toHaveValue("Divine Strike");
   await expect(page.getByText(/52–60%/)).toBeVisible();
-  // Tri-state Legendary filter cycles: any -> included -> excluded -> any
+  // Tri-state Legendary filter cycles: any -> included -> excluded -> any using ?f=
   await page.goto("/hades1/boons");
   const legBtn = page.getByRole("button", { name: /^Legendary:/ });
   await expect(legBtn).toHaveAttribute("aria-pressed", "false");
   await legBtn.click();
   await expect(legBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/\/hades1\/boons\?f=[0-9a-z]+/);
   await legBtn.click();
   await expect(legBtn).toHaveAttribute("aria-pressed", "mixed");
+  await expect(page).toHaveURL(/\/hades1\/boons\?f=[0-9a-z]+/);
   await legBtn.click();
   await expect(legBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(page).toHaveURL(/\/hades1\/boons$/);
   await expect(
     page.getByRole("combobox", { name: "Cast variant" }),
   ).toHaveCount(0);
@@ -353,7 +367,7 @@ test("a damaged build stays untouched until reset and does not block unlocks", a
   await page.evaluate(() => localStorage.setItem("hades1:plan", "1.damaged"));
   await page.goto("/hades1/keepsakes");
   await expect(page.getByText(/saved build could not be read/)).toBeVisible();
-  await page.getByRole("checkbox", { name: "Unlocked" }).first().check();
+  await page.locator("article[role='button']").first().locator("h2").click();
   await page.goto("/hades1/build");
   expect(await page.evaluate(() => localStorage.getItem("hades1:plan"))).toBe(
     "1.damaged",
@@ -362,7 +376,8 @@ test("a damaged build stays untouched until reset and does not block unlocks", a
   await page.getByRole("button", { name: "Confirm reset" }).click();
   await page.goto("/hades1/keepsakes");
   await expect(page.getByText(/saved build could not be read/)).toHaveCount(0);
-  await expect(
-    page.getByRole("checkbox", { name: "Unlocked" }).first(),
-  ).toBeChecked();
+  await expect(page.locator("article[role='button']").first()).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });

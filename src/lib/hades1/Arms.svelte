@@ -13,9 +13,59 @@
     plan = $bindable(),
     spoilers,
     mode,
-  }: { plan: Plan; spoilers: boolean; mode: "weapons" | "hammers" } = $props();
+    unlocked = [],
+    unlockDisabled = false,
+    onToggleUnlock,
+  }: {
+    plan: Plan;
+    spoilers: boolean;
+    mode: "weapons" | "hammers";
+    unlocked?: string[];
+    unlockDisabled?: boolean;
+    onToggleUnlock?: (id: string) => void;
+  } = $props();
+  let aspectFilter = $state<"all" | "unlocked" | "locked">("all");
   let search = $state("");
   let revealed = $state<string[]>([]);
+
+  function aspectUnlockId(weaponId: string, aspectName: string): string {
+    return `aspect:${weaponId}:${aspectName}`;
+  }
+
+  function isInteractiveTarget(target: EventTarget | null): boolean {
+    return (
+      target instanceof Element &&
+      Boolean(target.closest("a, button, summary, input, select, label"))
+    );
+  }
+
+  function handleAspectCardClick(e: MouseEvent, unlockId: string) {
+    if (unlockDisabled || !onToggleUnlock || isInteractiveTarget(e.target)) {
+      return;
+    }
+    onToggleUnlock(unlockId);
+  }
+
+  function handleAspectCardKeydown(e: KeyboardEvent, unlockId: string) {
+    if (e.target !== e.currentTarget || unlockDisabled || !onToggleUnlock) {
+      return;
+    }
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onToggleUnlock(unlockId);
+    }
+  }
+
+  const totalAspects = weapons.reduce((n, w) => n + w.aspects.length, 0);
+  const unlockedAspectsCount = $derived(
+    weapons.reduce(
+      (n, w) =>
+        n +
+        w.aspects.filter((a) => unlocked.includes(aspectUnlockId(w.id, a.name)))
+          .length,
+      0,
+    ),
+  );
   let prevSpoilers = false;
   $effect(() => {
     if (prevSpoilers && !spoilers) revealed = [];
@@ -142,6 +192,18 @@
   </div>
 {/if}
 {#if mode === "weapons"}
+  <div class="bar">
+    {#each [["all", "All"], ["unlocked", "Unlocked"], ["locked", "Locked"]] as [value, label] (value)}
+      <button
+        type="button"
+        aria-pressed={aspectFilter === value}
+        onclick={() => (aspectFilter = value as "all" | "locked" | "unlocked")}
+      >
+        {label}
+      </button>
+    {/each}
+    <span class="metric">{unlockedAspectsCount} / {totalAspects} unlocked</span>
+  </div>
   {#each weapons.filter((w) => !id || id === w.id) as w (w.id)}
     <div class="bar">
       <ArtImg
@@ -163,7 +225,12 @@
       </a>
     </div>
     <div class="tiles">
-      {#each w.aspects as a (a.name)}
+      {#each w.aspects.filter((a) => {
+        const isUnlocked = unlocked.includes(aspectUnlockId(w.id, a.name));
+        if (aspectFilter === "unlocked" && !isUnlocked) return false;
+        if (aspectFilter === "locked" && isUnlocked) return false;
+        return true;
+      }) as a (a.name)}
         {const equipped = $derived(
           plan.weapon === w.id && plan.aspect === a.name,
         )}
@@ -175,8 +242,35 @@
         {const conflict = $derived(
           equipmentConflict(plan, { weapon: w.id, aspect: a.name }),
         )}
-        <article class="tile">
-          {#if a.hidden && !spoilers && !revealed.includes(a.name)}
+        {const unlockId = $derived(aspectUnlockId(w.id, a.name))}
+        {const isUnlocked = $derived(unlocked.includes(unlockId))}
+        {const isRevealed = $derived(
+          !a.hidden || spoilers || revealed.includes(a.name),
+        )}
+        {const canToggle = $derived(
+          isRevealed && !unlockDisabled && Boolean(onToggleUnlock),
+        )}
+        <article
+          class={[
+            "tile transition-all",
+            canToggle && "cursor-pointer",
+            isRevealed && isUnlocked
+              ? "border-l-[3px] border-l-[#ffbe70] bg-linear-to-r from-[#2e1c14] to-[#1d1412] shadow-[0_0_12px_rgba(255,190,112,0.12)]"
+              : isRevealed
+                ? "opacity-90 hover:border-[#d29459]/70"
+                : "",
+          ]}
+          role={isRevealed ? "button" : undefined}
+          tabindex={canToggle ? 0 : undefined}
+          aria-pressed={isRevealed ? isUnlocked : undefined}
+          aria-disabled={isRevealed && !canToggle ? "true" : undefined}
+          aria-label={isRevealed
+            ? `Aspect of ${a.name} — ${isUnlocked ? "unlocked, click to mark locked" : "locked, click to mark unlocked"}`
+            : undefined}
+          onclick={(e) => canToggle && handleAspectCardClick(e, unlockId)}
+          onkeydown={(e) => canToggle && handleAspectCardKeydown(e, unlockId)}
+        >
+          {#if !isRevealed}
             <button
               type="button"
               onclick={() => (revealed = [...revealed, a.name])}
@@ -195,7 +289,16 @@
                 sizes="72px"
               />
               <div class="min-w-0 flex-1">
-                <h2>Aspect of {a.name}</h2>
+                <div class="flex items-start justify-between gap-2">
+                  <h2>Aspect of {a.name}</h2>
+                  <span
+                    class="shrink-0 rounded-sm border px-1.5 py-0.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest {isUnlocked
+                      ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96]'
+                      : 'border-[#58352b] bg-[#1a1210] text-[#b59c87]'}"
+                  >
+                    {isUnlocked ? "✓ Unlocked" : "Locked"}
+                  </span>
+                </div>
                 <p>{a.effect}</p>
               </div>
             </div>

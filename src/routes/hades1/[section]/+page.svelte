@@ -211,6 +211,33 @@
     confirmingGiftReset = false;
   }
 
+  function toggleUnlocked(id: string) {
+    if (incoming || invalidUnlocks) return;
+    unlocked = unlocked.includes(id)
+      ? unlocked.filter((x) => x !== id)
+      : [...unlocked, id];
+  }
+
+  function isInteractiveTarget(target: EventTarget | null): boolean {
+    return (
+      target instanceof Element &&
+      Boolean(target.closest("a, button, summary, input, select, label"))
+    );
+  }
+
+  function handleCardClick(e: MouseEvent, id: string) {
+    if (isInteractiveTarget(e.target)) return;
+    toggleUnlocked(id);
+  }
+
+  function handleCardKeydown(e: KeyboardEvent, id: string) {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      toggleUnlocked(id);
+    }
+  }
+
   const giftTotal = $derived(
     gifts.filter((x) => x.companion === (section === "companions")).length,
   );
@@ -441,7 +468,14 @@
   {#if section === "pact" || section === "mirror"}
     <Planner bind:plan mode={section} />
   {:else if section === "weapons" || section === "hammers"}
-    <Arms bind:plan mode={section} {spoilers} />
+    <Arms
+      bind:plan
+      mode={section}
+      {spoilers}
+      {unlocked}
+      unlockDisabled={!!incoming || invalidUnlocks}
+      onToggleUnlock={toggleUnlocked}
+    />
   {:else if section === "gods" || section === "curses"}
     {#if god}<a href={resolve("/hades1/[section]", { section: "gods" })}>
         All gods
@@ -564,8 +598,34 @@
             ? equipmentConflict(plan, { keepsake: gift.id })
             : undefined,
         )}
-        <article class="tile">
-          {#if gift.hidden && !spoilers && !revealed.includes(gift.id)}
+        {const isUnlocked = $derived(unlocked.includes(gift.id))}
+        {const isRevealed = $derived(
+          !gift.hidden || spoilers || revealed.includes(gift.id),
+        )}
+        {const canToggle = $derived(
+          isRevealed && !incoming && !invalidUnlocks,
+        )}
+        <article
+          class={[
+            "tile transition-all",
+            canToggle && "cursor-pointer",
+            isRevealed && isUnlocked
+              ? "border-l-[3px] border-l-[#ffbe70] bg-linear-to-r from-[#2e1c14] to-[#1d1412] shadow-[0_0_12px_rgba(255,190,112,0.12)]"
+              : isRevealed
+                ? "opacity-90 hover:border-[#d29459]/70"
+                : "",
+          ]}
+          role={isRevealed ? "button" : undefined}
+          tabindex={canToggle ? 0 : undefined}
+          aria-pressed={isRevealed ? isUnlocked : undefined}
+          aria-disabled={isRevealed && !canToggle ? "true" : undefined}
+          aria-label={isRevealed
+            ? `${gift.name} — ${isUnlocked ? "unlocked, click to mark locked" : "locked, click to mark unlocked"}`
+            : undefined}
+          onclick={(e) => canToggle && handleCardClick(e, gift.id)}
+          onkeydown={(e) => canToggle && handleCardKeydown(e, gift.id)}
+        >
+          {#if !isRevealed}
             <button type="button" onclick={() => revealed.push(gift.id)}>
               Reveal {slot}
             </button>
@@ -581,7 +641,16 @@
                 sizes="72px"
               />
               <div class="min-w-0 flex-1">
-                <small>{gift.giver}</small>
+                <div class="flex items-center justify-between gap-2">
+                  <small>{gift.giver}</small>
+                  <span
+                    class="rounded-sm border px-1.5 py-0.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest {isUnlocked
+                      ? 'border-[#ffbe70]/70 bg-[#421f18] text-[#ffdf96]'
+                      : 'border-[#58352b] bg-[#1a1210] text-[#b59c87]'}"
+                  >
+                    {isUnlocked ? "✓ Unlocked" : "Locked"}
+                  </span>
+                </div>
                 <h2>{gift.name}</h2>
                 <p>{gift.effect}</p>
               </div>
@@ -620,17 +689,6 @@
                     ? "Remove " + maskRef(conflict, spoilers) + " first"
                     : "Equip"}
               </button>
-              <label>
-                <input
-                  type="checkbox"
-                  disabled={!!incoming || invalidUnlocks}
-                  checked={unlocked.includes(gift.id)}
-                  onchange={(e) =>
-                    (unlocked = e.currentTarget.checked
-                      ? [...unlocked, gift.id]
-                      : unlocked.filter((id) => id !== gift.id))}
-                /> Unlocked
-              </label>
               {#if gift.hidden && !spoilers}
                 <button
                   type="button"
