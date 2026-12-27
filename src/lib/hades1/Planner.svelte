@@ -2,6 +2,7 @@
   import { resolve } from "$app/paths";
   import { mirror, pact, reverse } from "./catalog.ts";
   import ArtImg from "./ArtImg.svelte";
+  import BoonHover from "./BoonHover.svelte";
   import { cost, presets, type Plan } from "./plan.ts";
   let { plan = $bindable(), mode }: { plan: Plan; mode: "pact" | "mirror" } =
     $props();
@@ -171,14 +172,16 @@
               {#if i}
                 ·
               {/if}
-              <a
-                href={resolve(
-                  `/hades1/[section]?q=${encodeURIComponent(name)}`,
-                  { section: "boons" },
-                )}
-              >
-                {name}
-              </a>
+              <BoonHover {name}>
+                <a
+                  href={resolve(
+                    `/hades1/[section]?q=${encodeURIComponent(name)}`,
+                    { section: "boons" },
+                  )}
+                >
+                  {name}
+                </a>
+              </BoonHover>
             {/each}
           </p>
         </details>

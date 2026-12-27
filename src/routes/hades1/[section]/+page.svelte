@@ -15,6 +15,7 @@
   } from "#lib/hades1/plan.ts";
   import { isHiddenBoon, isHiddenRef, maskRef } from "#lib/hades1/spoilers.ts";
   import Boons from "#lib/hades1/Boons.svelte";
+  import BoonHover from "#lib/hades1/BoonHover.svelte";
   import ArtImg from "#lib/hades1/ArtImg.svelte";
   import Planner from "#lib/hades1/Planner.svelte";
   import Arms from "#lib/hades1/Arms.svelte";
@@ -663,14 +664,16 @@
                     {#if i}
                       ·
                     {/if}
-                    <a
-                      href={resolve(
-                        `/hades1/[section]?q=${encodeURIComponent(name)}`,
-                        { section: "boons" },
-                      )}
-                    >
-                      {name}
-                    </a>
+                    <BoonHover {name} {spoilers}>
+                      <a
+                        href={resolve(
+                          `/hades1/[section]?q=${encodeURIComponent(name)}`,
+                          { section: "boons" },
+                        )}
+                      >
+                        {name}
+                      </a>
+                    </BoonHover>
                   {/each}
                 </p>
               </details>

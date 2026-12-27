@@ -3,6 +3,7 @@
   import { weapons, hammers, reverse } from "./catalog.ts";
   import { slugHades1Asset } from "#lib/assets/hades1Assets.ts";
   import ArtImg from "./ArtImg.svelte";
+  import BoonHover from "./BoonHover.svelte";
   import { compatible, equipmentConflict, type Plan } from "./plan.ts";
   import { isHiddenAspect, isHiddenRef, maskRef } from "./spoilers.ts";
   import { page } from "$app/state";
@@ -311,14 +312,16 @@
                     {#if i}
                       ·
                     {/if}
-                    <a
-                      href={resolve(
-                        `/hades1/[section]?q=${encodeURIComponent(name)}`,
-                        { section: "boons" },
-                      )}
-                    >
-                      {name}
-                    </a>
+                    <BoonHover {name} {spoilers}>
+                      <a
+                        href={resolve(
+                          `/hades1/[section]?q=${encodeURIComponent(name)}`,
+                          { section: "boons" },
+                        )}
+                      >
+                        {name}
+                      </a>
+                    </BoonHover>
                   {/each}
                 </p>
               </details>

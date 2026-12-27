@@ -6,6 +6,7 @@
   import { onMount } from "svelte";
   import { SITE_ORIGIN } from "#lib/seo.ts";
   import BoonImg from "./BoonImg.svelte";
+  import BoonHover from "./BoonHover.svelte";
   import { boons, reverse, type Boon } from "./catalog.ts";
   import { H1_BOON_GODS, H1_BOON_TYPES } from "./boons-filter-registry.ts";
   import {
@@ -428,14 +429,16 @@
   {#each names as name, i (name)}
     {#if i}<span class="mx-1 text-[#705548]">·</span>{/if}
     {#if (spoilers || !isHiddenRef(name)) && boons.some((x) => x.name === name)}
-      <a
-        href={resolve(`/hades1/[section]?q=${encodeURIComponent(name)}`, {
-          section: "boons",
-        })}
-        class="text-[#f3bb75] underline decoration-[#ffbe70]/45 underline-offset-2 transition-colors hover:text-[#ffdf96] hover:decoration-[#ffdf96]"
-      >
-        {maskRef(name, spoilers)}
-      </a>
+      <BoonHover {name} {spoilers}>
+        <a
+          href={resolve(`/hades1/[section]?q=${encodeURIComponent(name)}`, {
+            section: "boons",
+          })}
+          class="text-[#f3bb75] underline decoration-dotted decoration-[#ffbe70]/55 underline-offset-2 transition-colors hover:text-[#ffdf96] hover:decoration-[#ffdf96]"
+        >
+          {maskRef(name, spoilers)}
+        </a>
+      </BoonHover>
     {:else}
       <span>{maskRef(name, spoilers)}</span>
     {/if}

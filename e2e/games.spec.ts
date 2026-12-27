@@ -12,6 +12,8 @@ test("the selector, prerequisite search and planners work together", async ({
   await expect(page.locator("article")).toHaveCount(1);
   await page.getByText("Prerequisites", { exact: true }).click();
   await expect(page.getByText("Curse of Agony", { exact: true })).toBeVisible();
+  await page.getByText("Curse of Agony", { exact: true }).hover();
+  await expect(page.getByRole("tooltip")).toContainText("Curse of Agony");
   await page.getByRole("button", { name: "Add Merciful End to build" }).click();
   await page
     .getByRole("link", { name: "Pact of Punishment", exact: true })

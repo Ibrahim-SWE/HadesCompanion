@@ -8,6 +8,7 @@
   } from "./plan.ts";
   import { maskRef, isHiddenRef } from "./spoilers.ts";
   import BoonImg from "./BoonImg.svelte";
+  import BoonHover from "./BoonHover.svelte";
   import ArtImg from "./ArtImg.svelte";
   import { resolve } from "$app/paths";
 
@@ -194,18 +195,20 @@
                   </span>
                 {:else if option}
                   {const blocked = $derived(boonConflict(option, plan))}
-                  <button
-                    type="button"
-                    disabled={!!blocked}
-                    onclick={() => (plan.boons = [...plan.boons, option.id])}
-                    class="rounded-md border px-2.5 py-1 text-left font-sans text-xs transition-colors {blocked
-                      ? 'cursor-default border-[#4a242b] bg-[#1a0d10] text-[#b88d94] opacity-80'
-                      : 'cursor-pointer border-[#6b4934] bg-[#211917] text-[#eed8ac] hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]'}"
-                  >
-                    {blocked
-                      ? name + " · conflicts with " + maskRef(blocked, spoilers)
-                      : "+ " + name}
-                  </button>
+                  <BoonHover boon={option} {spoilers}>
+                    <button
+                      type="button"
+                      disabled={!!blocked}
+                      onclick={() => (plan.boons = [...plan.boons, option.id])}
+                      class="rounded-md border px-2.5 py-1 text-left font-sans text-xs transition-colors {blocked
+                        ? 'cursor-default border-[#4a242b] bg-[#1a0d10] text-[#b88d94] opacity-80'
+                        : 'cursor-pointer border-[#6b4934] bg-[#211917] text-[#eed8ac] hover:border-[#ffbe70] hover:bg-[#421f18] hover:text-[#ffdf96]'}"
+                    >
+                      {blocked
+                        ? name + " · conflicts with " + maskRef(blocked, spoilers)
+                        : "+ " + name}
+                    </button>
+                  </BoonHover>
                 {:else if preview}
                   <span
                     class="inline-flex items-center rounded-md border border-[#4f3026] bg-[#1d1311] px-2.5 py-1 font-sans text-xs text-[#d4bfac]"
