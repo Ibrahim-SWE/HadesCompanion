@@ -1,6 +1,7 @@
 export const SITE_ORIGIN = "https://hadescompanion.com";
 export const SITE_NAME = "Hades Companion";
 export const FAVICON_PATH = "/favicon.png";
+export const HADES1_FAVICON_PATH = "/hades1-favicon.png";
 
 export type SeoMeta = {
   title: string;

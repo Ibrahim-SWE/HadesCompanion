@@ -8,7 +8,7 @@
   import {backupLegacy} from "#lib/profiles.ts";
   onMount(()=>{void backupLegacy().catch(()=>console.warn("Could not back up progress"));});
   import Offline from "#lib/components/Offline.svelte";
-  import { FAVICON_PATH } from "#lib/seo.ts";
+  import { FAVICON_PATH, HADES1_FAVICON_PATH } from "#lib/seo.ts";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
@@ -23,6 +23,7 @@
   import { sectionKeys, sections, switchGame } from "#lib/games.ts";
   let first = $derived(page.url.pathname.startsWith("/hades1"));
   let onGame = $derived(first || page.url.pathname.startsWith("/hades2"));
+  let activeFavicon = $derived(first ? HADES1_FAVICON_PATH : FAVICON_PATH);
   const firstLinks: { href: ResolvedPathname; label: string; shortLabel: string }[] = [
     { href: resolve("/hades1"), label: "Home", shortLabel: "Home" },
     ...sectionKeys.map((key) => ({
@@ -160,7 +161,9 @@
 {/if}
 
 <svelte:head>
-  <link rel="icon" href={FAVICON_PATH} type="image/png" />
+  {#key activeFavicon}
+    <link rel="icon" href={activeFavicon} type="image/png" />
+  {/key}
   <link
     rel="preload"
     href={robotoLatin}
@@ -197,11 +200,11 @@
             class="brand-glow absolute inset-0 bg-[#46f08f] rounded-full blur-sm opacity-0 group-hover:opacity-40 transition-opacity"
           ></div>
           <img
-            src={FAVICON_PATH}
+            src={activeFavicon}
             alt=""
             width="24"
             height="24"
-            class="w-full h-full relative z-10"
+            class="w-full h-full relative z-10 object-contain"
           />
         </div>
         <span
