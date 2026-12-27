@@ -4,62 +4,14 @@
   import ArtImg from "./ArtImg.svelte";
   import BoonHover from "./BoonHover.svelte";
   import { cost, presets, type Plan } from "./plan.ts";
+  import { mirrorIconId, pactIconId } from "./icons.ts";
   let { plan = $bindable(), mode }: { plan: Plan; mode: "pact" | "mirror" } =
     $props();
 
-  const TALENT_ICONS = new Set([
-    "shadow-presence",
-    "fiery-presence",
-    "chthonic-vitality",
-    "dark-regeneration",
-    "death-defiance",
-    "stubborn-defiance",
-    "ruthless-reflex",
-    "boiling-blood",
-    "abyssal-blood",
-    "infernal-soul",
-    "stygian-soul",
-    "deep-pockets",
-    "golden-touch",
-    "thick-skin",
-    "high-confidence",
-    "privileged-status",
-    "dark-foresight",
-    "gods-pride",
-    "fated-authority",
-    "fated-persuasion",
-  ]);
-  const BOON_TALENTS = new Set([
-    "family-favorite",
-    "olympian-favor",
-    "gods-legacy",
-  ]);
-  const PACT_ICONS = new Set([
-    "hard-labor",
-    "lasting-consequences",
-    "convenience-fee",
-    "jury-summons",
-    "calisthenics-program",
-    "benefits-package",
-    "middle-management",
-    "underworld-customs",
-    "forced-overtime",
-    "heightened-security",
-    "routine-inspection",
-    "damage-control",
-    "approval-process",
-    "tight-deadline",
-  ]);
-
-  function iconIdFor(item: (typeof mirror)[number] | (typeof pact)[number]): string {
-    if (talent(item)) {
-      if (TALENT_ICONS.has(item.id)) return `talent-${item.id}`;
-      if (BOON_TALENTS.has(item.id)) return "boon";
-      return "darkness";
-    }
-    if (item.id === "extreme-measures") return "extreme-measures";
-    if (PACT_ICONS.has(item.id)) return `pact-${item.id}`;
-    return "heat";
+  function iconIdFor(
+    item: (typeof mirror)[number] | (typeof pact)[number],
+  ): string {
+    return talent(item) ? mirrorIconId(item.id) : pactIconId(item.id);
   }
   let confirmingReset = $state(false);
   const isMirror = $derived(mode === "mirror");
