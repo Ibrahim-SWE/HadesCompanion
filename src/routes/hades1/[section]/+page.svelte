@@ -18,6 +18,7 @@
   import { isHiddenBoon, isHiddenRef, maskRef } from "#lib/hades1/spoilers.ts";
   import Boons from "#lib/hades1/Boons.svelte";
   import BoonHover from "#lib/hades1/BoonHover.svelte";
+  import Curses from "#lib/hades1/Curses.svelte";
   import ArtImg from "#lib/hades1/ArtImg.svelte";
   import Planner from "#lib/hades1/Planner.svelte";
   import Arms from "#lib/hades1/Arms.svelte";
@@ -276,7 +277,7 @@
                 ? "Plan your Zagreus run loadout, boon prerequisites, Mirror talents, and Pact Heat."
                 : section === "gods"
                   ? "Olympians and primordial beings who grant boons and offerings in Hades."
-                  : "Status curses granted by Olympian boons in Hades."}
+                  : "Olympian status curses and the boons that inflict or amplify them."}
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 font-sans">
@@ -359,7 +360,9 @@
 
       {#if section === "boons"}
         <Boons bind:plan {spoilers} />
-      {:else if section === "gods" || section === "curses"}
+      {:else if section === "curses"}
+        <Curses {spoilers} />
+      {:else if section === "gods"}
         {#if god}
           <div class="mb-2">
             <a
@@ -374,7 +377,7 @@
         <div
           class="grid w-full grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
         >
-          {#each gods.filter((g) => (!god || god === g.name) && (section !== "curses" || g.curse)) as g (g.id)}
+          {#each gods.filter((g) => !god || god === g.name) as g (g.id)}
             {const gift = $derived(gifts.find((x) => x.giver === g.name))}
             {const count = $derived(
               boons.filter(
@@ -467,9 +470,10 @@
 
                   {#if g.curse}
                     <a
-                      href={resolve("/hades1/[section]", {
-                        section: "curses",
-                      })}
+                      href={resolve(
+                        `/hades1/[section]#curse-${encodeURIComponent(g.curse)}`,
+                        { section: "curses" },
+                      )}
                       class="relative z-20 flex min-w-0 items-center justify-between gap-1.5 rounded border border-[#4a1723] bg-[#0a0709] px-2 py-1 shadow-[inset_0_1px_0_rgba(255,209,92,0.06)] transition-colors hover:border-[#ffd15c]/60 hover:bg-[#260911]"
                     >
                       <span
