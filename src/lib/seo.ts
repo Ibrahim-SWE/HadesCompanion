@@ -1,4 +1,8 @@
-export const SITE_ORIGIN = "https://hadescompanion.com";
+// Social crawlers read prerendered HTML, so resolve the origin at build time.
+const previewOrigin = import.meta.env.VITE_PREVIEW_ORIGIN;
+export const SITE_ORIGIN = previewOrigin
+  ? new URL(previewOrigin).origin
+  : "https://hadescompanion.com";
 export const SITE_NAME = "Hades Companion";
 export const FAVICON_PATH = "/favicon.png";
 export const HOME_FAVICON_PATH = "/home-favicon.png";
@@ -20,8 +24,7 @@ export function sharingCard(path: string) {
     hades1: "Hades Companion with Zagreus",
     hades2: "Hades II Companion with Melinoë",
   };
-  const origin = import.meta.env.VITE_PREVIEW_ORIGIN || SITE_ORIGIN;
-  return { url: new URL(`/og/${card}.jpg`, origin).href, alt: alt[card] };
+  return { url: absoluteUrl(`/og/${card}.jpg`), alt: alt[card] };
 }
 
 export function absoluteUrl(path: string): string {

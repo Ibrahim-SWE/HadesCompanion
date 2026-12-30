@@ -1,3 +1,5 @@
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { expect, test } from "@playwright/test";
 import { seedSpoilers } from "./helpers";
 
@@ -52,6 +54,7 @@ test("social cards are available before scripts run", async ({
   const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
   for (const [path, card] of [
     ["/", "home"],
+    ["/hades1", "hades1"],
     ["/hades1/boons", "hades1"],
     ["/hades2/gods/Zeus", "hades2"],
   ]) {
@@ -60,7 +63,17 @@ test("social cards are available before scripts run", async ({
       .locator('meta[property="og:image"]')
       .getAttribute("content");
     expect(image).toMatch(/^https:\/\//);
-    const { pathname } = new URL(image!);
+    const { origin, pathname } = new URL(image!);
+    if (baseURL?.startsWith("https://"))
+      expect(origin).toBe(new URL(baseURL).origin);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      "content",
+      origin + path,
+    );
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      origin + path,
+    );
     expect(pathname).toBe(`/og/${card}.jpg`);
     await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
       "content",
@@ -72,4 +85,37 @@ test("social cards are available before scripts run", async ({
     await expect(page.locator("img")).toHaveJSProperty("naturalHeight", 630);
   }
   await page.close();
+});
+
+test("another site can embed the social images only", async ({
+  page,
+  request,
+}) => {
+  const { origin } = new URL((await request.get("/")).url());
+  // A real second origin lets Chrome identify both local sites as loopback.
+  const reader = createServer((_, res) => {
+    res.writeHead(200, { "Content-Type": "text/html" }).end("<body></body>");
+  });
+  reader.listen(0, "127.0.0.1");
+  try {
+    await once(reader, "listening");
+    const address = reader.address();
+    if (!address || typeof address === "string")
+      throw new Error("Missing port");
+    await page.goto(`http://127.0.0.1:${address.port}/`);
+  } finally {
+    reader.close();
+  }
+  for (const card of ["home", "hades1", "hades2"]) {
+    const src = `${origin}/og/${card}.jpg`;
+    const size = await page.evaluate(async (url) => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    }, src);
+    expect(size).toEqual([1200, 630]);
+  }
+  const icon = await request.get("/home-favicon.png");
+  expect(icon.headers()["cross-origin-resource-policy"]).toBe("same-origin");
 });
