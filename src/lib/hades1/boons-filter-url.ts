@@ -4,6 +4,14 @@ import {
   type StructuredH1BoonFilters,
 } from "./boons-filter-codec.ts";
 import { H1_GOD_TO_INDEX, H1_TYPE_TO_INDEX } from "./boons-filter-registry.ts";
+import {
+  arraysEqual,
+  buildFilterReplaceHref,
+  formatBoonShareSummary,
+  joinCapped,
+  serializeFilterSearchParams,
+  triStateLabel,
+} from "../boons-filter-shared.ts";
 
 export type H1BoonFilterState = StructuredH1BoonFilters & {
   searchQuery: string;
@@ -86,15 +94,12 @@ export function parseH1BoonFiltersFromSearchParams(
 export function serializeH1BoonFiltersToSearchParams(
   state: H1BoonFilterState,
 ): URLSearchParams {
-  const params = new URLSearchParams();
-
-  const code = encodeH1FilterMask(state);
-  if (code) params.set(H1_FILTER_URL_PARAM, code);
-
-  const search = state.searchQuery.trim();
-  if (search) params.set(H1_SEARCH_URL_PARAM, search);
-
-  return params;
+  return serializeFilterSearchParams(
+    H1_FILTER_URL_PARAM,
+    H1_SEARCH_URL_PARAM,
+    encodeH1FilterMask(state),
+    state.searchQuery,
+  );
 }
 
 /** Href for replaceState — pathname-only when empty so params are actually cleared. */
@@ -102,26 +107,17 @@ export function buildH1BoonFilterReplaceHref(
   state: H1BoonFilterState,
   pathname: string = H1_BOONS_PATH,
 ): string {
-  const query = serializeH1BoonFiltersToSearchParams(state).toString();
-  return query ? `${pathname}?${query}` : pathname;
+  return buildFilterReplaceHref(
+    pathname,
+    serializeH1BoonFiltersToSearchParams(state),
+  );
 }
 
 export function buildH1ShareUrl(
   state: H1BoonFilterState,
   origin: string,
 ): string {
-  const path = buildH1BoonFilterReplaceHref(state, H1_BOONS_PATH);
-  return `${origin.replace(/\/$/, "")}${path}`;
-}
-
-function triStateLabel(name: string, value: boolean | null): string | null {
-  if (value === null) return null;
-  return value ? name : `not ${name}`;
-}
-
-function joinCapped(values: string[], max = 3): string {
-  if (values.length <= max) return values.join(", ");
-  return `${values.slice(0, max).join(", ")} ...`;
+  return `${origin.replace(/\/$/, "")}${buildH1BoonFilterReplaceHref(state, H1_BOONS_PATH)}`;
 }
 
 export function buildH1ShareSummary(
@@ -130,9 +126,7 @@ export function buildH1ShareSummary(
 ): string {
   const parts: string[] = [];
 
-  if (state.selectedGods.length > 0) {
-    parts.push(joinCapped(state.selectedGods));
-  }
+  if (state.selectedGods.length > 0) parts.push(joinCapped(state.selectedGods));
   if (state.selectedTypes.length > 0) {
     parts.push(joinCapped(state.selectedTypes));
   }
@@ -147,14 +141,12 @@ export function buildH1ShareSummary(
     if (label) parts.push(label);
   }
 
-  const search = state.searchQuery.trim();
-  if (search) parts.push(`search: ${search}`);
-
-  const filterText = parts.length > 0 ? parts.join(" — ") : "filtered list";
-  const countText =
-    resultCount !== undefined ? ` — ${resultCount} results` : "";
-
-  return `Hades Boons — ${filterText}${countText}`;
+  return formatBoonShareSummary(
+    "Hades Boons",
+    parts,
+    state.searchQuery,
+    resultCount,
+  );
 }
 
 export function h1BoonFilterStatesEqual(
@@ -181,9 +173,4 @@ export function h1BoonFilterUrlMatchesState(
     state,
     parseH1BoonFiltersFromSearchParams(url.searchParams),
   );
-}
-
-function arraysEqual<T>(a: T[], b: T[]): boolean {
-  if (a.length !== b.length) return false;
-  return a.every((value, index) => value === b[index]);
 }

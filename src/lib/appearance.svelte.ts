@@ -1,56 +1,52 @@
-import { browser } from "$app/env";
-
 export type Appearance = "dark" | "light";
 
-const STORAGE_KEY = "theme";
+const colors = {
+  embers: { dark: "#0a0709", light: "#faf4ea" },
+  moon: { dark: "#07110b", light: "#f0f6f0" },
+  chooser: { dark: "#090c0c", light: "#f5f0e6" },
+};
 
-function readStored(): Appearance {
-  if (!browser) return "dark";
-  try {
-    return localStorage.getItem(STORAGE_KEY) === "light" ? "light" : "dark";
-  } catch {
-    return "dark";
-  }
-}
-
-function applyMeta(mode: Appearance) {
-  if (!browser) return;
-  const meta = document.querySelector<HTMLMetaElement>(
-    'meta[name="color-scheme"]',
-  );
-  if (meta) meta.content = mode;
-}
+const key = "theme";
+const meta = (name: string) =>
+  document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
 
 class AppearanceStore {
   mode = $state<Appearance>("dark");
+  toggleLabel = $derived(
+    this.mode === "light" ? "Switch to dark theme" : "Switch to light theme",
+  );
 
+  // app.html applies the saved scheme before CSS loads. Adopt that same
+  // value on mount, including when storage access is blocked.
   init() {
-    this.mode = readStored();
-    applyMeta(this.mode);
-    if (!browser) return () => {};
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY || e.key === null) {
-        this.mode = readStored();
-        applyMeta(this.mode);
-      }
+    this.mode = meta("color-scheme")?.content === "light" ? "light" : "dark";
+    const sync = (event: StorageEvent) => {
+      if (event.key !== key && event.key !== null) return;
+      if (event.storageArea !== window.localStorage) return;
+      this.apply(event.newValue === "light" ? "light" : "dark");
     };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
   }
 
-  set(next: Appearance) {
-    this.mode = next;
-    applyMeta(next);
-    if (!browser) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      /* Preference still applies for this session */
-    }
+  private apply(mode: Appearance) {
+    this.mode = mode;
+    const scheme = meta("color-scheme");
+    if (scheme) scheme.content = mode;
+  }
+
+  syncBrowserColor(palette: keyof typeof colors) {
+    const color = meta("theme-color");
+    if (color) color.content = colors[palette][this.mode];
   }
 
   toggle() {
-    this.set(this.mode === "dark" ? "light" : "dark");
+    this.apply(this.mode === "dark" ? "light" : "dark");
+    try {
+      localStorage.setItem(key, this.mode);
+    } catch {
+      /* Preference still applies for this session. */
+    }
   }
 }
 

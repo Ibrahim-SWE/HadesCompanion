@@ -5,13 +5,20 @@
   import robotoLatin from "@fontsource-variable/roboto/files/roboto-latin-wght-normal.woff2?url";
   import SeoHead from "#lib/components/SeoHead.svelte";
   import {onMount} from "svelte";
-  import { backupLegacy } from "#lib/profiles.ts";
+  import { backupLegacy } from "#lib/profile-storage.ts";
   import { appearance } from "#lib/appearance.svelte.ts";
+  import { spoilerPrefs } from "#lib/spoilers.svelte.ts";
+  import SpoilerPrompt from "#lib/hades1/SpoilerPrompt.svelte";
   onMount(() => {
     void backupLegacy().catch(() =>
       console.warn("Could not back up progress"),
     );
-    return appearance.init();
+    const stopAppearance = appearance.init();
+    const stopSpoilers = spoilerPrefs.init();
+    return () => {
+      stopAppearance();
+      stopSpoilers();
+    };
   });
   import Offline from "#lib/components/Offline.svelte";
   import { FAVICON_PATH, HADES1_FAVICON_PATH } from "#lib/seo.ts";
@@ -160,25 +167,8 @@
     mobileMenuOpen = false;
   });
 
-  $effect(() => {
-    if (!browser) return;
-    const isLight = appearance.mode === "light";
-    const themeColor = isLight
-      ? first
-        ? "#faf4ea"
-        : onGame
-          ? "#f0f6f0"
-          : "#f5f0e6"
-      : first
-        ? "#0a0709"
-        : onGame
-          ? "#07110b"
-          : "#090c0c";
-    const meta = document.querySelector<HTMLMetaElement>(
-      'meta[name="theme-color"]',
-    );
-    if (meta) meta.content = themeColor;
-  });
+  const palette = $derived(first ? "embers" : onGame ? "moon" : "chooser");
+  $effect(() => appearance.syncBrowserColor(palette));
 </script>
 
 <svelte:window onkeydown={handleWindowKeydown} onclick={handleWindowClick} />
@@ -199,19 +189,19 @@
   />
 </svelte:head>
 <div
-  data-theme={first ? "embers" : onGame ? "moon" : "chooser"}
-  class="mainContainer bg-[#07110b] min-h-dvh flex flex-col items-center font-sans"
+  data-theme={palette}
+  class="min-h-dvh flex flex-col items-center font-sans"
 >
   <a
     href="#main-content"
-    class="skip-link sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-100 focus:rounded-md focus:border focus:border-[#46f08f]/50 focus:bg-[#153320] focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-widest focus:text-[#ccff90] focus:shadow-[0_4px_20px_rgba(0,0,0,0.6)] focus:outline-none"
+    class="skip-link sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-100 focus:rounded-md focus:border focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-widest focus:shadow-[0_4px_20px_rgba(0,0,0,0.6)] focus:outline-none"
   >
     Skip to content
   </a>
 
   <header
     bind:this={headerEl}
-    class="siteHeader sticky top-0 z-50 w-full bg-[#0a140d]/95 backdrop-blur-md border-b border-[#1c3623] shadow-[0_4px_20px_rgba(0,0,0,0.4)]"
+    class="siteHeader sticky top-0 z-50 w-full backdrop-blur-md border-b"
   >
     <div
       class="headerTop flex items-center justify-between gap-3 px-4 py-2 max-w-300 mx-auto w-full"
@@ -223,7 +213,7 @@
       >
         <div class="relative w-6 h-6 shrink-0">
           <div
-            class="brand-glow absolute inset-0 bg-[#46f08f] rounded-full blur-sm opacity-0 group-hover:opacity-40 transition-opacity"
+            class="brand-glow absolute inset-0 rounded-full blur-sm opacity-0 group-hover:opacity-40 transition-opacity"
           ></div>
           <img
             src={activeFavicon}
@@ -234,9 +224,9 @@
           />
         </div>
         <span
-          class="brand-title text-[#ccff90] font-serif tracking-widest uppercase text-sm md:text-base truncate max-w-37.5 sm:max-w-none shadow-black drop-shadow-md"
+          class="brand-title font-serif tracking-widest uppercase text-sm md:text-base truncate max-w-37.5 sm:max-w-none shadow-black drop-shadow-md"
         >
-          Hades <span class="brand-accent text-[#46f08f]">Companion</span>
+          Hades <span class="brand-accent">Companion</span>
         </span>
       </a>
 
@@ -244,13 +234,9 @@
         <Offline />
         <button
           type="button"
-          class="theme-toggle inline-flex items-center justify-center min-w-9 min-h-9 sm:min-w-10 sm:min-h-10 rounded-md border border-[#1c3623] bg-[#0a140d] text-[#dfca9d] hover:opacity-85 transition-colors cursor-pointer"
-          aria-label={appearance.mode === "light"
-            ? "Switch to dark theme"
-            : "Switch to light theme"}
-          title={appearance.mode === "light"
-            ? "Switch to dark theme"
-            : "Switch to light theme"}
+          class="theme-toggle inline-flex items-center justify-center min-w-9 min-h-9 sm:min-w-10 sm:min-h-10 rounded-md border hover:opacity-85 transition-colors cursor-pointer"
+          aria-label={appearance.toggleLabel}
+          title={appearance.toggleLabel}
           onclick={() => appearance.toggle()}
         >
           <svg
@@ -280,14 +266,14 @@
           </svg>
         </button>
         <a
-          aria-label="Player profiles"
-          title="Player profiles"
+          aria-label="Profiles & settings"
+          title="Profiles & settings"
           href={first
             ? resolve("/profiles?game=hades1")
             : onGame
               ? resolve("/profiles?game=hades2")
               : resolve("/profiles")}
-          class="profile-link inline-flex items-center justify-center min-w-9 min-h-9 sm:min-w-10 sm:min-h-10 rounded-md text-[#dfca9d] hover:opacity-80 transition-opacity"
+          class="profile-link inline-flex items-center justify-center min-w-9 min-h-9 sm:min-w-10 sm:min-h-10 rounded-md hover:opacity-80 transition-opacity"
         >
          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2z"/></svg>
         </a>
@@ -313,7 +299,7 @@
 
           <button
             type="button"
-            class="menu-btn lg:hidden flex items-center justify-center w-10 h-10 rounded-md border border-[#1c3623] bg-[#0a140d] text-[#8da693] hover:bg-[#153320] hover:text-[#ccff90] hover:border-[#46f08f] transition-all"
+            class="menu-btn lg:hidden flex items-center justify-center w-10 h-10 rounded-md border transition-all"
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav"
@@ -353,7 +339,7 @@
 
     {#if onGame}
       <nav
-        class="desktopNav hidden lg:flex flex-wrap xl:flex-nowrap items-center justify-center gap-x-1 gap-y-1 px-3 py-2 border-t border-[#1c3623] w-full max-w-300 mx-auto"
+        class="desktopNav hidden lg:flex flex-wrap xl:flex-nowrap items-center justify-center gap-x-1 gap-y-1 px-3 py-2 border-t w-full max-w-300 mx-auto"
         aria-label="Main navigation"
       >
         {#each navLinks as link (link.href)}
@@ -361,11 +347,7 @@
             href={link.href}
             aria-current={isActive(link.href) ? "page" : undefined}
             onclick={(e) => handleNavClick(e, link.href)}
-            class="shrink-0 whitespace-nowrap px-2.5 xl:px-3 py-1.5 text-[0.65rem] xl:text-xs font-mono uppercase tracking-widest transition-colors duration-200 rounded-sm {isActive(
-              link.href,
-            )
-              ? 'text-[#ccff90] bg-[#153320]/60'
-              : 'text-[#8da693] hover:text-[#ccff90] hover:bg-[#153320]/30'}"
+            class="shrink-0 whitespace-nowrap px-2.5 xl:px-3 py-1.5 text-[0.65rem] xl:text-xs font-mono uppercase tracking-widest transition-colors duration-200 rounded-sm"
           >
             <span class="xl:hidden">{link.shortLabel ?? link.label}</span>
             <span class="hidden xl:inline">{link.label}</span>
@@ -376,7 +358,7 @@
       {#if mobileMenuOpen}
         <nav
           id="mobile-nav"
-          class="drawer lg:hidden border-t border-[#1c3623] bg-[#0a140d]/98 px-3 py-3 backdrop-blur-lg shadow-xl max-w-300 mx-auto w-full"
+          class="drawer lg:hidden border-t px-3 py-3 backdrop-blur-lg shadow-xl max-w-300 mx-auto w-full"
           aria-label="Main navigation"
         >
           <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -384,11 +366,7 @@
               <a
                 href={link.href}
                 aria-current={isActive(link.href) ? "page" : undefined}
-                class="drawer-link block px-3 py-2.5 rounded-md text-xs font-mono uppercase tracking-widest transition-all text-center border {isActive(
-                  link.href,
-                )
-                  ? 'bg-[#153320] text-[#ccff90] border-[#46f08f]/30 shadow-[0_0_8px_rgba(70,240,143,0.1)]'
-                  : 'border-[#1c3623] text-[#8da693] hover:bg-[#153320]/50 hover:text-[#ccff90]'}"
+                class="drawer-link block px-3 py-2.5 rounded-md text-xs font-mono uppercase tracking-widest transition-all text-center border"
                 onclick={(e) => {
                   handleNavClick(e, link.href);
                   closeMobileMenu();
@@ -407,8 +385,12 @@
     {@render children()}
   </main>
 
+  {#if first}
+    <SpoilerPrompt />
+  {/if}
+
   <footer
-    class="mt-auto w-full border-t border-[#1c3623] bg-[#0a140d]/80 py-6 text-center text-[0.7rem] text-[#8da693] font-sans"
+    class="mt-auto w-full border-t py-6 text-center text-[0.7rem] font-sans"
   >
     <div class="max-w-300 mx-auto px-4 flex flex-col gap-2">
       <p class="m-0">
@@ -416,7 +398,7 @@
           href="https://github.com/Ibrahim-SWE/HadesCompanion"
           target="_blank"
           rel="noopener noreferrer"
-          class="text-[#46f08f] hover:text-[#ccff90] transition-colors underline decoration-[#1c3623] underline-offset-4 hover:decoration-[#46f08f]"
+          class="transition-colors underline underline-offset-4"
         >
           Ibrahim
         </a>

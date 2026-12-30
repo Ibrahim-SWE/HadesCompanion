@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { boonTheme } from "#lib/boon-theme.ts";
   import { boons, gifts, mirror } from "./catalog.ts";
   import {
     plannedRequirements,
@@ -79,32 +80,14 @@
   function removeBoon(id: string) {
     plan.boons = plan.boons.filter((x) => x !== id);
   }
-
-  function goalAccent(kind: string): string {
-    const k = kind.toLowerCase();
-    if (k === "duo") return "#2ecc71";
-    if (k === "legendary") return "#f2b705";
-    if (k === "blessing") return "#f0e6d2";
-    if (k === "curse") return "#d63384";
-    return "#e63946";
-  }
-
-  function badgeClass(kind: string): string {
-    const k = kind.toLowerCase();
-    if (k === "duo") return "border-[#2ecc71]/70 bg-[#08170f] text-[#52f09a]";
-    if (k === "legendary") return "border-[#f2b705]/70 bg-[#1a1204] text-[#ffe184]";
-    if (k === "blessing") return "border-[#968a9c] bg-[#1c191f] text-[#ffffff]";
-    if (k === "curse") return "border-[#b82d6f] bg-[#14040c] text-[#ff8ec4]";
-    return "border-[#7d2536] bg-[#14090d] text-[#f5e6c8]";
-  }
 </script>
 
 <article
-  class="flex flex-col gap-2.5 rounded-md border border-[#4a1723] border-l-[3px] bg-linear-to-br from-[#11090d] to-[#060406] p-2.5 shadow-[0_2px_12px_rgba(0,0,0,0.5)] sm:p-3"
+  class="flex flex-col gap-2.5 rounded-md border border-edge border-l-[3px] bg-linear-to-br from-card-start to-card-end p-2.5 shadow-[0_2px_12px_rgba(0,0,0,0.5)] sm:p-3"
   style="border-left-color: #e6b84d;"
 >
   <div
-    class="flex flex-wrap items-center justify-between gap-2 border-b border-[#4a1723] pb-2"
+    class="flex flex-wrap items-center justify-between gap-2 border-b border-edge pb-2"
   >
     <div class="flex min-w-0 items-center gap-2">
       <ArtImg
@@ -114,40 +97,40 @@
         sizeClass="h-8 w-8"
         paddingClass="p-0.5"
         bgClass="bg-black/70"
-        borderClass="border border-[#1e7a46]"
+        borderClass="border border-success-edge"
         sizes="32px"
       />
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-1.5">
           <h2
-            class="m-0 font-serif text-base uppercase tracking-wide text-[#ffe184] sm:text-lg"
+            class="m-0 font-serif text-base uppercase tracking-wide text-title sm:text-lg"
           >
             Boons · {goals.length}
           </h2>
           {#if readyCount}
             <span
-              class="rounded-sm border border-[#3e7a48] bg-[#102415] px-1.5 py-px font-sans text-[0.58rem] font-semibold uppercase tracking-wider text-[#a8ebb3]"
+              class="rounded-sm border border-ready-edge bg-ready-surface px-1.5 py-px font-sans text-[0.58rem] font-semibold uppercase tracking-wider text-ready"
             >
               ✓ {readyCount} ready
             </span>
           {/if}
           {#if missingCount}
             <span
-              class="rounded-sm border border-[#8f6514] bg-[#211703] px-1.5 py-px font-sans text-[0.58rem] font-semibold uppercase tracking-wider text-[#ffe184]"
+              class="rounded-sm border border-warning-edge bg-warning-surface px-1.5 py-px font-sans text-[0.58rem] font-semibold uppercase tracking-wider text-title"
             >
               {missingCount} need prereqs
             </span>
           {/if}
           {#if conflictCount}
             <span
-              class="rounded-sm border border-[#a8324a] bg-[#2a0913] px-1.5 py-px font-sans text-[0.58rem] font-semibold uppercase tracking-wider text-[#ffb3be]"
+              class="rounded-sm border border-danger-edge bg-danger-surface px-1.5 py-px font-sans text-[0.58rem] font-semibold uppercase tracking-wider text-warning"
             >
               {conflictCount} conflict{conflictCount === 1 ? "" : "s"}
             </span>
           {/if}
         </div>
         <p
-          class="m-0 font-sans text-[0.6rem] uppercase tracking-widest text-[#c4b3a3]"
+          class="m-0 font-sans text-[0.6rem] uppercase tracking-widest text-muted"
         >
           Core slots &amp; prerequisite planner
         </p>
@@ -156,7 +139,7 @@
     {#if !preview}
       <a
         href={resolve("/hades1/[section]", { section: "boons" })}
-        class="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#7d2536] bg-[#120b0f] px-2.5 py-1 font-sans text-[0.62rem] font-semibold uppercase tracking-widest text-[#f5e6c8] transition-colors hover:border-[#ffd15c] hover:bg-[#4a0e1b] hover:text-[#ffe184]"
+        class="inline-flex shrink-0 items-center gap-1 rounded-md border border-edge-strong bg-surface px-2.5 py-1 font-sans text-[0.62rem] font-semibold uppercase tracking-widest text-label transition-colors hover:border-accent-outline hover:bg-surface-hover hover:text-link-hover"
       >
         + Add boons
       </a>
@@ -172,29 +155,29 @@
       {#if entry && !entry.concealed}
         {const label = $derived(maskRef(entry.boon.name, spoilers))}
         <div
-          class="inline-flex min-w-0 items-center justify-between gap-1.5 rounded border border-[#591d2a] bg-[#0a0709] py-1 pr-1 pl-1.5"
+          class="inline-flex min-w-0 items-center justify-between gap-1.5 rounded border border-frame bg-inset py-1 pr-1 pl-1.5"
         >
           <BoonHover boon={entry.boon} {spoilers} class="min-w-0">
             <div class="flex min-w-0 items-center gap-1.5">
               <div
-                class="h-6 w-6 shrink-0 overflow-hidden rounded border border-[#3d141f] bg-black"
+                class="h-6 w-6 shrink-0 overflow-hidden rounded border border-edge-muted bg-black"
               >
                 <LazyEnhancedImg
                   load={() => loadHades1BoonImage(entry.boon.id)}
                   alt=""
                   class="h-full w-full object-cover object-top"
-                  placeholderClass="h-full w-full bg-[#120b0f]"
+                  placeholderClass="h-full w-full bg-surface"
                   sizes="24px"
                 />
               </div>
               <div class="min-w-0 leading-tight">
                 <span
-                  class="block font-sans text-[0.52rem] uppercase tracking-wider text-[#b5a395]"
+                  class="block font-sans text-[0.52rem] uppercase tracking-wider text-caption"
                 >
                   {slot}
                 </span>
                 <span
-                  class="block font-sans text-[0.72rem] font-medium whitespace-nowrap text-[#ffe184]"
+                  class="block font-sans text-[0.72rem] font-medium whitespace-nowrap text-title"
                 >
                   {label}
                 </span>
@@ -205,7 +188,7 @@
             type="button"
             aria-label={"Remove " + label}
             onclick={() => removeBoon(entry.boon.id)}
-            class="shrink-0 cursor-pointer rounded px-1 font-sans text-xs leading-none text-[#b5a395] transition-colors hover:bg-[#3f0c17] hover:text-[#ffd1c7]"
+            class="shrink-0 cursor-pointer rounded px-1 font-sans text-xs leading-none text-caption transition-colors hover:bg-button-hover hover:text-alert-hover"
             title="Remove {label}"
           >
             ×
@@ -213,25 +196,25 @@
         </div>
       {:else if entry && entry.concealed}
         <div
-          class="inline-flex min-w-0 items-center gap-1.5 rounded border border-[#3d141f] bg-[#0c070a] px-2 py-1"
+          class="inline-flex min-w-0 items-center gap-1.5 rounded border border-edge-muted bg-well px-2 py-1"
         >
           <div class="min-w-0 leading-tight">
             <span
-              class="block font-sans text-[0.52rem] uppercase tracking-wider text-[#8e7b6d]"
+              class="block font-sans text-[0.52rem] uppercase tracking-wider text-hint"
             >
               {slot}
             </span>
-            <span class="block font-sans text-[0.72rem] whitespace-nowrap text-[#ab988a]">
+            <span class="block font-sans text-[0.72rem] whitespace-nowrap text-subtle">
               Hidden boon
             </span>
           </div>
         </div>
       {:else if preview}
         <div
-          class="inline-flex min-w-0 items-center rounded border border-dashed border-[#36121b] bg-[#080507] px-2.5 py-1.5"
+          class="inline-flex min-w-0 items-center rounded border border-dashed border-faint-edge bg-portrait px-2.5 py-1.5"
         >
           <span
-            class="font-sans text-[0.58rem] uppercase tracking-wider text-[#6e5c52]"
+            class="font-sans text-[0.58rem] uppercase tracking-wider text-faint"
           >
             {slot}
           </span>
@@ -241,14 +224,14 @@
           href={resolve(`/hades1/[section]?kind=${slot}`, {
             section: "boons",
           })}
-          class="group inline-flex min-w-0 items-center gap-1.5 rounded border border-dashed border-[#4a1723] bg-[#080507] px-2.5 py-1.5 transition-colors hover:border-[#ffd15c]/60 hover:bg-[#1a0b10]"
+          class="group inline-flex min-w-0 items-center gap-1.5 rounded border border-dashed border-edge bg-portrait px-2.5 py-1.5 transition-colors hover:border-edge-hover-soft hover:bg-well-hover"
         >
           <span
-            class="font-sans text-[0.58rem] uppercase tracking-wider text-[#9c8a7c] group-hover:text-[#ffe184]"
+            class="font-sans text-[0.58rem] uppercase tracking-wider text-note group-hover:text-link-hover"
           >
             {slot}
           </span>
-          <span class="font-sans text-[0.65rem] text-[#7d2536] group-hover:text-[#ffd15c]">
+          <span class="font-sans text-[0.65rem] text-[#7d2536] group-hover:text-accent">
             +
           </span>
         </a>
@@ -259,9 +242,10 @@
   <!-- Priority goal cards (Duo, Legendary, incomplete prereqs, conflicts, hidden) -->
   {#each priorityGoals as { boon, concealed, groups, conflict } (boon.id)}
     {const label = $derived(maskRef(boon.name, spoilers))}
-    {const accent = $derived(concealed ? "#591d2a" : goalAccent(boon.kind))}
+    {const theme = $derived(boonTheme("hades1", boon.kind))}
+    {const accent = $derived(concealed ? "#591d2a" : theme.accent)}
     <section
-      class="flex flex-col gap-2 rounded-md border border-[#4a1723] border-l-[3px] bg-linear-to-r from-[#0a0709] to-[#120b0f] p-2.5 shadow-[inset_0_1px_0_rgba(255,190,112,0.06)]"
+      class="flex flex-col gap-2 rounded-md border border-edge border-l-[3px] bg-linear-to-r from-panel-start to-panel-end p-2.5 shadow-[inset_0_1px_0_rgba(255,190,112,0.06)]"
       style="border-left-color: {accent};"
     >
       <div class="flex items-start justify-between gap-2">
@@ -273,27 +257,27 @@
             {#if !concealed}
               <div class="mb-0.5 flex flex-wrap items-center gap-1.5">
                 <span
-                  class="font-sans text-[0.58rem] uppercase tracking-widest text-[#ffd15c]"
+                  class="font-sans text-[0.58rem] uppercase tracking-widest text-accent"
                 >
                   {boon.gods.join(" · ")}
                 </span>
-                <span
-                  class="rounded-sm border px-1 py-px font-sans text-[0.54rem] uppercase tracking-widest {badgeClass(
-                    boon.kind,
-                  )}"
-                >
-                  {boon.kind}
-                </span>
+                {#if boon.kind !== "Other"}
+                  <span
+                    class="rounded-sm border px-1 py-px font-sans text-[0.54rem] uppercase tracking-widest {theme.badge}"
+                  >
+                    {boon.kind}
+                  </span>
+                {/if}
               </div>
             {/if}
             <h3
-              class="m-0 font-serif text-sm leading-tight uppercase tracking-wide text-[#ffe184] sm:text-base"
+              class="m-0 font-serif text-sm leading-tight uppercase tracking-wide text-title sm:text-base"
             >
               {label}
             </h3>
             {#if !concealed && boon.effect}
               <p
-                class="mt-0.5 mb-0 font-sans text-xs leading-snug text-[#dcd0bf]"
+                class="mt-0.5 mb-0 font-sans text-xs leading-snug text-copy"
               >
                 {boon.effect}
               </p>
@@ -304,7 +288,7 @@
           type="button"
           aria-label={"Remove " + label}
           onclick={() => removeBoon(boon.id)}
-          class="shrink-0 cursor-pointer rounded border border-[#7d2536] bg-[#120b0f] px-2 py-0.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest text-[#dcd0bf] transition-colors hover:border-[#ff9584] hover:bg-[#3f0c17] hover:text-[#ffd1c7]"
+          class="shrink-0 cursor-pointer rounded border border-edge-strong bg-surface px-2 py-0.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest text-copy transition-colors hover:border-alert-outline hover:bg-button-hover hover:text-alert-hover"
         >
           Remove
         </button>
@@ -313,7 +297,7 @@
       {#if !concealed}
         {#if boon.condition}
           <p
-            class="m-0 rounded border border-[#3d141f] bg-[#070506] px-2 py-1 font-sans text-[0.72rem] leading-snug text-[#c4b3a3]"
+            class="m-0 rounded border border-edge-muted bg-icon-well px-2 py-1 font-sans text-[0.72rem] leading-snug text-muted"
           >
             {boon.condition}
           </p>
@@ -321,7 +305,7 @@
 
         {#if conflict}
           <p
-            class="m-0 rounded border border-[#7d2c3b] bg-[#220715] px-2 py-1 font-sans text-[0.72rem] font-medium text-[#ffb3be]"
+            class="m-0 rounded border border-button-edge bg-curse-badge px-2 py-1 font-sans text-[0.72rem] font-medium text-warning"
           >
             Conflicts with {maskRef(conflict, spoilers)}
           </p>
@@ -329,7 +313,7 @@
 
         {#if !groups.length && boon.needs.length && !conflict && !boon.condition}
           <p
-            class="m-0 inline-flex w-fit items-center gap-1 rounded border border-[#3e7a48] bg-[#102415] px-2 py-0.5 font-sans text-[0.7rem] font-semibold text-[#a8ebb3]"
+            class="m-0 inline-flex w-fit items-center gap-1 rounded border border-ready-edge bg-ready-surface px-2 py-0.5 font-sans text-[0.7rem] font-semibold text-ready"
           >
             <span aria-hidden="true">✓</span>
             <span>All prerequisite groups planned</span>
@@ -337,9 +321,9 @@
         {/if}
 
         {#each groups as { remaining, choices }, index (index)}
-          <div class="rounded border border-[#3d141f] bg-[#070506]/90 p-2">
+          <div class="rounded border border-edge-muted bg-tile-overlay p-2">
             <p
-              class="m-0 mb-1.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest text-[#c4b3a3]"
+              class="m-0 mb-1.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest text-muted"
             >
               {index ? "Also choose" : "Choose"}
               {remaining}
@@ -350,7 +334,7 @@
                 {const option = $derived(byName.get(name))}
                 {#if !spoilers && isHiddenRef(name)}
                   <span
-                    class="inline-flex items-center rounded border border-[#2e1018] bg-[#0c070a] px-2 py-0.5 font-sans text-[0.72rem] text-[#ab988a]"
+                    class="inline-flex items-center rounded border border-line bg-well px-2 py-0.5 font-sans text-[0.72rem] text-subtle"
                   >
                     {maskRef(name, false)}
                   </span>
@@ -362,8 +346,8 @@
                       disabled={!!blocked}
                       onclick={() => (plan.boons = [...plan.boons, option.id])}
                       class="rounded border px-2 py-0.5 text-left font-sans text-[0.72rem] transition-colors {blocked
-                        ? 'cursor-default border-[#4a242b] bg-[#1a0d10] text-[#b88d94] opacity-80'
-                        : 'cursor-pointer border-[#7d2536] bg-[#120b0f] text-[#f5e6c8] hover:border-[#ffd15c] hover:bg-[#4a0e1b] hover:text-[#ffe184]'}"
+                        ? 'cursor-default border-warm-edge bg-alert-surface text-alert opacity-80'
+                        : 'cursor-pointer border-edge-strong bg-surface text-label hover:border-accent-outline hover:bg-surface-hover hover:text-link-hover'}"
                     >
                       {blocked
                         ? name + " · conflicts with " + maskRef(blocked, spoilers)
@@ -372,7 +356,7 @@
                   </BoonHover>
                 {:else if preview}
                   <span
-                    class="inline-flex items-center rounded border border-[#4a1723] bg-[#11090d] px-2 py-0.5 font-sans text-[0.72rem] text-[#dcd0bf]"
+                    class="inline-flex items-center rounded border border-edge bg-popover px-2 py-0.5 font-sans text-[0.72rem] text-copy"
                   >
                     {name}
                   </span>
@@ -381,7 +365,7 @@
                     href={resolve("/hades1/[section]", {
                       section: destination(name),
                     })}
-                    class="inline-flex items-center rounded border border-[#7d2536] bg-[#120b0f] px-2 py-0.5 font-sans text-[0.72rem] text-[#ffd15c] underline decoration-[#ffd15c]/45 underline-offset-2 transition-colors hover:border-[#ffd15c] hover:bg-[#4a0e1b] hover:text-[#ffe184]"
+                    class="inline-flex items-center rounded border border-edge-strong bg-surface px-2 py-0.5 font-sans text-[0.72rem] text-accent underline decoration-accent/45 underline-offset-2 transition-colors hover:border-accent-outline hover:bg-surface-hover hover:text-link-hover"
                   >
                     {name}
                   </a>
@@ -396,9 +380,9 @@
 
   <!-- Compact planned supporting / core boon chips -->
   {#if supportBoons.length}
-    <div class="border-t border-[#3d141f] pt-2">
+    <div class="border-t border-edge-muted pt-2">
       <p
-        class="m-0 mb-1.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest text-[#b5a395]"
+        class="m-0 mb-1.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest text-caption"
       >
         Planned boons ({supportBoons.length})
       </p>
@@ -406,36 +390,38 @@
         {#each supportBoons as { boon } (boon.id)}
           {const label = $derived(maskRef(boon.name, spoilers))}
           <div
-            class="inline-flex items-center gap-1.5 rounded border border-[#4a1723] bg-[#0a0709] py-0.5 pr-1 pl-1"
+            class="inline-flex items-center gap-1.5 rounded border border-edge bg-inset py-0.5 pr-1 pl-1"
           >
             <BoonHover {boon} {spoilers}>
               <div class="flex items-center gap-1.5">
                 <div
-                  class="h-6 w-6 shrink-0 overflow-hidden rounded border border-[#3d141f] bg-black"
+                  class="h-6 w-6 shrink-0 overflow-hidden rounded border border-edge-muted bg-black"
                 >
                   <LazyEnhancedImg
                     load={() => loadHades1BoonImage(boon.id)}
                     alt=""
                     class="h-full w-full object-cover object-top"
-                    placeholderClass="h-full w-full bg-[#120b0f]"
+                    placeholderClass="h-full w-full bg-surface"
                     sizes="24px"
                   />
                 </div>
-                <span class="font-sans text-xs font-medium text-[#f5ede0]">
+                <span class="font-sans text-xs font-medium text-ink">
                   {label}
                 </span>
-                <span
-                  class="font-sans text-[0.55rem] uppercase tracking-wider text-[#a9998a]"
-                >
-                  {boon.kind}
-                </span>
+                {#if boon.kind !== "Other"}
+                  <span
+                    class="font-sans text-[0.55rem] uppercase tracking-wider text-metadata"
+                  >
+                    {boon.kind}
+                  </span>
+                {/if}
               </div>
             </BoonHover>
             <button
               type="button"
               aria-label={"Remove " + label}
               onclick={() => removeBoon(boon.id)}
-              class="cursor-pointer rounded px-1 font-sans text-xs leading-none text-[#b5a395] transition-colors hover:bg-[#3f0c17] hover:text-[#ffd1c7]"
+              class="cursor-pointer rounded px-1 font-sans text-xs leading-none text-caption transition-colors hover:bg-button-hover hover:text-alert-hover"
               title="Remove {label}"
             >
               ×
@@ -448,13 +434,13 @@
 
   {#if !goals.length}
     <div
-      class="flex flex-col items-center justify-center rounded-md border border-dashed border-[#591d2a] bg-[#070506]/70 px-4 py-5 text-center"
+      class="flex flex-col items-center justify-center rounded-md border border-dashed border-frame bg-icon-overlay px-4 py-5 text-center"
     >
-      <p class="m-0 font-serif text-sm uppercase tracking-wide text-[#ffe184]">
+      <p class="m-0 font-serif text-sm uppercase tracking-wide text-title">
         No boons planned yet
       </p>
       <p
-        class="mt-1 mb-0 max-w-md font-sans text-xs leading-snug text-[#c4b3a3]"
+        class="mt-1 mb-0 max-w-md font-sans text-xs leading-snug text-muted"
       >
         Pick a Duo or Legendary target to track exact prerequisites and conflicts.
       </p>
@@ -467,8 +453,8 @@
               })}
               class="inline-flex items-center rounded border px-2.5 py-1 font-sans text-[0.62rem] font-semibold uppercase tracking-widest transition-colors {kind ===
               'Duo'
-                ? 'border-[#2ecc71]/65 bg-[#081a10] text-[#7df7b4] hover:border-[#5cf09d] hover:bg-[#0d2919]'
-                : 'border-[#f2b705]/65 bg-[#1e1504] text-[#ffe184] hover:border-[#ffe184] hover:bg-[#2d2006]'}"
+                ? 'border-duo-outline bg-duo-badge text-duo-ink hover:border-[#5cf09d] hover:bg-duo-hover'
+                : 'border-legendary-outline bg-legendary-badge text-title hover:border-highlight-outline hover:bg-legendary-hover'}"
             >
               {kind} boons
             </a>

@@ -12,7 +12,7 @@
     sizeClass = "h-14 w-14 sm:h-16 sm:w-16",
     fit = "contain",
     positionClass = "object-center",
-    bgClass = "bg-[#070506]",
+    bgClass = "bg-icon-well",
     borderClass = "border border-[#591d2a]/80",
     paddingClass = "p-1",
     sizes = "96px",
@@ -103,7 +103,7 @@
       />
     {:else}
       <div
-        class="h-full w-full animate-pulse bg-[#120b0f]"
+        class="h-full w-full animate-pulse bg-surface"
         aria-hidden="true"
       ></div>
     {/if}

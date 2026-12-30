@@ -1,0 +1,235 @@
+/* The early script and the appearance switch both update this one meta tag. */
+:root {
+  color-scheme: dark;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: light-dark(#9a8b7c, #4a3f38) transparent;
+
+  --guide-ink: light-dark(#211715, #f5ede0);
+  --guide-title: light-dark(#633e00, #ffe184);
+  --guide-mark: light-dark(#8a172b, #ff5f6d);
+  --guide-link: light-dark(#6e4500, #ffd15c);
+  --control-bg: light-dark(#ede3d2, #140b0e);
+  --control-ink: light-dark(#261a17, #f5e6c8);
+  --control-edge: light-dark(#b89499, #752534);
+  --control-hover: light-dark(#e4c6cc, #520f1e);
+  --control-highlight: light-dark(#5c0d1b, #ffe89e);
+  --control-active: light-dark(#8a172b, #5c101e);
+  --control-active-edge: light-dark(#6d1121, #ff4d5e);
+  --focus: light-dark(#8a172b, #ffd15c);
+}
+
+.theme-icon-moon {
+  display: none;
+}
+
+/* Native scrollbars paint the canvas color but clip background images.
+   Blend the edges of each gradient into that same color. */
+body {
+  --edge-blend: linear-gradient(to left, var(--canvas) 2px, transparent 4rem);
+  background-color: var(--canvas);
+  color: var(--page-ink);
+  --shell-ink: light-dark(#2e1f1c, #e5f4e7);
+  --footer-ink: light-dark(#2e1f1c, #8da693);
+  --header-bg: light-dark(#e8dcc9f7, #0a0709f7);
+  --header-edge: light-dark(#bfa39a, #5e1826);
+  --header-ink: light-dark(#3e2b27, #e8dac5);
+  --header-muted: light-dark(#4e3c36, #c2b2a3);
+  --brand: var(--guide-title);
+  --brand-accent: light-dark(#8a172b, #ff4d5e);
+  --nav-edge: light-dark(#cbb5aa, #3d121d);
+  --nav-hover: light-dark(#e5cfd3, #4f0e1c);
+  --nav-active: light-dark(#e4c6cc, #4f0e1c);
+  --nav-highlight: light-dark(#5c0d1b, #ffe184);
+  --menu-bg: light-dark(#ede3d2, #140a0e);
+  --menu-edge: light-dark(#ba949a, #6b1d2b);
+  --menu-hover: light-dark(#e4c6cc, #4a0e1b);
+  --footer-link: var(--header-ink);
+  --footer-line: light-dark(#b48e53, #7d2534);
+  --footer-hover: light-dark(#4d2f00, #fff0b3);
+  --offline: light-dark(#4e3c36, #ffd15c);
+  --header-shadow: 0 4px 24px rgb(0 0 0 / 75%);
+}
+
+body:has([data-theme="embers"]) {
+  --canvas: light-dark(#deceb9, #0b0608);
+  --page-ink: light-dark(#211715, #e5f4e7);
+  background-image:
+    var(--edge-blend),
+    radial-gradient(ellipse at top, #4a0a16, transparent 42rem);
+}
+
+body:has([data-theme="moon"]) {
+  --canvas: light-dark(#cddace, #07110b);
+  --page-ink: light-dark(#142117, #e5f4e7);
+  --shell-ink: light-dark(#182b1d, #e5f4e7);
+  --footer-ink: light-dark(#374f3d, #8da693);
+  --header-bg: light-dark(#e4ede5, #0a140df2);
+  --footer-bg: light-dark(#dce7ddf7, #0a140dcc);
+  --header-edge: var(--color-edge);
+  --header-ink: var(--color-muted);
+  --header-muted: light-dark(#374f3d, #9cb5a1);
+  --brand: var(--color-title);
+  --brand-accent: var(--color-accent);
+  --nav-edge: var(--color-edge);
+  --nav-hover: light-dark(#bdd6c0, #1533204d);
+  --nav-active: light-dark(#cbe0ce, #15332099);
+  --nav-highlight: var(--color-title);
+  --menu-bg: var(--color-surface);
+  --menu-edge: var(--color-edge);
+  --menu-hover: light-dark(#c5dbc8, #153320);
+  --menu-ink: light-dark(#203926, #dfca9d);
+  --profile-ink: light-dark(#233d29, #dfca9d);
+  --footer-link: var(--brand-accent);
+  --nav-marker: none;
+  accent-color: var(--focus);
+  --footer-line: light-dark(#7ea387, #2d5a3c);
+  --footer-hover: light-dark(#063b1e, #ccff90);
+  --offline: var(--header-muted);
+  --focus: light-dark(#0a522a, #46f08f);
+  --header-shadow: 0 4px 20px #0006;
+  background-image:
+    var(--edge-blend),
+    linear-gradient(
+      light-dark(#d4e0d5e6, #060e08eb),
+      light-dark(#c4d4c6f0, #0b140cf0)
+    ),
+    url("../lib/images/background_image.webp");
+  background-size: cover;
+  background-position: center;
+}
+
+@media (min-width: 1024px) {
+  body:has([data-theme="moon"]) {
+    background-attachment: fixed;
+  }
+}
+
+body:has([data-theme="chooser"]) {
+  --canvas: light-dark(#d8ccb6, #090c0c);
+  --page-ink: light-dark(#211912, #e5f4e7);
+  --shell-ink: light-dark(#2d241c, #e5f4e7);
+  --footer-ink: light-dark(#2d241c, #8da693);
+  --header-bg: light-dark(#e8dfd0f7, #0e1010f5);
+  --header-edge: light-dark(#bfa98c, #36322b);
+  --header-ink: light-dark(#3f2f1a, #dfca9d);
+  --header-muted: light-dark(#4e4033, #b4b2a7);
+  --brand: light-dark(#2f2213, #eee4c6);
+  --brand-accent: light-dark(#704b0f, #d6bc7b);
+  --menu-bg: light-dark(#ede4d4, #161412);
+  --menu-edge: light-dark(#baa485, #4a4236);
+  --menu-hover: light-dark(#dfd1b8, #241c13);
+  --menu-ink: light-dark(#3f2f1a, #e6c67c);
+  --nav-highlight: light-dark(#2d1e07, #ffefc2);
+  --footer-link: light-dark(#63410a, #e6c67c);
+  --footer-line: light-dark(#a9916a, #5b4d34);
+  --footer-hover: light-dark(#4d2f00, #ffefc2);
+  --offline: light-dark(#63410a, #d6bc7b);
+  --focus: var(--brand-accent);
+  --header-shadow: 0 4px 20px #0006;
+  background-image:
+    var(--edge-blend),
+    radial-gradient(
+      ellipse at top,
+      light-dark(#ebe1cf, #090c0c),
+      transparent 45rem
+    );
+}
+
+/* Switch only non-color properties here. Color pairs live beside their roles. */
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+  .theme-icon-sun {
+    display: none;
+  }
+  .theme-icon-moon {
+    display: block;
+  }
+
+  body:has([data-theme="embers"]) {
+    --header-shadow: 0 2px 16px #48141e1f;
+    background-image:
+      var(--edge-blend),
+      radial-gradient(ellipse at top, #911c3224, transparent 40rem),
+      linear-gradient(#e5d7c3, #d7c6ae);
+  }
+  body:has([data-theme="moon"]),
+  body:has([data-theme="chooser"]) {
+    --header-shadow: 0 2px 14px #102e1c1a;
+  }
+  .drawer {
+    box-shadow: 0 12px 24px #102e1c29;
+  }
+  [data-theme] :is(h1, h2, h3) {
+    filter: none;
+  }
+  [data-theme="embers"] :is(article, section),
+  .guide .tile {
+    box-shadow: 0 2px 10px #481a1e14;
+  }
+  [data-theme="moon"] article {
+    box-shadow: 0 2px 10px #102e1c1a;
+  }
+  .guide a.tile:hover {
+    box-shadow: 0 4px 16px #8a172b24;
+  }
+  body:has([data-theme="moon"]) {
+    --nav-marker: inset 0 -2px #0f6b3a;
+  }
+  .guide .tile {
+    background: linear-gradient(125deg, #efe6d7, #e3d6c2 90%);
+  }
+  .h2-home .tile {
+    background: linear-gradient(125deg, #e8f0e9, #dbe7dc 90%);
+    box-shadow: 0 2px 10px #102e1c14;
+  }
+  .h2-home .tile:hover {
+    box-shadow: 0 4px 16px #0f6b3a29;
+  }
+  .h2-home .tile-art {
+    box-shadow: 0 2px 8px #102e1c33;
+  }
+  .choice a {
+    box-shadow: 0 10px 26px #2a1a0c38;
+  }
+  .spoiler-dialog {
+    box-shadow: 0 20px 55px #30161447;
+  }
+  .spoiler-switch-thumb {
+    box-shadow: 0 1px 3px #37161847;
+  }
+  .stat-chip {
+    border: 1px solid #c3b19a;
+    background: #dfd1bd;
+  }
+  [data-theme="moon"] .stat-chip {
+    border-color: #a0ba9f;
+    background: #dbe6dc;
+  }
+  .curse-title {
+    text-shadow: none;
+  }
+  [role="tooltip"] {
+    background: linear-gradient(135deg, #efe6d7, #e3d5c1);
+    border-color: #b08088;
+    border-left-color: #8a172b;
+    box-shadow: 0 8px 28px #481a1e38;
+    color: var(--page-ink);
+  }
+  body:has([data-theme="moon"]) [role="tooltip"] {
+    background: var(--color-surface);
+    border-color: #8aaa90;
+    box-shadow: 0 8px 28px #102e1c38;
+  }
+}
+
+/* Artwork stays dark in both modes. Keep its badges readable independently of the panel. */
+.art-badge {
+  --color-title: light-dark(#f0faf2, #ccff90);
+  --color-copy: light-dark(#f0faf2, #b3c2b7);
+  --color-strong: light-dark(#f0faf2, white);
+  --color-muted: light-dark(#d0e6d5, #8da693);
+  --color-danger: light-dark(#ff8c9b, #ff5e7e);
+  --color-water: light-dark(#93b4ff, #5bc0eb);
+  --color-magic: light-dark(#e2b8ff, #c071ff);
+}

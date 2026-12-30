@@ -1,3 +1,12 @@
+export function parseFragment(hash: string, prefix: string): string {
+  if (!hash.startsWith(prefix)) return "";
+  try {
+    return decodeURIComponent(hash.slice(prefix.length));
+  } catch {
+    return "";
+  }
+}
+
 export function parseSelectionFromSearchParams(
   params: URLSearchParams,
   paramName: string,

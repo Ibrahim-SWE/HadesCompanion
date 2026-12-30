@@ -41,7 +41,7 @@
               sizeClass="h-14 w-14"
               fit={sectionArt[key].fit ?? "contain"}
               positionClass={key === "gods" ? "object-top" : "object-center"}
-              bgClass="bg-black/60"
+              bgClass="bg-overlay"
               sizes="56px"
             />
           {/if}
@@ -59,21 +59,31 @@
   .hero {
     padding: clamp(1.5rem, 4vw, 3rem) 1.5rem;
     margin-bottom: 1.3rem;
-    border-bottom: 2px solid #e63946;
+    border-bottom: 2px solid light-dark(#8a172b, #e63946);
     position: relative;
     isolation: isolate;
-    background: #0a0608;
+    background: light-dark(#220b10, #0a0608);
+    color: light-dark(#f3e8d6, #f5ede0);
     overflow: hidden;
     border-radius: 6px 6px 0 0;
+  }
+  .hero h1 {
+    color: light-dark(#f5ebd9, #ffe184);
+  }
+  .hero p {
+    color: light-dark(#f5ebd9, #dfd1be);
+  }
+  .hero small {
+    color: light-dark(#f5a6b0, #ff5f6d);
   }
   .hero .link {
     display: inline-flex;
     align-items: center;
     margin-top: 0.65rem;
     text-decoration: none;
-    background: #5c101e;
-    border-color: #ff4d5e;
-    color: #ffe89e;
+    background: light-dark(#7f1527, #5c101e);
+    border-color: light-dark(#f08e9a, #ff4d5e);
+    color: light-dark(#f5ebd9, #ffe89e);
   }
   .hero::before {
     content: "";

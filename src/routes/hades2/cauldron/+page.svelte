@@ -1,5 +1,12 @@
 <script lang="ts">
-  import {progress} from "#lib/profiles.ts";
+  import {
+    readStringArray,
+    readUnlockFilter,
+    watchProgressStorage,
+    writeProgress,
+    type UnlockFilter,
+  } from "#lib/stored-progress.svelte.ts";
+  import ConfirmDialog from "#lib/components/ConfirmDialog.svelte";
   import { browser } from "$app/env";
   import { onMount } from "svelte";
   import BoonDescriptionRich from "#lib/components/BoonDescriptionRich.svelte";
@@ -49,86 +56,41 @@
 
   let unlockedIncantations = $state<string[]>([]);
   let unlockedSet = $derived(new Set(unlockedIncantations));
-  let incantationFilter = $state<"all" | "locked" | "unlocked">("all");
+  let incantationFilter = $state<UnlockFilter>("all");
   let showResetConfirm = $state(false);
-  let resetTrigger = $state<HTMLButtonElement | undefined>();
-  let cancelButton = $state<HTMLButtonElement | undefined>();
   let ready = $state(false);
   let loadedSuccessfully = false;
 
   function loadProgress() {
-    let ok = true;
-    try {
-      const raw = progress.getItem(INCANTATIONS_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          unlockedIncantations = parsed.filter(
-            (v): v is string => typeof v === "string",
-          );
-        } else {
-          ok = false;
-        }
-      } else {
-        unlockedIncantations = [];
-      }
-    } catch {
-      ok = false;
-    }
-    try {
-      const filterRaw = progress.getItem(FILTER_STORAGE_KEY);
-      if (
-        filterRaw === "all" ||
-        filterRaw === "locked" ||
-        filterRaw === "unlocked"
-      ) {
-        incantationFilter = filterRaw;
-      } else if (!filterRaw) {
-        incantationFilter = "all";
-      }
-    } catch {
-      ok = false;
-    }
-    loadedSuccessfully = ok;
-    ready = ok;
+    const unlockedRes = readStringArray(INCANTATIONS_STORAGE_KEY);
+    if (unlockedRes.ok) unlockedIncantations = unlockedRes.value;
+    const filterRes = readUnlockFilter(FILTER_STORAGE_KEY);
+    if (filterRes.ok && filterRes.value) incantationFilter = filterRes.value;
+    loadedSuccessfully = unlockedRes.ok && filterRes.ok;
+    ready = loadedSuccessfully;
   }
 
   // --- localStorage persistence ---
   onMount(() => {
     loadProgress();
-    const onStorage = (e: StorageEvent) => {
-      if (
-        !e.key ||
-        e.key === "hades2:active" ||
-        e.key.endsWith(INCANTATIONS_STORAGE_KEY) ||
-        e.key.endsWith(FILTER_STORAGE_KEY)
-      ) {
-        loadProgress();
-      }
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    return watchProgressStorage(
+      "hades2",
+      [INCANTATIONS_STORAGE_KEY, FILTER_STORAGE_KEY],
+      loadProgress,
+    );
   });
 
   $effect(() => {
     if (!browser || !ready || !loadedSuccessfully) return;
-    try {
-      progress.setItem(
-        INCANTATIONS_STORAGE_KEY,
-        JSON.stringify(unlockedIncantations),
-      );
-    } catch {
-      /* Storage unavailable */
-    }
+    writeProgress(
+      INCANTATIONS_STORAGE_KEY,
+      JSON.stringify(unlockedIncantations),
+    );
   });
 
   $effect(() => {
     if (!browser || !ready || !loadedSuccessfully) return;
-    try {
-      progress.setItem(FILTER_STORAGE_KEY, incantationFilter);
-    } catch {
-      /* Storage unavailable */
-    }
+    writeProgress(FILTER_STORAGE_KEY, incantationFilter);
   });
 
   // --- Toggle logic ---
@@ -142,18 +104,10 @@
 
   function requestReset() {
     showResetConfirm = true;
-    queueMicrotask(() => cancelButton?.focus());
   }
 
   function confirmReset() {
     unlockedIncantations = [];
-    showResetConfirm = false;
-    resetTrigger?.focus();
-  }
-
-  function cancelReset() {
-    showResetConfirm = false;
-    resetTrigger?.focus();
   }
 
   function handleIncantationKeydown(event: KeyboardEvent, name: string) {
@@ -198,7 +152,9 @@
     });
   });
 
-  let unlockedCount = $derived(unlockedIncantations.length);
+  let unlockedCount = $derived(
+    incantations.filter(([, item]) => unlockedSet.has(item.name)).length,
+  );
   let totalCount = $derived(incantations.length);
   let progressPercent = $derived(
     totalCount === 0 ? 0 : Math.round((unlockedCount / totalCount) * 100),
@@ -229,11 +185,11 @@
   >
     {#each costs as req, i (i)}
       <span
-        class="inline-flex items-center gap-1 bg-[#1a3a25] px-1.5 py-0.5 lg:px-2 lg:py-1 rounded border border-[#2d5a3c] shrink-0"
+        class="inline-flex items-center gap-1 bg-active px-1.5 py-0.5 lg:px-2 lg:py-1 rounded border border-edge-strong shrink-0"
         title={req.title}
       >
         <span
-          class="text-xs lg:text-sm font-bold text-[#ccff90] font-mono leading-none"
+          class="text-xs lg:text-sm font-bold text-title font-mono leading-none"
         >
           {req.amount}
         </span>
@@ -254,7 +210,7 @@
 )}
   <div class="flex items-center gap-3 min-w-0">
     <div
-      class="relative w-14 h-14 sm:w-16 sm:h-16 lg:w-24 lg:h-24 shrink-0 bg-black rounded-lg border border-[#1a3a25] flex items-center justify-center p-1.5 sm:p-2 shadow-[0_0_15px_rgba(0,0,0,0.8)]"
+      class="relative w-14 h-14 sm:w-16 sm:h-16 lg:w-24 lg:h-24 shrink-0 bg-black rounded-lg border border-edge-muted flex items-center justify-center p-1.5 sm:p-2 shadow-[0_0_15px_rgba(0,0,0,0.8)]"
     >
       <LazyEnhancedImg
         load={() => loadImage(imagePath)}
@@ -268,7 +224,7 @@
       ></div>
     </div>
     <span
-      class="text-[#ccff90] font-serif text-xs sm:text-sm lg:text-base uppercase tracking-wide leading-tight wrap-break-word min-w-0"
+      class="text-title font-serif text-xs sm:text-sm lg:text-base uppercase tracking-wide leading-tight wrap-break-word min-w-0"
     >
       {name}
     </span>
@@ -283,7 +239,7 @@
 )}
   <div class="flex items-center gap-3">
     <div
-      class="relative w-14 h-14 shrink-0 bg-black rounded-lg border border-[#1a3a25] flex items-center justify-center p-1.5 shadow-[0_0_15px_rgba(0,0,0,0.8)]"
+      class="relative w-14 h-14 shrink-0 bg-black rounded-lg border border-edge-muted flex items-center justify-center p-1.5 shadow-[0_0_15px_rgba(0,0,0,0.8)]"
     >
       <LazyEnhancedImg
         load={() => loadImage(imagePath)}
@@ -298,11 +254,11 @@
     </div>
     <div class="flex-1 min-w-0">
       <h3
-        class="text-[#ccff90] font-serif text-sm uppercase tracking-wide m-0 leading-tight"
+        class="text-title font-serif text-sm uppercase tracking-wide m-0 leading-tight"
       >
         {name}
       </h3>
-      <p class="text-[#e5f4e7] font-sans leading-snug mt-1 m-0">
+      <p class="text-ink font-sans leading-snug mt-1 m-0">
         <BoonDescriptionRich
           parts={descriptionRich}
           imageClass="inline-block h-[1.45em] w-auto object-contain align-middle"
@@ -314,7 +270,7 @@
 
 {#snippet mobileMetaLabel(label: string)}
   <span
-    class="text-[0.65rem] uppercase tracking-wider text-[#8da693] font-sans block mb-1"
+    class="text-[0.65rem] uppercase tracking-wider text-muted font-sans block mb-1"
   >
     {label}
   </span>
@@ -322,9 +278,9 @@
 
 {#snippet mobileCardShell(children: Snippet, isUnlocked: boolean)}
   <article
-    class="bg-linear-to-r border border-[#1c3623] border-l-[3px] rounded-md p-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.5)] transition-all {isUnlocked
-      ? 'from-[#1e4a30] to-[#2d6a45] brightness-125 shadow-[0_2px_10px_rgba(0,0,0,0.5),0_0_18px_rgba(70,240,143,0.35)]'
-      : 'from-[#0c100d] to-[#0f140f] opacity-85 saturate-75'} cursor-pointer hover:border-[#46f08f]/50 hover:shadow-[0_2px_14px_rgba(70,240,143,0.1)]"
+    class="bg-linear-to-r border border-edge border-l-[3px] rounded-md p-2.5 shadow-panel transition-all {isUnlocked
+      ? 'from-unlocked-start to-unlocked-end brightness-125 shadow-[0_2px_10px_rgba(0,0,0,0.5),0_0_18px_rgba(70,240,143,0.35)]'
+      : 'from-locked-start to-locked-end opacity-85 saturate-75'} cursor-pointer hover:border-edge-hover hover:shadow-[0_2px_14px_rgba(70,240,143,0.1)]"
     style="border-left-color: #46f08f;"
   >
     {@render children()}
@@ -338,13 +294,13 @@
       imageClass="inline-block h-[1.45em] w-auto object-contain align-middle"
     />
   {:else}
-    <span class="text-[#8da693]">—</span>
+    <span class="text-muted">—</span>
   {/if}
 {/snippet}
 
 {#snippet timeValue(time: number)}
   <span
-    class="inline-flex items-center justify-center gap-1 text-[#ccff90] font-mono text-xs sm:text-sm lg:text-base"
+    class="inline-flex items-center justify-center gap-1 text-title font-mono text-xs sm:text-sm lg:text-base"
   >
     {time}
     <LazyMiscImg
@@ -357,15 +313,15 @@
 {/snippet}
 
 <Container>
-  <div class="max-w-300 mx-auto text-[#e5f4e7] p-2 sm:p-3 font-serif">
-    <header class="flex flex-col pb-1.5 border-b border-[#58ffa5]/25 mb-2">
+  <div class="max-w-300 mx-auto text-ink p-2 sm:p-3 font-serif">
+    <header class="flex flex-col pb-1.5 border-b border-edge-soft mb-2">
       <h1
-        class="text-[#ccff90] font-serif text-2xl sm:text-3xl font-normal uppercase tracking-widest m-0 drop-shadow-[0_0_10px_rgba(204,255,144,0.3)]"
+        class="text-title font-serif text-2xl sm:text-3xl font-normal uppercase tracking-widest m-0 drop-shadow-[0_0_10px_rgba(204,255,144,0.3)]"
       >
         The Cauldron
       </h1>
       <p
-        class="text-[0.7rem] sm:text-xs text-[#8da693] font-sans mt-0.5 tracking-wide leading-snug"
+        class="text-[0.7rem] sm:text-xs text-muted font-sans mt-0.5 tracking-wide leading-snug"
       >
         Alchemy recipes and incantations brewed at The Cauldron. See information, costs,
         effects, and unlock requirements.
@@ -374,12 +330,12 @@
 
     <section class="mb-3">
       <h2
-        class="text-[#ccff90] text-base uppercase tracking-widest m-0 mb-2 font-normal"
+        class="text-title text-base uppercase tracking-widest m-0 mb-2 font-normal"
       >
         Alchemy
       </h2>
       <div
-        class="lg:border lg:border-[#1c3623] lg:border-l-[3px] lg:bg-linear-to-r lg:from-[#0a140d] lg:to-[#0d1c13] lg:rounded-md lg:shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
+        class="lg:border lg:border-edge lg:border-l-[3px] lg:bg-linear-to-r lg:from-card-start lg:to-card-end lg:rounded-md lg:shadow-panel"
         style="border-left-color: #46f08f;"
       >
         <!-- Collapsible wrapper -->
@@ -401,7 +357,7 @@
                   loadAlchemyImage,
                   recipe.description_rich,
                 )}
-                <div class="w-full h-px bg-white/5 my-2.5"></div>
+                <div class="w-full h-px bg-wash my-2.5"></div>
                 <div class="grid grid-cols-[1fr_auto] gap-3 items-end">
                   <div class="min-w-0">
                     {@render mobileMetaLabel("Cost")}
@@ -409,7 +365,7 @@
                   </div>
                   <div class="shrink-0 text-right">
                     <span
-                      class="text-[0.65rem] uppercase tracking-wider text-[#8da693] font-sans block mb-1"
+                      class="text-[0.65rem] uppercase tracking-wider text-muted font-sans block mb-1"
                     >
                       Time
                     </span>
@@ -422,7 +378,7 @@
 
           <!-- Desktop table -->
           <table
-            class="hidden lg:table w-full table-fixed text-xs lg:text-sm text-left text-[#b3c2b7] font-sans leading-snug"
+            class="hidden lg:table w-full table-fixed text-xs lg:text-sm text-left text-copy font-sans leading-snug"
           >
             <colgroup>
               <col class="w-[40%]" />
@@ -432,7 +388,7 @@
             </colgroup>
             <thead>
               <tr
-                class="border-b border-white/5 text-[#8da693] text-[0.7rem] lg:text-xs uppercase tracking-wider"
+                class="border-b border-hairline text-muted text-[0.7rem] lg:text-xs uppercase tracking-wider"
               >
                 <th class="py-2 px-2.5 font-normal">Recipe</th>
                 <th class="py-2 px-2.5 font-normal text-center">Effect</th>
@@ -442,7 +398,7 @@
             </thead>
             <tbody>
               {#each visibleAlchemy as [, recipe] (recipe.name)}
-                <tr class="border-b border-white/5 last:border-0">
+                <tr class="border-b border-hairline last:border-0">
                   <td class="py-2 px-2.5 align-middle min-w-0">
                     {@render itemIcon(
                       recipe.name,
@@ -451,7 +407,7 @@
                     )}
                   </td>
                   <td
-                    class="py-2 px-2.5 align-middle text-center leading-snug min-w-0 text-[#e5f4e7]"
+                    class="py-2 px-2.5 align-middle text-center leading-snug min-w-0 text-ink"
                   >
                     <BoonDescriptionRich
                       parts={recipe.description_rich}
@@ -474,15 +430,15 @@
           <!-- Gradient fade when collapsed -->
           {#if !alchemyExpanded}
             <div
-              class="absolute bottom-0 left-0 right-0 h-16 lg:h-12 bg-linear-to-t from-[#0a140d] lg:from-[#0d1c13] to-transparent pointer-events-none"
+              class="absolute bottom-0 left-0 right-0 h-16 lg:h-12 bg-linear-to-t from-card-start lg:from-inset to-transparent pointer-events-none"
             ></div>
           {/if}
         </div>
 
         <!-- Expand / Collapse button -->
-        <div class="flex justify-center py-2 border-t border-white/5">
+        <div class="flex justify-center py-2 border-t border-hairline">
           <button
-            class="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs uppercase tracking-wider text-[#8da693] hover:text-[#ccff90] bg-transparent border border-[#2d5a3c] hover:border-[#46f08f] rounded transition-colors cursor-pointer font-sans"
+            class="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs uppercase tracking-wider text-muted hover:text-link-hover bg-transparent border border-edge-strong hover:border-focus-edge rounded transition-colors cursor-pointer font-sans"
             onclick={() => (alchemyExpanded = !alchemyExpanded)}
           >
             {alchemyExpanded ? "Collapse" : "Expand"}
@@ -501,7 +457,7 @@
 
     <section>
       <h2
-        class="text-[#ccff90] text-base uppercase tracking-widest m-0 mb-2 font-normal"
+        class="text-title text-base uppercase tracking-widest m-0 mb-2 font-normal"
       >
         Incantations
       </h2>
@@ -523,17 +479,17 @@
               aria-pressed={incantationFilter === filter.id ? "true" : "false"}
               class="px-2.5 py-1 rounded border text-[0.7rem] uppercase tracking-widest font-sans transition-all {incantationFilter ===
               filter.id
-                ? 'border-[#46f08f] bg-[#46f08f]/15 text-[#ccff90] shadow-[0_0_10px_rgba(70,240,143,0.25)]'
-                : 'border-[#1c3623] bg-[#0a140d] text-[#8da693] hover:border-[#46f08f]/50 hover:text-[#ccff90]'}"
+                ? 'border-edge-accent bg-glow text-title shadow-[0_0_10px_rgba(70,240,143,0.25)]'
+                : 'border-edge bg-surface text-muted hover:border-edge-hover hover:text-link-hover'}"
             >
               {filter.label}
             </button>
             {#if i === 0}
               <label
-                class="flex items-center gap-2 rounded border border-[#1c3623] bg-[#0a140d] px-2.5 py-1 shadow-[inset_0_1px_0_rgba(70,240,143,0.08)] focus-within:border-[#46f08f] focus-within:ring-1 focus-within:ring-[#46f08f]/60"
+                class="flex items-center gap-2 rounded border border-edge bg-surface px-2.5 py-1 shadow-[inset_0_1px_0_rgba(70,240,143,0.08)] focus-within:border-edge-accent focus-within:ring-1 focus-within:ring-action/60"
               >
                 <span
-                  class="text-[#46f08f] text-xs shrink-0"
+                  class="text-accent text-xs shrink-0"
                   aria-hidden="true"
                   >⌕</span
                 >
@@ -542,16 +498,15 @@
                   bind:value={searchQuery}
                   placeholder="Search incantations…"
                   aria-label="Search incantations"
-                  class="min-w-0 w-28 sm:w-44 bg-transparent text-[0.7rem] font-sans text-[#e5f4e7] placeholder:text-[#8da693] focus:outline-none"
+                  class="min-w-0 w-28 sm:w-44 bg-transparent text-[0.7rem] font-sans text-ink placeholder:text-placeholder focus:outline-none"
                 />
               </label>
             {/if}
           {/each}
           <button
-            bind:this={resetTrigger}
             type="button"
             onclick={requestReset}
-            class="px-2.5 py-1 rounded border border-[#ff5e7e]/40 text-[0.7rem] uppercase tracking-widest font-sans bg-[#2a0d12] text-[#ff8aa0] transition-all hover:border-[#ff5e7e] hover:text-[#ffadb8] hover:shadow-[0_0_10px_rgba(255,94,126,0.25)]"
+            class="px-2.5 py-1 rounded border border-danger-edge/40 text-[0.7rem] uppercase tracking-widest font-sans bg-danger-surface text-negative transition-all hover:border-danger-edge hover:text-warning hover:shadow-[0_0_10px_rgba(255,94,126,0.25)]"
           >
             Reset Progress
           </button>
@@ -561,7 +516,7 @@
       <!-- Progress bar -->
       <div class="flex items-center gap-2.5 mb-2">
         <div
-          class="flex-1 h-2 rounded-full bg-[#0a140d] border border-[#1c3623] overflow-hidden"
+          class="flex-1 h-2 rounded-full bg-surface border border-edge overflow-hidden"
           role="progressbar"
           aria-valuenow={unlockedCount}
           aria-valuemin="0"
@@ -574,14 +529,14 @@
           ></div>
         </div>
         <span
-          class="text-[0.7rem] font-sans text-[#a4bea9] tabular-nums whitespace-nowrap tracking-wide"
+          class="text-[0.7rem] font-sans text-caption tabular-nums whitespace-nowrap tracking-wide"
         >
           {unlockedCount} / {totalCount} unlocked ({progressPercent}%)
         </span>
       </div>
 
       <div
-        class="lg:border lg:border-[#1c3623] lg:border-l-[3px] lg:bg-linear-to-r lg:from-[#0a140d] lg:to-[#0d1c13] lg:rounded-md lg:shadow-[0_2px_10px_rgba(0,0,0,0.5)] lg:overflow-hidden"
+        class="lg:border lg:border-edge lg:border-l-[3px] lg:bg-linear-to-r lg:from-card-start lg:to-card-end lg:rounded-md lg:shadow-panel lg:overflow-hidden"
         style="border-left-color: #46f08f;"
       >
         <!-- Mobile cards -->
@@ -606,7 +561,7 @@
                   loadIncantationImage,
                   item.description_rich,
                 )}
-                <div class="w-full h-px bg-white/5 my-2.5"></div>
+                <div class="w-full h-px bg-wash my-2.5"></div>
                 <div class="space-y-2.5">
                   <div class="min-w-0">
                     {@render mobileMetaLabel("Requirements")}
@@ -617,13 +572,13 @@
                       {@render mobileMetaLabel("Prerequisites")}
                       {#if isUnlocked}
                         <span
-                          class="text-[#46f08f] text-[0.6rem] uppercase tracking-wider font-sans"
+                          class="text-accent text-[0.6rem] uppercase tracking-wider font-sans"
                         >
                           ✓ unlocked
                         </span>
                       {/if}
                     </div>
-                    <p class="m-0 text-[#e5f4e7] font-sans leading-snug">
+                    <p class="m-0 text-ink font-sans leading-snug">
                       {@render prerequisitesRich(item.prerequisites_rich)}
                     </p>
                   </div>
@@ -631,7 +586,7 @@
               {/snippet}
             </div>
           {:else}
-            <p class="py-6 px-3 text-center text-[#8da693] font-sans m-0">
+            <p class="py-6 px-3 text-center text-muted font-sans m-0">
               {#if searchQuery.trim()}
                 No incantations match "{searchQuery.trim()}".
               {:else if incantationFilter === "unlocked"}
@@ -648,7 +603,7 @@
 
         <!-- Desktop table -->
         <table
-          class="hidden lg:table w-full table-fixed text-xs lg:text-sm text-left text-[#b3c2b7] font-sans leading-snug"
+          class="hidden lg:table w-full table-fixed text-xs lg:text-sm text-left text-copy font-sans leading-snug"
         >
           <colgroup>
             <col class="w-[36%]" />
@@ -658,7 +613,7 @@
           </colgroup>
           <thead>
             <tr
-              class="border-b border-white/5 text-[#8da693] text-[0.7rem] lg:text-xs uppercase tracking-wider"
+              class="border-b border-hairline text-muted text-[0.7rem] lg:text-xs uppercase tracking-wider"
             >
               <th class="py-2 px-2.5 font-normal">Incantation</th>
               <th class="py-2 px-2.5 font-normal text-center">Effect</th>
@@ -678,14 +633,14 @@
                   : 'locked, click to mark unlocked'}"
                 onclick={() => toggleIncantation(item.name)}
                 onkeydown={(e) => handleIncantationKeydown(e, item.name)}
-                class="border-b border-white/5 last:border-0 cursor-pointer transition-all {isUnlocked
-                  ? 'brightness-110 bg-[#1a3a25]/60'
+                class="border-b border-hairline last:border-0 cursor-pointer transition-all {isUnlocked
+                  ? 'brightness-110 bg-active/60'
                   : 'opacity-85 saturate-75'} hover:bg-white/2"
               >
                 <td class="py-2 px-2.5 align-middle min-w-0">
                   <div class="flex items-center gap-2">
                     {#if isUnlocked}
-                      <span class="text-[#46f08f] text-xs shrink-0" aria-hidden="true">✓</span>
+                      <span class="text-accent text-xs shrink-0" aria-hidden="true">✓</span>
                     {/if}
                     <div class="min-w-0 flex-1">
                       {@render itemIcon(
@@ -696,7 +651,7 @@
                     </div>
                   </div>
                 </td>
-                <td class="py-2 px-2.5 align-middle text-center leading-snug min-w-0 text-[#e5f4e7]">
+                <td class="py-2 px-2.5 align-middle text-center leading-snug min-w-0 text-ink">
                   <BoonDescriptionRich
                     parts={item.description_rich}
                     imageClass="inline-block h-[1.45em] w-auto object-contain align-middle"
@@ -706,7 +661,7 @@
                   {@render resourceChips(item.unlock_requirements)}
                 </td>
                 <td
-                  class="py-2 px-2.5 align-middle text-center min-w-0 text-[#e5f4e7] leading-snug"
+                  class="py-2 px-2.5 align-middle text-center min-w-0 text-ink leading-snug"
                 >
                   <p class="m-0 font-sans leading-snug">
                     {@render prerequisitesRich(item.prerequisites_rich)}
@@ -717,7 +672,7 @@
               <tr>
                 <td
                   colspan="4"
-                  class="py-6 px-3 text-center text-[#8da693] font-sans"
+                  class="py-6 px-3 text-center text-muted font-sans"
                 >
                   {#if searchQuery.trim()}
                     No incantations match "{searchQuery.trim()}".
@@ -740,93 +695,8 @@
 </Container>
 
 <!-- Reset confirmation dialog -->
-<svelte:window
-  onkeydown={(e) => {
-    if (showResetConfirm && e.key === "Escape") cancelReset();
-  }}
+<ConfirmDialog
+  bind:open={showResetConfirm}
+  message="This will clear all unlocked incantations. This cannot be undone."
+  onConfirm={confirmReset}
 />
-
-{#if showResetConfirm}
-  <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-[fade-in_0.15s_ease-out]"
-    role="presentation"
-    onclick={cancelReset}
-    onkeydown={(e) => {
-      if (e.key === "Escape") cancelReset();
-    }}
-  >
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="reset-confirm-title"
-      aria-describedby="reset-confirm-body"
-      tabindex="-1"
-      class="bg-linear-to-b from-[#0a140d] to-[#0d1c13] border border-[#ff5e7e]/40 rounded-lg p-4 sm:p-5 max-w-sm w-full shadow-[0_0_30px_rgba(255,94,126,0.25),0_8px_30px_rgba(0,0,0,0.6)] animate-[pop-in_0.18s_ease-out] focus:outline-none"
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => {
-        if (e.key === "Escape") cancelReset();
-      }}
-    >
-      <div class="flex items-start gap-3 mb-3">
-        <div
-          class="w-9 h-9 shrink-0 rounded-full border border-[#ff5e7e]/50 bg-[#2a0d12] flex items-center justify-center text-[#ff8aa0] text-lg font-serif"
-          aria-hidden="true"
-        >
-          !
-        </div>
-        <div class="min-w-0">
-          <h2
-            id="reset-confirm-title"
-            class="text-[#ffadb8] font-serif text-base sm:text-lg uppercase tracking-widest m-0 leading-tight"
-          >
-            Are you sure?
-          </h2>
-          <p
-            id="reset-confirm-body"
-            class="text-[#a4bea9] font-sans text-xs sm:text-sm leading-snug m-0 mt-1"
-          >
-            This will clear all unlocked incantations. This cannot be undone.
-          </p>
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 mt-4">
-        <button
-          bind:this={cancelButton}
-          type="button"
-          onclick={cancelReset}
-          class="px-3 py-1.5 rounded border border-[#1c3623] text-[0.7rem] uppercase tracking-widest font-sans bg-[#0a140d] text-[#8da693] cursor-pointer transition-all hover:border-[#46f08f]/50 hover:text-[#ccff90]"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          onclick={confirmReset}
-          class="px-3 py-1.5 rounded border border-[#ff5e7e] text-[0.7rem] uppercase tracking-widest font-sans bg-[#2a0d12] text-[#ffadb8] cursor-pointer transition-all hover:bg-[#3a1018] hover:shadow-[0_0_12px_rgba(255,94,126,0.4)]"
-        >
-          Reset
-        </button>
-      </div>
-    </div>
-  </div>
-{/if}
-
-<style>
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-  @keyframes pop-in {
-    from {
-      opacity: 0;
-      transform: scale(0.94);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-</style>

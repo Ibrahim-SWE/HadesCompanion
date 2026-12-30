@@ -76,19 +76,28 @@ worker.addEventListener("fetch", (event) => {
   if (!paths.has(path)) return;
   event.respondWith(
     (async () => {
-      const cache = await caches.open(cacheName);
-      const hit = await cache.match(path);
-      if (hit) return hit;
+      let cache: Cache | undefined;
       try {
-        const response = await fetch(event.request);
-        if (response.ok) await cache.put(path, response.clone());
-        return response;
+        cache = await caches.open(cacheName);
+        const hit = await cache.match(path);
+        if (hit) return hit;
+      } catch {
+        // Browser storage can be unavailable even with a working network.
+      }
+      let response: Response;
+      try {
+        response = await fetch(event.request);
       } catch {
         return new Response("Offline content unavailable.", {
           status: 503,
           headers: { "Content-Type": "text/plain; charset=utf-8" },
         });
       }
+      if (cache && response.ok) {
+        // A quota error while repairing the cache must not discard the page.
+        await cache.put(path, response.clone()).catch(() => {});
+      }
+      return response;
     })(),
   );
 });

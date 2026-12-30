@@ -112,7 +112,7 @@
         />
       {:else}
         <div
-          class="w-full h-full bg-[#0d1c13] animate-pulse"
+          class="w-full h-full bg-inset animate-pulse"
           aria-hidden="true"
         ></div>
       {/if}

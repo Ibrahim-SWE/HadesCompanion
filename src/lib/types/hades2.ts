@@ -9,6 +9,12 @@ export type DescriptionPart =
       rangeEnd: number;
     };
 
+export type DescriptionRich =
+  | { type: "text_normal"; value: string }
+  | { type: "text_bold"; value: string }
+  | { type: "image"; image_file: string }
+  | { type: "effect_values" };
+
 export type ElementRequirement = { element: string; amount: number };
 
 export type BoonPrerequisites =
@@ -25,7 +31,7 @@ export type BoonData = {
   description_rich: DescriptionPart[];
   effect: string | null;
   image_path: string;
-  element: string | null;
+  element?: string | null;
   type: string | null;
   chaosType?: "blessing" | "curse" | null;
   is_core: boolean;

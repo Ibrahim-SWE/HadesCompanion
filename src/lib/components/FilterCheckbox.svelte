@@ -11,7 +11,7 @@
 </script>
 
 <label
-  class="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 select-none hover:bg-[#153320] transition-colors group"
+  class="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 select-none hover:bg-surface-hover transition-colors group"
 >
   <input
     class="sr-only peer"
@@ -20,10 +20,10 @@
     onchange={() => onToggle?.()}
   />
   <div
-    class="w-4 h-4 flex items-center justify-center border-2 border-[#2d5a3c] rounded-sm bg-[#0d1c13] transition-all duration-200 peer-checked:bg-[#46f08f] peer-checked:border-[#46f08f] group-hover:border-[#46f08f]/60"
+    class="w-4 h-4 flex items-center justify-center border-2 border-edge-strong rounded-sm bg-inset transition-all duration-200 peer-checked:bg-action peer-checked:border-edge-accent group-hover:border-edge-accent/60"
   >
     <svg
-      class="w-2.5 h-2.5 text-[#0a140d] scale-0 transition-transform duration-200 peer-checked:scale-100"
+      class="w-2.5 h-2.5 text-action-ink scale-0 transition-transform duration-200 peer-checked:scale-100"
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 24 24"
       fill="none"
@@ -35,7 +35,7 @@
       <polyline points="20 6 9 17 4 12" />
     </svg>
   </div>
-  <span class="text-[#b3c2b7] group-hover:text-[#e5f4e7] transition-colors"
+  <span class="text-copy group-hover:text-ink transition-colors"
     >{label}</span
   >
 </label>

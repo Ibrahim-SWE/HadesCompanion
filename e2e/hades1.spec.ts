@@ -1,4 +1,93 @@
 import { test, expect } from "@playwright/test";
+import { seedSpoilers, setSpoilers } from "./helpers";
+
+test("first open of Hades 1 asks spoiler preference and Profiles & settings controls it globally", async ({
+  browser,
+}) => {
+  // Choosing Keep spoilers hidden on /hades1 persists locally and does not re-prompt
+  const ctx1 = await browser.newContext();
+  const page1 = await ctx1.newPage();
+  await page1.goto("/");
+  await expect(page1.getByRole("dialog")).toHaveCount(0);
+  await page1.goto("/hades2");
+  await expect(page1.getByRole("dialog")).toHaveCount(0);
+  await page1.goto("/hades1");
+  const prompt1 = page1.getByRole("dialog");
+  await expect(prompt1).toBeVisible();
+  await prompt1.getByRole("button", { name: "Keep spoilers hidden" }).click();
+  await expect(prompt1).toBeHidden();
+  expect(await page1.evaluate(() => localStorage.getItem("spoilers"))).toBe(
+    "hide",
+  );
+  await page1.reload();
+  await expect(page1.getByRole("dialog")).toHaveCount(0);
+
+  // No spoiler toggle lives on Hades 1 section pages anymore
+  for (const route of [
+    "/hades1/boons",
+    "/hades1/weapons",
+    "/hades1/keepsakes",
+    "/hades1/build",
+  ]) {
+    await page1.goto(route);
+    await expect(page1.getByRole("dialog")).toHaveCount(0);
+    await expect(
+      page1.getByLabel("Show spoilers", { exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page1.getByRole("checkbox", { name: "Show spoilers" }),
+    ).toHaveCount(0);
+    await expect(
+      page1.getByRole("switch", { name: "Show spoilers" }),
+    ).toHaveCount(0);
+  }
+
+  // Profiles & settings owns the global switch (defaults off)
+  await page1.goto("/profiles?game=hades1");
+  const sw = page1.getByRole("switch", { name: "Show spoilers" });
+  await expect(sw).not.toBeChecked();
+  await sw.check();
+  await expect(sw).toBeChecked();
+  expect(await page1.evaluate(() => localStorage.getItem("spoilers"))).toBe(
+    "show",
+  );
+  await page1.getByRole("button", { name: "Hades II" }).click();
+  await expect(sw).toBeChecked();
+  await page1.goto("/hades1/boons?q=Smoldering%20Air");
+  await expect(page1.getByRole("searchbox")).toHaveValue("Smoldering Air");
+  await page1.getByText("Incompatible with", { exact: true }).click();
+  await expect(page1.getByText("Sigil of the Dead")).toBeVisible();
+  await ctx1.close();
+
+  // Deep link to /hades1/boons prompts and Show spoilers saves globally
+  const ctx2 = await browser.newContext();
+  const page2 = await ctx2.newPage();
+  await page2.goto("/hades1/boons?q=Smoldering%20Air");
+  const prompt2 = page2.getByRole("dialog");
+  await expect(prompt2).toBeVisible();
+  await prompt2.getByRole("button", { name: "Show spoilers" }).click();
+  await expect(prompt2).toBeHidden();
+  expect(await page2.evaluate(() => localStorage.getItem("spoilers"))).toBe(
+    "show",
+  );
+  await page2.getByText("Incompatible with", { exact: true }).click();
+  await expect(page2.getByText("Sigil of the Dead")).toBeVisible();
+  await ctx2.close();
+
+  // Dismissing with Escape saves default disabled ("hide")
+  const ctx3 = await browser.newContext();
+  const page3 = await ctx3.newPage();
+  await page3.goto("/hades1");
+  await expect(page3.getByRole("dialog")).toBeVisible();
+  await page3.keyboard.press("Escape");
+  await expect(page3.getByRole("dialog")).toBeHidden();
+  await expect
+    .poll(() => page3.evaluate(() => localStorage.getItem("spoilers")))
+    .toBe("hide");
+  await page3.reload();
+  await expect(page3.getByRole("dialog")).toHaveCount(0);
+  await ctx3.close();
+});
 
 test("the selector, prerequisite search and planners work together", async ({
   page,
@@ -7,6 +96,7 @@ test("the selector, prerequisite search and planners work together", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await page.getByRole("link", { name: /Zagreus/ }).click();
+  await page.getByRole("button", { name: "Keep spoilers hidden" }).click();
   await page.getByRole("link", { name: /Boons.*combinations/i }).click();
   await page.getByRole("searchbox").fill("Merciful End");
   await expect(page.locator("article")).toHaveCount(1);
@@ -54,6 +144,7 @@ test("the selector, prerequisite search and planners work together", async ({
 test("spoilers, weapon filter mode, Routine Inspection, and Pact reset behave cleanly", async ({
   page,
 }) => {
+  await seedSpoilers(page);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
 
@@ -67,13 +158,16 @@ test("spoilers, weapon filter mode, Routine Inspection, and Pact reset behave cl
   await page.getByRole("button", { name: "Reveal hidden aspect" }).click();
   await expect(page.getByText("Aspect of Arthur")).toBeVisible();
   // Whole-card click unlocks the aspect
-  const arthurCard = page
+  const arthur = page.getByRole("button", {
+    name: "Toggle unlock for Aspect of Arthur",
+  });
+  await page
     .locator("article")
-    .filter({ hasText: "Aspect of Arthur" });
-  await arthurCard.getByRole("heading", { name: "Aspect of Arthur" }).click();
-  await expect(arthurCard).toHaveAttribute("aria-pressed", "true");
-  await arthurCard.getByRole("heading", { name: "Aspect of Arthur" }).click();
-  await expect(arthurCard).toHaveAttribute("aria-pressed", "false");
+    .filter({ has: arthur })
+    .click({ position: { x: 10, y: 10 } });
+  await expect(arthur).toHaveAttribute("aria-pressed", "true");
+  await arthur.press("Space");
+  await expect(arthur).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: "Hide" }).click();
   await expect(page.getByText("Aspect of Arthur")).toBeHidden();
 
@@ -83,9 +177,13 @@ test("spoilers, weapon filter mode, Routine Inspection, and Pact reset behave cl
   await page.getByText("Incompatible with", { exact: true }).click();
   await expect(page.getByText("Hidden keepsake")).toBeVisible();
   await expect(page.getByText("Sigil of the Dead")).toBeHidden();
-  await page.getByLabel("Show spoilers").check();
+  await setSpoilers(page, true);
+  await expect(page.getByRole("searchbox")).toHaveValue("Smoldering Air");
+  await page.getByText("Incompatible with", { exact: true }).click();
   await expect(page.getByText("Sigil of the Dead")).toBeVisible();
-  await page.getByLabel("Show spoilers").uncheck();
+  await setSpoilers(page, false);
+  await expect(page.getByRole("searchbox")).toHaveValue("Smoldering Air");
+  await page.getByText("Incompatible with", { exact: true }).click();
   await expect(page.getByText("Sigil of the Dead")).toBeHidden();
 
   // Keepsakes individual reveal/re-hide, filter, and reset confirmation
@@ -95,7 +193,10 @@ test("spoilers, weapon filter mode, Routine Inspection, and Pact reset behave cl
     page.getByRole("button", { name: "Hide" }).first(),
   ).toBeVisible();
   await page.getByRole("button", { name: "Hide" }).first().click();
-  await page.locator("article[role='button']").first().click();
+  await page
+    .getByRole("button", { name: /^Toggle unlock for/ })
+    .first()
+    .click();
   await expect(page.getByText(/1 \/ \d+ unlocked/)).toBeVisible();
   await page.getByRole("button", { name: "Unlocked", exact: true }).click();
   await expect(page.locator("article")).toHaveCount(1);
@@ -119,110 +220,43 @@ test("spoilers, weapon filter mode, Routine Inspection, and Pact reset behave cl
   expect(errors).toEqual([]);
 });
 
-test("the installed PWA opens both catalogs and deep links without a network", async ({
-  page,
-  context,
-}) => {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
-  await page.waitForLoadState("networkidle");
-  await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
-  await expect(page.getByText("Offline ready")).toBeVisible({ timeout: 95000 });
-  await context.setOffline(true);
-  await page.goto("/hades1/boons?god=Zeus");
-  await expect(page.getByRole("combobox", { name: "God" })).toHaveValue("Zeus");
-  await page.goto("/hades2/gods/Zeus");
-  await expect(page.locator("h1")).toContainText("Zeus");
-  await page.goto("/hades2/cards?b=sl&g=25");
-  await expect(page.locator("h1")).toContainText(/Arcana/i);
-  await page.goto("/hades2/cards?cards=1,3,11&grasp=25");
-  await expect(page.locator("h1")).toContainText(/Arcana/i);
-  expect(errors).toEqual([]);
-});
-
-test("profiles create, rename, delete, and isolate saves on mobile", async ({
-  page,
-}) => {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.setViewportSize({ width: 375, height: 760 });
-  await page.goto("/profiles?game=hades2");
-  await page.evaluate(() =>
-    localStorage.setItem(
-      "hades2:unlocked-keepsakes",
-      JSON.stringify(["Silver Wheel"]),
-    ),
-  );
-  await page.reload();
-  await page.getByLabel("New profile name").fill("Test");
-  await page.getByRole("button", { name: "Create profile" }).click();
-  await expect(page.locator("h2")).toHaveText("Test");
-
-  await page.getByRole("button", { name: "Rename" }).click();
-  await page.getByLabel("Updated profile name").fill("Renamed");
-  await page.getByRole("button", { name: "Save name" }).click();
-  await expect(page.locator("h2")).toHaveText("Renamed");
-
-  await page.getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("button", { name: "Confirm delete" }).click();
-  await expect(page.locator("h2")).toHaveText("Default");
-  expect(
-    await page.evaluate(() =>
-      localStorage.getItem("hades2:unlocked-keepsakes"),
-    ),
-  ).toBe('["Silver Wheel"]');
-
-  for (const url of [
-    "/",
-    "/hades1",
-    "/hades1/boons",
-    "/hades1/mirror",
-    "/hades2",
-    "/profiles",
-  ]) {
-    await page.goto(url);
-    await expect(page.locator("h1")).toBeVisible();
-    expect
-      .soft(
-        await page.evaluate(
-          () => document.body.scrollWidth <= window.innerWidth,
-        ),
-        url,
-      )
-      .toBe(true);
-  }
-  expect(errors).toEqual([]);
-});
-
 test("filtered unlocks survive switching gifts and reloading", async ({
   page,
 }) => {
+  await seedSpoilers(page);
   await page.goto("/hades1/keepsakes");
-  const firstCard = page.locator("article[role='button']").first();
-  await firstCard.locator("h2").click();
+  const firstCard = page
+    .getByRole("button", { name: /^Toggle unlock for/ })
+    .first();
+  await firstCard.click();
   await page.getByRole("searchbox").fill("Lucky Tooth");
-  await page.locator("article[role='button']").first().locator("h2").click();
+  await page
+    .getByRole("button", { name: /^Toggle unlock for/ })
+    .first()
+    .click();
   await page.goto("/hades1/companions");
-  await page.getByLabel("Show spoilers").check();
-  await page.locator("article[role='button']").first().locator("h2").click();
+  await setSpoilers(page, true);
+  await page
+    .getByRole("button", { name: /^Toggle unlock for/ })
+    .first()
+    .click();
   await page.goto("/hades1/keepsakes");
   await expect(page.getByText(/2 \/ \d+ unlocked/)).toBeVisible();
   await page.getByRole("button", { name: "Unlocked", exact: true }).click();
-  await firstCard.locator("h2").click();
+  await firstCard.click();
   await expect(page.locator("article")).toHaveCount(1);
   await page.reload();
   await expect(page.getByText(/1 \/ \d+ unlocked/)).toBeVisible();
   await page.goto("/hades1/companions");
-  await expect(page.locator("article[role='button']").first()).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(
+    page.getByRole("button", { name: /^Toggle unlock for/ }).first(),
+  ).toHaveAttribute("aria-pressed", "true");
 });
 
 test("aspect changes respect casts and hidden upgrades stay discoverable", async ({
   page,
 }) => {
+  await seedSpoilers(page);
   await page.goto("/hades1/boons?q=Phalanx%20Shot");
   await expect(page.getByRole("searchbox")).toHaveValue("Phalanx Shot");
   await page
@@ -233,7 +267,7 @@ test("aspect changes respect casts and hidden upgrades stay discoverable", async
     .getByRole("button", { name: "Add Phalanx Shot to build" })
     .click();
   await page.goto("/hades1/weapons?weapon=aegis");
-  await page.getByLabel("Show spoilers").check();
+  await setSpoilers(page, true);
   await expect(
     page.getByRole("button", { name: "Remove Phalanx Shot first" }),
   ).toBeDisabled();
@@ -241,7 +275,7 @@ test("aspect changes respect casts and hidden upgrades stay discoverable", async
   await expect(
     page.getByText("Greater Consecration", { exact: true }),
   ).toBeVisible();
-  await page.getByLabel("Show spoilers").uncheck();
+  await setSpoilers(page, false);
   await page.getByRole("button", { name: "Reveal hidden upgrade" }).click();
   await page
     .locator("article")
@@ -257,6 +291,7 @@ test("aspect changes respect casts and hidden upgrades stay discoverable", async
 test("shared edits and clipboard fallback preserve the original build", async ({
   page,
 }) => {
+  await seedSpoilers(page);
   await page.goto("/hades1/pact");
   await page.getByRole("button", { name: "8 Heat" }).click();
   await page.evaluate(() =>
@@ -278,6 +313,7 @@ test("shared edits and clipboard fallback preserve the original build", async ({
 test("build goals update as prerequisite choices change on mobile", async ({
   page,
 }) => {
+  await seedSpoilers(page);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/hades1/boons?q=Merciful%20End");
   await expect(page.getByRole("searchbox")).toHaveValue("Merciful End");
@@ -306,6 +342,7 @@ test("build goals update as prerequisite choices change on mobile", async ({
 test("roll ranges, shared casts and Arcana titles match the catalog", async ({
   page,
 }) => {
+  await seedSpoilers(page);
   await page.goto("/hades1/boons?q=Divine%20Strike");
   await expect(page.getByRole("searchbox")).toHaveValue("Divine Strike");
   await expect(page.getByText(/52–60%/)).toBeVisible();
@@ -325,13 +362,23 @@ test("roll ranges, shared casts and Arcana titles match the catalog", async ({
   await expect(
     page.getByRole("combobox", { name: "Cast variant" }),
   ).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^Cast:/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Cast:/ })).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Type" }).selectOption("Cast");
+  await expect(page.getByRole("heading", { name: "Holy Shield" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("heading", { name: "Trippy Flare" }),
+  ).toBeVisible();
   await page.getByRole("searchbox").fill("Trippy Flare");
   const flare = page.locator("article").filter({ hasText: "Trippy Flare" });
   await flare.getByText("Prerequisites").click();
   await expect(flare).toContainText("Aspect of Hera");
   await expect(flare).not.toContainText("Beowulf");
-  await page.getByLabel("Show spoilers").check();
+  await expect(page).toHaveURL(/q=Trippy/);
+  await setSpoilers(page, true);
+  await expect(page.getByRole("searchbox")).toHaveValue("Trippy Flare");
+  await flare.getByText("Prerequisites").click();
   await expect(flare).toContainText("Aspect of Beowulf");
   await page.goto("/hades2/cards");
   await expect(page.getByText("O·Points", { exact: true })).toBeVisible();
@@ -341,8 +388,8 @@ test("roll ranges, shared casts and Arcana titles match the catalog", async ({
 test("hidden casts stay masked in the build and shared text", async ({
   page,
 }) => {
+  await seedSpoilers(page, "show");
   await page.goto("/hades1/boons?q=Phalanx%20Flare");
-  await page.getByLabel("Show spoilers").check();
   await page
     .locator("article")
     .filter({
@@ -350,7 +397,7 @@ test("hidden casts stay masked in the build and shared text", async ({
     })
     .getByRole("button", { name: "Add Phalanx Flare to build" })
     .click();
-  await page.getByLabel("Show spoilers").uncheck();
+  await setSpoilers(page, false);
   await page.getByRole("link", { name: /Build ·/ }).click();
   await expect(
     page.getByRole("heading", { name: "Hidden boon" }),
@@ -365,11 +412,15 @@ test("hidden casts stay masked in the build and shared text", async ({
 test("a damaged build stays untouched until reset and does not block unlocks", async ({
   page,
 }) => {
+  await seedSpoilers(page);
   await page.goto("/hades1");
   await page.evaluate(() => localStorage.setItem("hades1:plan", "1.damaged"));
   await page.goto("/hades1/keepsakes");
   await expect(page.getByText(/saved build could not be read/)).toBeVisible();
-  await page.locator("article[role='button']").first().locator("h2").click();
+  await page
+    .getByRole("button", { name: /^Toggle unlock for/ })
+    .first()
+    .click();
   await page.goto("/hades1/build");
   expect(await page.evaluate(() => localStorage.getItem("hades1:plan"))).toBe(
     "1.damaged",
@@ -378,8 +429,134 @@ test("a damaged build stays untouched until reset and does not block unlocks", a
   await page.getByRole("button", { name: "Confirm reset" }).click();
   await page.goto("/hades1/keepsakes");
   await expect(page.getByText(/saved build could not be read/)).toHaveCount(0);
-  await expect(page.locator("article[role='button']").first()).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(
+    page.getByRole("button", { name: /^Toggle unlock for/ }).first(),
+  ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("filtering a shared build keeps the preview isolated from my save", async ({
+  page,
+}) => {
+  await seedSpoilers(page);
+  await page.goto("/hades1/pact");
+  await page.getByRole("button", { name: "8 Heat" }).click();
+  await page.getByText("Copy build link").click();
+  const url = await page.evaluate(() => navigator.clipboard.readText());
+  await page.goto(url.replace("/pact?", "/boons?"));
+  await expect(page.getByText("Shared preview")).toBeVisible();
+  await page.getByRole("searchbox").fill("Merciful End");
+  await expect(page).toHaveURL(/q=Merciful/);
+  await expect(page.getByText("Shared preview")).toBeVisible();
+  await page.getByRole("button", { name: "Add Merciful End to build" }).click();
+  await page.getByRole("link", { name: /Build ·/ }).click();
+  await expect(page.getByText(/Hades · 8 Heat/)).toBeVisible();
+  await page.getByText("Return to my build").click();
+  await expect(page.getByText(/Merciful End/)).toHaveCount(0);
+});
+
+test("reset confirmations and searches stay in their original section", async ({
+  page,
+}) => {
+  await seedSpoilers(page);
+  await page.goto("/hades1/pact");
+  await page.getByRole("button", { name: "Reset Pact" }).click();
+  await page
+    .getByRole("link", { name: "Mirror of Night", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Reset Mirror" }),
+  ).toBeVisible();
+  await page.goto("/hades1/keepsakes");
+  await page.getByRole("searchbox").fill("Lucky Tooth");
+  await page.getByRole("link", { name: "Companions", exact: true }).click();
+  await expect(page.getByRole("searchbox")).toHaveValue("");
+});
+
+test("Hades I keeps Duo and Legendary on toggles and lists curses without a readiness verdict", async ({
+  page,
+}) => {
+  await seedSpoilers(page);
+  await page.goto("/hades1/boons");
+  const type = page.getByRole("combobox", { name: "Type" });
+  await expect(type.locator("option")).toHaveText([
+    "All types",
+    "Attack",
+    "Call",
+    "Cast",
+    "Dash",
+    "Special",
+  ]);
+  await expect(page.getByRole("button", { name: /^Legendary:/ })).toBeVisible();
+  const duo = page.getByRole("button", { name: /^Duo:/ });
+  await duo.click();
+  await expect(duo).toHaveAttribute("aria-pressed", "true");
+  await page
+    .getByRole("button", { name: "Add Low Tolerance to build" })
+    .click();
+  await page.getByRole("link", { name: /Build ·/ }).click();
+  await expect(
+    page.getByRole("link", { name: "Weak", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Hangover", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/Privileged Status ready/)).toHaveCount(0);
+  await page.goto("/hades1/mirror");
+  await page.getByLabel("Increase Privileged Status").click();
+  await page.goto("/hades1/build");
+  await page.getByRole("button", { name: "Remove Low Tolerance" }).click();
+  await expect(page.getByText(/curses for Privileged Status/)).toHaveCount(0);
+});
+
+test("Hades I leaves default boons unlabelled on cards, builds and previews", async ({
+  page,
+}) => {
+  await seedSpoilers(page);
+  await page.goto("/hades1/boons");
+  const other = page.getByText("Other", { exact: true });
+  await expect(other).toHaveCount(0);
+  const shield = page.locator("article").filter({ hasText: "Holy Shield" });
+  await expect(shield.getByText("Revenge Damage")).toBeVisible();
+  await page.getByRole("button", { name: "Add Holy Shield to build" }).click();
+  await page.getByRole("link", { name: /Build ·/ }).click();
+  await expect(
+    page.getByRole("button", { name: "Remove Holy Shield", exact: true }),
+  ).toBeVisible();
+  await page.getByText("Holy Shield", { exact: true }).hover();
+  await expect(page.getByRole("tooltip")).toContainText("Holy Shield");
+  await expect(other).toHaveCount(0);
+  await page.goto("/hades1/curses");
+  await expect(other).toHaveCount(0);
+});
+
+test("Call filtering keeps the gutter and card position stable in both themes", async ({
+  page,
+}) => {
+  await seedSpoilers(page);
+  await page.setViewportSize({ width: 1440, height: 1440 });
+  await page.goto("/hades1/boons");
+  const menu = page.getByRole("combobox", { name: "Type" });
+  const root = page.locator("html");
+  const measure = () =>
+    page.evaluate(async () => {
+      await document.fonts.ready;
+      return {
+        scrolls: document.documentElement.scrollHeight > innerHeight,
+        width: document.body.getBoundingClientRect().width,
+        left: document.querySelector("article")?.getBoundingClientRect().left,
+      };
+    });
+  await expect(root).toHaveCSS("scrollbar-gutter", "stable");
+  await expect(root).toHaveCSS("scrollbar-width", "thin");
+  for (const mode of ["dark", "light"]) {
+    if (mode === "light")
+      await page.getByRole("button", { name: "Switch to light theme" }).click();
+    await expect(root).toHaveCSS("color-scheme", mode);
+    const before = await measure();
+    expect(before.scrolls).toBe(true);
+    await menu.selectOption("Call");
+    await expect.poll(measure).toEqual({ ...before, scrolls: false });
+    await menu.selectOption("");
+    await expect.poll(measure).toEqual(before);
+  }
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import UnlockHeading from "#lib/hades1/UnlockHeading.svelte";
   import { browser } from "$app/env";
   import { weapons, hammers, reverse } from "./catalog.ts";
   import { slugHades1Asset } from "#lib/assets/hades1Assets.ts";
@@ -31,30 +32,6 @@
 
   function aspectUnlockId(weaponId: string, aspectName: string): string {
     return `aspect:${weaponId}:${aspectName}`;
-  }
-
-  function isInteractiveTarget(target: EventTarget | null): boolean {
-    return (
-      target instanceof Element &&
-      Boolean(target.closest("a, button, summary, input, select, label"))
-    );
-  }
-
-  function handleAspectCardClick(e: MouseEvent, unlockId: string) {
-    if (unlockDisabled || !onToggleUnlock || isInteractiveTarget(e.target)) {
-      return;
-    }
-    onToggleUnlock(unlockId);
-  }
-
-  function handleAspectCardKeydown(e: KeyboardEvent, unlockId: string) {
-    if (e.target !== e.currentTarget || unlockDisabled || !onToggleUnlock) {
-      return;
-    }
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      onToggleUnlock(unlockId);
-    }
   }
 
   const totalAspects = weapons.reduce((n, w) => n + w.aspects.length, 0);
@@ -213,7 +190,7 @@
         alt={w.name}
         sizeClass="h-14 w-14 sm:h-16 sm:w-16"
         fit="contain"
-        bgClass="bg-black/60"
+        bgClass="bg-overlay"
         sizes="64px"
       />
       <h2>{w.name} · {w.code}</h2>
@@ -253,23 +230,14 @@
         )}
         <article
           class={[
-            "tile transition-all",
+            "tile unlock-tile transition-all",
             canToggle && "cursor-pointer",
             isRevealed && isUnlocked
-              ? "border-l-[3px] border-l-[#ffd15c] bg-linear-to-r from-[#260911] to-[#0d080b] shadow-[0_0_12px_rgba(255,190,112,0.12)]"
+              ? "border-l-[3px] border-l-[#ffd15c] bg-linear-to-r from-alert-start to-well-end shadow-[0_0_12px_rgba(255,190,112,0.12)]"
               : isRevealed
-                ? "opacity-90 hover:border-[#e63946]/70"
+                ? "opacity-90 hover:border-danger-outline"
                 : "",
           ]}
-          role={isRevealed ? "button" : undefined}
-          tabindex={canToggle ? 0 : undefined}
-          aria-pressed={isRevealed ? isUnlocked : undefined}
-          aria-disabled={isRevealed && !canToggle ? "true" : undefined}
-          aria-label={isRevealed
-            ? `Aspect of ${a.name} — ${isUnlocked ? "unlocked, click to mark locked" : "locked, click to mark unlocked"}`
-            : undefined}
-          onclick={(e) => canToggle && handleAspectCardClick(e, unlockId)}
-          onkeydown={(e) => canToggle && handleAspectCardKeydown(e, unlockId)}
         >
           {#if !isRevealed}
             <button
@@ -291,11 +259,16 @@
               />
               <div class="min-w-0 flex-1">
                 <div class="flex items-start justify-between gap-2">
-                  <h2>Aspect of {a.name}</h2>
+                  <UnlockHeading
+                    name="Aspect of {a.name}"
+                    unlocked={isUnlocked}
+                    disabled={!canToggle}
+                    toggle={() => onToggleUnlock?.(unlockId)}
+                  />
                   <span
                     class="shrink-0 rounded-sm border px-1.5 py-0.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest {isUnlocked
-                      ? 'border-[#ffd15c]/70 bg-[#4a0e1b] text-[#ffe184]'
-                      : 'border-[#591d2a] bg-[#0c070a] text-[#ab988a]'}"
+                      ? 'border-selected-edge bg-selected text-title'
+                      : 'border-frame bg-well text-subtle'}"
                   >
                     {isUnlocked ? "✓ Unlocked" : "Locked"}
                   </span>

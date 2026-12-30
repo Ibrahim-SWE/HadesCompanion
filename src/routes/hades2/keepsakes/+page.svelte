@@ -1,5 +1,15 @@
 <script lang="ts">
-  import {progress} from "#lib/profiles.ts";
+  import { effectValueColors } from "#lib/stat-colors.ts";
+  import { parseFragment } from "#lib/selection-url.ts";
+  import {
+    readStringArray,
+    readUnlockFilter,
+    watchProgressStorage,
+    writeProgress,
+    type UnlockFilter,
+  } from "#lib/stored-progress.svelte.ts";
+  import ConfirmDialog from "#lib/components/ConfirmDialog.svelte";
+  import type { DescriptionRich } from "#lib/types/hades2.ts";
   import { browser } from "$app/env";
   import { onMount } from "svelte";
   import Container from "#lib/components/Container.svelte";
@@ -15,89 +25,39 @@
   const UNLOCKED_STORAGE_KEY = "hades2:unlocked-keepsakes";
   const FILTER_STORAGE_KEY = "hades2:keepsakes-filter";
 
-  type KeepsakeFilter = "all" | "locked" | "unlocked";
-
   let unlockedKeepsakes = $state<string[]>([]);
   let unlockedSet = $derived(new Set(unlockedKeepsakes));
-  let keepsakeFilter = $state<KeepsakeFilter>("all");
+  let keepsakeFilter = $state<UnlockFilter>("all");
   let searchQuery = $state("");
   let ready = $state(false);
   let loadedSuccessfully = false;
-  let resetTrigger = $state<HTMLButtonElement | undefined>();
-  let cancelButton = $state<HTMLButtonElement | undefined>();
 
   function loadProgress() {
-    let ok = true;
-    try {
-      const raw = progress.getItem(UNLOCKED_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          unlockedKeepsakes = parsed.filter(
-            (v): v is string => typeof v === "string",
-          );
-        } else {
-          ok = false;
-        }
-      } else {
-        unlockedKeepsakes = [];
-      }
-    } catch {
-      ok = false;
-    }
-    try {
-      const filterRaw = progress.getItem(FILTER_STORAGE_KEY);
-      if (
-        filterRaw === "all" ||
-        filterRaw === "locked" ||
-        filterRaw === "unlocked"
-      ) {
-        keepsakeFilter = filterRaw;
-      } else if (!filterRaw) {
-        keepsakeFilter = "all";
-      }
-    } catch {
-      ok = false;
-    }
-    loadedSuccessfully = ok;
-    ready = ok;
+    const unlockedRes = readStringArray(UNLOCKED_STORAGE_KEY);
+    if (unlockedRes.ok) unlockedKeepsakes = unlockedRes.value;
+    const filterRes = readUnlockFilter(FILTER_STORAGE_KEY);
+    if (filterRes.ok && filterRes.value) keepsakeFilter = filterRes.value;
+    loadedSuccessfully = unlockedRes.ok && filterRes.ok;
+    ready = loadedSuccessfully;
   }
 
   onMount(() => {
     loadProgress();
-    const onStorage = (e: StorageEvent) => {
-      if (
-        !e.key ||
-        e.key === "hades2:active" ||
-        e.key.endsWith(UNLOCKED_STORAGE_KEY) ||
-        e.key.endsWith(FILTER_STORAGE_KEY)
-      ) {
-        loadProgress();
-      }
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    return watchProgressStorage(
+      "hades2",
+      [UNLOCKED_STORAGE_KEY, FILTER_STORAGE_KEY],
+      loadProgress,
+    );
   });
 
   $effect(() => {
     if (!browser || !ready || !loadedSuccessfully) return;
-    try {
-      progress.setItem(
-        UNLOCKED_STORAGE_KEY,
-        JSON.stringify(unlockedKeepsakes),
-      );
-    } catch {
-      /* Storage unavailable */
-    }
+    writeProgress(UNLOCKED_STORAGE_KEY, JSON.stringify(unlockedKeepsakes));
   });
 
   $effect(() => {
     if (!browser || !ready || !loadedSuccessfully) return;
-    try {
-      progress.setItem(FILTER_STORAGE_KEY, keepsakeFilter);
-    } catch {
-      /* Storage unavailable */
-    }
+    writeProgress(FILTER_STORAGE_KEY, keepsakeFilter);
   });
 
   function toggleKeepsake(name: string) {
@@ -112,23 +72,15 @@
 
   function requestReset() {
     showResetConfirm = true;
-    queueMicrotask(() => cancelButton?.focus());
   }
 
   function confirmReset() {
     unlockedKeepsakes = [];
-    showResetConfirm = false;
-    resetTrigger?.focus();
-  }
-
-  function cancelReset() {
-    showResetConfirm = false;
-    resetTrigger?.focus();
   }
 
 
   let activeKeepsake = $derived(
-    decodeURIComponent(page.url.hash).replace("#keepsake-", ""),
+    parseFragment(page.url.hash, "#keepsake-"),
   );
 
   $effect(() => {
@@ -148,12 +100,6 @@
     }
   });
 
-  type DescriptionRich =
-    | { type: "text_normal"; value: string }
-    | { type: "text_bold"; value: string }
-    | { type: "image"; image_file: string }
-    | { type: "effect_values" };
-
   type KeepsakeDetails = {
     name: string;
     image_file: string;
@@ -168,11 +114,22 @@
     KeepsakeDetails,
   ][];
 
+  // A link from a god's page should work even when a saved filter hides the gift.
+  let showLinkedGift = $derived(
+    keepsakes.some(([, gift]) => gift.name === activeKeepsake),
+  );
+  const visibleFilter = $derived(showLinkedGift ? "all" : keepsakeFilter);
+
+  function selectFilter(filter: UnlockFilter) {
+    showLinkedGift = false;
+    keepsakeFilter = filter;
+  }
+
   let visibleKeepsakes = $derived(
     keepsakes.filter(([, details]) => {
-      if (keepsakeFilter === "locked" && unlockedSet.has(details.name))
+      if (visibleFilter === "locked" && unlockedSet.has(details.name))
         return false;
-      if (keepsakeFilter === "unlocked" && !unlockedSet.has(details.name))
+      if (visibleFilter === "unlocked" && !unlockedSet.has(details.name))
         return false;
       const query = searchQuery.trim().toLowerCase();
       if (query) {
@@ -191,7 +148,9 @@
     }),
   );
 
-  let unlockedCount = $derived(unlockedKeepsakes.length);
+  let unlockedCount = $derived(
+    keepsakes.filter(([, item]) => unlockedSet.has(item.name)).length,
+  );
   let totalCount = $derived(keepsakes.length);
   let progressPercent = $derived(
     totalCount === 0 ? 0 : Math.round((unlockedCount / totalCount) * 100),
@@ -207,18 +166,11 @@
     `0 0 ${2 + progressPercent * 0.4}px hsla(140, 90%, 55%, ${progressPercent * 0.006})`,
   );
 
-  const effectValueColors = [
-    "text-white",
-    "text-[#5bc0eb]",
-    "text-[#c071ff]",
-    "text-[#ff5e7e]",
-  ];
-
   function isGodProvider(provider: string): boolean {
     return gods.includes(provider);
   }
 
-  const filterButtons: { id: KeepsakeFilter; label: string }[] = [
+  const filterButtons: { id: UnlockFilter; label: string }[] = [
     { id: "all", label: "Show All" },
     { id: "locked", label: "Show Locked" },
     { id: "unlocked", label: "Show Unlocked" },
@@ -230,7 +182,7 @@
     {#if part.type === "text_normal"}
       <span>{part.value}</span>
     {:else if part.type === "text_bold"}
-      <span class="font-semibold text-[#e5f4e7]">{part.value}</span>
+      <span class="font-semibold text-ink">{part.value}</span>
     {:else if part.type === "effect_values"}
       <span
         class="inline-flex flex-wrap gap-0.5 align-middle mx-0.5"
@@ -238,9 +190,9 @@
       >
         {#each effectValues as effect, index (index)}
           <span
-            class="bg-black px-1 py-px rounded font-mono text-[0.7rem] leading-tight {effectValueColors[
+            class="stat-chip bg-black px-1 py-px rounded font-mono text-[0.7rem] leading-tight {effectValueColors[
               index
-            ] ?? 'text-[#b3c2b7]'}"
+            ] ?? 'text-copy'}"
           >
             {effect}
           </span>
@@ -257,15 +209,15 @@
 {/snippet}
 
 <Container>
-  <div class="max-w-300 mx-auto text-[#e5f4e7] p-2 sm:p-3 font-serif">
-    <header class="flex flex-col pb-1.5 border-b border-[#58ffa5]/25 mb-2">
+  <div class="max-w-300 mx-auto text-ink p-2 sm:p-3 font-serif">
+    <header class="flex flex-col pb-1.5 border-b border-edge-soft mb-2">
       <h1
-        class="text-[#ccff90] font-serif text-2xl sm:text-3xl font-normal uppercase tracking-widest m-0 drop-shadow-[0_0_10px_rgba(204,255,144,0.3)]"
+        class="text-title font-serif text-2xl sm:text-3xl font-normal uppercase tracking-widest m-0 drop-shadow-[0_0_10px_rgba(204,255,144,0.3)]"
       >
         Keepsakes
       </h1>
       <p
-        class="text-[0.7rem] sm:text-xs text-[#8da693] font-sans mt-0.5 tracking-wide leading-snug"
+        class="text-[0.7rem] sm:text-xs text-muted font-sans mt-0.5 tracking-wide leading-snug"
       >
         Gifts from allies that grow stronger as you complete runs. Rank 2
         unlocks after 25 encounters, Rank 3 after 50. The Quickening of
@@ -275,7 +227,7 @@
         from Demeter and Hera.
       </p>
       <p
-        class="text-[0.7rem] sm:text-xs text-[#a4bea9] font-sans mt-0.5 tracking-wide leading-snug"
+        class="text-[0.7rem] sm:text-xs text-caption font-sans mt-0.5 tracking-wide leading-snug"
       >
         Click a keepsake if you already unlocked it.
       </p>
@@ -293,12 +245,12 @@
         {#each filterButtons as filter, i (filter.id)}
           <button
             type="button"
-            onclick={() => (keepsakeFilter = filter.id)}
-            aria-pressed={keepsakeFilter === filter.id ? "true" : "false"}
-            class="px-2.5 py-1 rounded border text-[0.7rem] uppercase tracking-widest font-sans transition-all {keepsakeFilter ===
+            onclick={() => selectFilter(filter.id)}
+            aria-pressed={visibleFilter === filter.id ? "true" : "false"}
+            class="px-2.5 py-1 rounded border text-[0.7rem] uppercase tracking-widest font-sans transition-all {visibleFilter ===
             filter.id
-              ? 'border-[#46f08f] bg-[#46f08f]/15 text-[#ccff90] shadow-[0_0_10px_rgba(70,240,143,0.25)]'
-              : 'border-[#1c3623] bg-[#0a140d] text-[#8da693] hover:border-[#46f08f]/50 hover:text-[#ccff90]'}"
+              ? 'border-edge-accent bg-glow text-title shadow-[0_0_10px_rgba(70,240,143,0.25)]'
+              : 'border-edge bg-surface text-muted hover:border-edge-hover hover:text-link-hover'}"
           >
             {filter.label}
           </button>
@@ -309,15 +261,14 @@
               oninput={(e) => (searchQuery = e.currentTarget.value)}
               placeholder="Search keepsakes…"
               aria-label="Search keepsakes by name or provider"
-              class="px-2.5 py-1 rounded border border-[#1c3623] bg-[#0a140d] text-[0.7rem] font-sans text-[#e5f4e7] placeholder:text-[#8da693] focus:outline-none focus:border-[#46f08f] focus:shadow-[0_0_10px_rgba(70,240,143,0.25)] transition-all w-40 sm:w-52"
+              class="px-2.5 py-1 rounded border border-edge bg-surface text-[0.7rem] font-sans text-ink placeholder:text-placeholder focus:outline-none focus:border-edge-accent focus:shadow-[0_0_10px_rgba(70,240,143,0.25)] transition-all w-40 sm:w-52"
             />
           {/if}
         {/each}
         <button
-          bind:this={resetTrigger}
           type="button"
           onclick={requestReset}
-          class="px-2.5 py-1 rounded border border-[#ff5e7e]/40 text-[0.7rem] uppercase tracking-widest font-sans bg-[#2a0d12] text-[#ff8aa0] transition-all hover:border-[#ff5e7e] hover:text-[#ffadb8] hover:shadow-[0_0_10px_rgba(255,94,126,0.25)]"
+          class="px-2.5 py-1 rounded border border-danger-edge/40 text-[0.7rem] uppercase tracking-widest font-sans bg-danger-surface text-negative transition-all hover:border-danger-edge hover:text-warning hover:shadow-[0_0_10px_rgba(255,94,126,0.25)]"
         >
           Reset Progress
         </button>
@@ -327,7 +278,7 @@
     <div class="flex items-center gap-2.5 mb-2">
       <div class="mt-2 flex w-full items-center gap-2.5">
         <div
-          class="flex-1 h-2 rounded-full bg-[#0a140d] border border-[#1c3623] overflow-hidden"
+          class="flex-1 h-2 rounded-full bg-surface border border-edge overflow-hidden"
           role="progressbar"
           aria-valuenow={unlockedCount}
           aria-valuemin="0"
@@ -340,7 +291,7 @@
           ></div>
         </div>
         <span
-          class="text-[0.7rem] font-sans text-[#a4bea9] tabular-nums whitespace-nowrap tracking-wide"
+          class="text-[0.7rem] font-sans text-caption tabular-nums whitespace-nowrap tracking-wide"
         >
           {unlockedCount} / {totalCount} unlocked ({progressPercent}%)
         </span>
@@ -350,14 +301,14 @@
     <div class="keepsakesContainer">
       {#if visibleKeepsakes.length === 0}
         <p
-          class="text-center text-[#8da693] font-sans text-sm py-8 tracking-wide"
+          class="text-center text-muted font-sans text-sm py-8 tracking-wide"
         >
           {#if searchQuery.trim()}
             No keepsakes match "{searchQuery.trim()}".
-          {:else if keepsakeFilter === "unlocked"}
+          {:else if visibleFilter === "unlocked"}
             No unlocked keepsakes yet. Click a keepsake above to mark it as
             unlocked.
-          {:else if keepsakeFilter === "locked"}
+          {:else if visibleFilter === "locked"}
             Every keepsake is unlocked. Nice work.
           {:else}
             No keepsakes to show.
@@ -372,10 +323,10 @@
             <article
               id="keepsake-{details.name}"
               aria-current={highlighted ? "true" : undefined}
-              class="flex flex-col items-center bg-linear-to-r border border-[#1c3623] border-l-[3px] rounded-md p-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.5)] relative overflow-hidden transition-all hover:border-[#46f08f]/50 hover:shadow-[0_2px_14px_rgba(70,240,143,0.1)] group {isUnlocked
-                ? 'from-[#163020] to-[#1a3a25] brightness-125 shadow-[0_2px_10px_rgba(0,0,0,0.5),0_0_18px_rgba(70,240,143,0.35)]'
-                : 'from-[#0c100d] to-[#0f140f] opacity-85 saturate-75'} {highlighted
-                ? 'highlighted-card border-[#46f08f] border-l-4 bg-[#122418] shadow-[0_0_0_2px_rgba(70,240,143,0.7),0_0_28px_rgba(70,240,143,0.45)] scale-[1.04] z-20'
+              class="flex flex-col items-center bg-linear-to-r border border-edge border-l-[3px] rounded-md p-1.5 shadow-panel relative overflow-hidden transition-all hover:border-edge-hover hover:shadow-[0_2px_14px_rgba(70,240,143,0.1)] group {isUnlocked
+                ? 'from-unlocked-start to-unlocked-end brightness-125 shadow-[0_2px_10px_rgba(0,0,0,0.5),0_0_18px_rgba(70,240,143,0.35)]'
+                : 'from-locked-start to-locked-end opacity-85 saturate-75'} {highlighted
+                ? 'highlighted-card border-edge-accent border-l-4 bg-action-soft shadow-[0_0_0_2px_rgba(70,240,143,0.7),0_0_28px_rgba(70,240,143,0.45)] scale-[1.04] z-20'
                 : ''}"
               style="border-left-color: #46f08f;"
             >
@@ -386,18 +337,18 @@
                   ? 'unlocked, click to mark as locked'
                   : 'locked, click to mark as unlocked'}"
                 onclick={() => toggleKeepsake(details.name)}
-                class="absolute inset-0 z-10 cursor-pointer rounded-md bg-transparent focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#46f08f]"
+                class="absolute inset-0 z-10 cursor-pointer rounded-md bg-transparent focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-action"
               ></button>
               <div
-                class="absolute left-0 top-0 bottom-0 w-0.5 bg-linear-to-b from-[#46f08f]/80 to-transparent transition-opacity duration-300 z-10 pointer-events-none {highlighted
+                class="absolute left-0 top-0 bottom-0 w-0.5 bg-linear-to-b from-bar to-transparent transition-opacity duration-300 z-10 pointer-events-none {highlighted
                   ? 'opacity-100 w-1'
                   : 'opacity-0 group-hover:opacity-100'}"
               ></div>
 
               <div
                 class="relative w-14 h-14 shrink-0 bg-black rounded border flex items-center justify-center p-1 z-10 pointer-events-none transition-shadow {highlighted
-                  ? 'border-[#46f08f] shadow-[0_0_14px_rgba(70,240,143,0.55)]'
-                  : 'border-[#1a3a25] shadow-[0_0_8px_rgba(0,0,0,0.8)]'}"
+                  ? 'border-edge-accent shadow-[0_0_14px_rgba(70,240,143,0.55)]'
+                  : 'border-edge-muted shadow-[0_0_8px_rgba(0,0,0,0.8)]'}"
               >
                 <LazyEnhancedImg
                   load={() => loadKeepsakeImage(details.image_file)}
@@ -415,14 +366,14 @@
                 class="flex flex-col gap-0.5 min-w-0 w-full z-10 pointer-events-none relative text-center mt-1"
               >
                 <span
-                  class="text-[0.65rem] uppercase tracking-widest text-[#46f08f] block leading-tight truncate"
+                  class="text-[0.65rem] uppercase tracking-widest text-accent block leading-tight truncate"
                 >
                   {#if isGodProvider(details.provider)}
                     <a
                       href={resolve("/hades2/gods/[god]", {
                         god: details.provider,
                       })}
-                      class="relative z-20 pointer-events-auto hover:text-[#ccff90] transition-colors focus-visible:outline-2 focus-visible:outline-[#46f08f] rounded"
+                      class="relative z-20 pointer-events-auto hover:text-link-hover transition-colors focus-visible:outline-2 focus-visible:outline-action rounded"
                     >
                       {details.provider}
                     </a>
@@ -432,12 +383,12 @@
                 </span>
                 <h2
                   class="text-sm font-serif uppercase tracking-wide m-0 leading-tight {highlighted
-                    ? 'text-white drop-shadow-[0_0_10px_rgba(204,255,144,0.7)]'
-                    : 'text-[#ccff90] drop-shadow-sm'}"
+                    ? 'text-strong drop-shadow-[0_0_10px_rgba(204,255,144,0.7)]'
+                    : 'text-title drop-shadow-sm'}"
                 >
                   {details.name}
                 </h2>
-                <p class="text-xs text-[#a4bea9] font-sans leading-snug">
+                <p class="text-xs text-caption font-sans leading-snug">
                   {@render descriptionRich(
                     details.description_rich,
                     details.effect_values,
@@ -452,95 +403,13 @@
   </div>
 </Container>
 
-<svelte:window
-  onkeydown={(e) => {
-    if (showResetConfirm && e.key === "Escape") cancelReset();
-  }}
+<ConfirmDialog
+  bind:open={showResetConfirm}
+  message="This will clear all unlocked keepsakes. This cannot be undone."
+  onConfirm={confirmReset}
 />
 
-{#if showResetConfirm}
-  <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-[fade-in_0.15s_ease-out]"
-    role="presentation"
-    onclick={cancelReset}
-    onkeydown={(e) => {
-      if (e.key === "Escape") cancelReset();
-    }}
-  >
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="reset-confirm-title"
-      aria-describedby="reset-confirm-body"
-      tabindex="-1"
-      class="bg-linear-to-b from-[#0a140d] to-[#0d1c13] border border-[#ff5e7e]/40 rounded-lg p-4 sm:p-5 max-w-sm w-full shadow-[0_0_30px_rgba(255,94,126,0.25),0_8px_30px_rgba(0,0,0,0.6)] animate-[pop-in_0.18s_ease-out] focus:outline-none"
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => {
-        if (e.key === "Escape") cancelReset();
-      }}
-    >
-      <div class="flex items-start gap-3 mb-3">
-        <div
-          class="w-9 h-9 shrink-0 rounded-full border border-[#ff5e7e]/50 bg-[#2a0d12] flex items-center justify-center text-[#ff8aa0] text-lg font-serif"
-          aria-hidden="true"
-        >
-          !
-        </div>
-        <div class="min-w-0">
-          <h2
-            id="reset-confirm-title"
-            class="text-[#ffadb8] font-serif text-base sm:text-lg uppercase tracking-widest m-0 leading-tight"
-          >
-            Are you sure?
-          </h2>
-          <p
-            id="reset-confirm-body"
-            class="text-[#a4bea9] font-sans text-xs sm:text-sm leading-snug m-0 mt-1"
-          >
-            This will clear all unlocked keepsakes. This cannot be undone.
-          </p>
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 mt-4">
-        <button
-          bind:this={cancelButton}
-          type="button"
-          onclick={cancelReset}
-          class="px-3 py-1.5 rounded border border-[#1c3623] text-[0.7rem] uppercase tracking-widest font-sans bg-[#0a140d] text-[#8da693] cursor-pointer transition-all hover:border-[#46f08f]/50 hover:text-[#ccff90]"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          onclick={confirmReset}
-          class="px-3 py-1.5 rounded border border-[#ff5e7e] text-[0.7rem] uppercase tracking-widest font-sans bg-[#2a0d12] text-[#ffadb8] cursor-pointer transition-all hover:bg-[#3a1018] hover:shadow-[0_0_12px_rgba(255,94,126,0.4)]"
-        >
-          Reset
-        </button>
-      </div>
-    </div>
-  </div>
-{/if}
-
 <style>
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-  @keyframes pop-in {
-    from {
-      opacity: 0;
-      transform: scale(0.94);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
   @media (prefers-reduced-motion: no-preference) {
     .highlighted-card {
       animation: keepsake-highlight-pulse 2s ease-in-out infinite;

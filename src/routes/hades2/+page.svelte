@@ -133,15 +133,16 @@
   .h2-home {
     width: min(1140px, 100%);
     padding: clamp(1.15rem, 4vw, 3rem) 1rem 4rem;
-    color: #e5f4e7;
+    color: var(--page-ink);
   }
   .hero {
     padding: clamp(1.5rem, 4vw, 3rem) 1.5rem;
     margin-bottom: 1.3rem;
-    border-bottom: 2px solid #46f08f;
+    border-bottom: 2px solid light-dark(#147040, #46f08f);
     position: relative;
     isolation: isolate;
-    background: #06110a;
+    background: light-dark(#0a1f13, #06110a);
+    color: light-dark(#eef6ef, #e5f4e7);
     overflow: hidden;
     border-radius: 6px 6px 0 0;
   }
@@ -149,18 +150,18 @@
     font: 0.73rem monospace;
     text-transform: uppercase;
     letter-spacing: 0.09em;
-    color: #46f08f;
+    color: light-dark(#7ee8aa, #46f08f);
   }
   .hero h1 {
     font-family: Georgia, serif;
     letter-spacing: 0.035em;
-    color: #ccff90;
+    color: light-dark(#eef6ef, #ccff90);
     line-height: 1.25;
     font-size: clamp(1.8rem, 4.5vw, 3.2rem);
     margin: 0.3rem 0 0.8rem;
   }
   .hero p {
-    color: #cfe3d3;
+    color: light-dark(#eef6ef, #cfe3d3);
     font-size: 0.95rem;
     line-height: 1.55;
     margin: 0.4rem 0;
@@ -173,23 +174,23 @@
     min-height: 2.6rem;
     font-size: 0.9rem;
     text-decoration: none;
-    background: #133c24;
-    border: 1px solid #46f08f;
+    background: light-dark(#145430, #133c24);
+    border: 1px solid light-dark(#7ee8aa, #46f08f);
     border-radius: 5px;
-    color: #e8ffd0;
+    color: light-dark(#eef6ef, #e8ffd0);
     transition:
       background-color 0.2s,
       border-color 0.2s,
       color 0.2s;
   }
   .hero .link:hover {
-    background: #1c5433;
-    border-color: #ccff90;
-    color: #ffffff;
+    background: light-dark(#1b6b3e, #1c5433);
+    border-color: light-dark(#c6f7d6, #ccff90);
+    color: light-dark(#f4faf5, #ffffff);
   }
   .hero .link:focus-visible,
   .tile:focus-visible {
-    outline: 2px solid #46f08f;
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
   .hero::before {
@@ -199,7 +200,7 @@
     width: clamp(300px, 62%, 650px);
     z-index: -1;
     background:
-      linear-gradient(90deg, #06110a, transparent 56%),
+      linear-gradient(90deg, light-dark(#0a1f13, #06110a), transparent 56%),
       url(/underworld.webp) right 10% / 200% auto no-repeat;
   }
   .tiles {
@@ -210,7 +211,7 @@
   .tile {
     display: block;
     background: linear-gradient(125deg, #0d1d13, #07100b 85%);
-    border: 1px solid #1d442b;
+    border: 1px solid light-dark(#a2bba6, #1d442b);
     border-radius: 6px;
     padding: 1.15rem;
     min-width: 0;
@@ -221,26 +222,26 @@
       box-shadow 0.2s;
   }
   .tile:hover {
-    border-color: #46f08f;
+    border-color: var(--brand-accent);
     box-shadow: 0 0 1.25rem rgba(70, 240, 143, 0.18);
   }
   .tile-art {
     width: 3.5rem;
     height: 3.5rem;
-    background: rgba(0, 0, 0, 0.6);
-    border: 1px solid rgba(35, 92, 56, 0.85);
+    background: light-dark(#223526, #0009);
+    border: 1px solid light-dark(#78997e, #235c38d9);
     box-shadow: 0 0 15px rgba(0, 0, 0, 0.75);
   }
   .tile-title {
     font-family: Georgia, serif;
     letter-spacing: 0.035em;
-    color: #ccff90;
+    color: light-dark(#0a4f29, #ccff90);
     line-height: 1.25;
     font-size: 1.3rem;
     margin: 0.25rem 0;
   }
   .tile-desc {
-    color: #b7ceb9;
+    color: light-dark(#283f2d, #b7ceb9);
     font-size: 0.95rem;
     line-height: 1.55;
     margin: 0.4rem 0;
@@ -252,7 +253,7 @@
         0 0,
         right 23%;
       background-image:
-        linear-gradient(90deg, #06110a 12%, transparent 85%),
+        linear-gradient(90deg, light-dark(#0a1f13, #06110a) 12%, transparent 85%),
         url(/underworld.webp);
     }
     .hero p {

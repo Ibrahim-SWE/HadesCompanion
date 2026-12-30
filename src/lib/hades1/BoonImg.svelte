@@ -82,7 +82,7 @@
         />
       {:else}
         <div
-          class="h-full w-full animate-pulse bg-[#120b0f]"
+          class="h-full w-full animate-pulse bg-surface"
           aria-hidden="true"
         ></div>
       {/if}

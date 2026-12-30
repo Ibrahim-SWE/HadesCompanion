@@ -1,19 +1,27 @@
-export const MAX_BOND_LEVEL = 3;
-export const keys = {
-  hades1: ["plan", "unlocked"],
-  hades2: [
-    "unlocked-incantations",
-    "incantations-filter",
-    "unlocked-pets",
-    "pet-bond-levels",
-    "tool-statuses",
-    "unlocked-keepsakes",
-    "keepsakes-filter",
-  ],
-};
-export type Game = keyof typeof keys;
-export type Profile = { name: string; id: string };
-export const base: Profile = { name: "Default", id: "default" };
+import { decode } from "#lib/hades1/plan.ts";
+
+import {
+  base,
+  keys,
+  listProfiles,
+  MAX_BOND_LEVEL,
+  scoped,
+  type Game,
+  type Profile,
+} from "./profile-storage.ts";
+
+export {
+  active,
+  backupLegacy,
+  base,
+  keys,
+  listProfiles,
+  MAX_BOND_LEVEL,
+  progress,
+  snapshot,
+  type Game,
+  type Profile,
+} from "./profile-storage.ts";
 
 const VALID_FILTERS = new Set(["all", "locked", "unlocked"]);
 const VALID_TOOL_STATUSES = new Set(["locked", "unlocked", "upgraded"]);
@@ -26,58 +34,6 @@ export function sanitizeFilename(name: string): string {
       .replace(/[^a-z0-9_-]+/g, "-")
       .replace(/^-+|-+$/g, "") || "profile"
   );
-}
-
-export function listProfiles(game: Game): Profile[] {
-  const raw = localStorage.getItem(game + ":profiles");
-  if (!raw) return [base];
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [base];
-    const valid = parsed.filter(
-      (item): item is Profile =>
-        Boolean(item) &&
-        typeof item === "object" &&
-        typeof (item as Profile).id === "string" &&
-        (item as Profile).id.length > 0 &&
-        typeof (item as Profile).name === "string" &&
-        (item as Profile).name.trim().length > 0,
-    );
-    return valid.some((p) => p.id === base.id) ? valid : [base, ...valid];
-  } catch {
-    return [base];
-  }
-}
-
-export function active(game: Game): Profile {
-  const selectedId = localStorage.getItem(game + ":active");
-  return listProfiles(game).find((p) => p.id === selectedId) ?? base;
-}
-
-function scoped(key: string, id?: string) {
-  const game = key.split(":")[0] as Game;
-  const selected = id ?? active(game).id;
-  return selected === base.id ? key : selected + ":" + key;
-}
-
-export const progress = {
-  getItem: (key: string) => localStorage.getItem(scoped(key)),
-  setItem: (key: string, value: string) =>
-    localStorage.setItem(scoped(key), value),
-  removeItem: (key: string) => localStorage.removeItem(scoped(key)),
-};
-
-export function snapshot(game: Game, profile: Profile) {
-  const fields = keys[game].map((k) => [
-    k,
-    localStorage.getItem(scoped(game + ":" + k, profile.id)),
-  ]);
-  return {
-    version: 1,
-    game,
-    name: profile.name,
-    values: Object.fromEntries(fields),
-  };
 }
 
 function validateProfileName(
@@ -107,8 +63,8 @@ function validateValues(game: Game, values: Record<string, unknown>) {
         throw new Error("Invalid filter value.");
       }
     } else if (k === "plan") {
-      if (value !== "" && !value.startsWith("1.")) {
-        throw new Error("Invalid build plan format.");
+      if (value !== "" && !decode(value, { allowLegacyConflicts: true })) {
+        throw new Error("The build plan in this backup is invalid.");
       }
     } else {
       let parsed: unknown;
@@ -164,16 +120,23 @@ export function addProfile(
   }
   validateValues(game, values);
   const profile = { name: trimmed, id: crypto.randomUUID() };
-  for (const k of keys[game]) {
-    const value = values[k];
-    if (typeof value === "string") {
-      localStorage.setItem(scoped(game + ":" + k, profile.id), value);
+  const written: string[] = [];
+  try {
+    for (const k of keys[game]) {
+      const value = values[k];
+      if (typeof value !== "string") continue;
+      const key = scoped(game + ":" + k, profile.id);
+      localStorage.setItem(key, value);
+      written.push(key);
     }
+    localStorage.setItem(
+      game + ":profiles",
+      JSON.stringify([...profiles, profile]),
+    );
+  } catch (error) {
+    for (const key of written) localStorage.removeItem(key);
+    throw error;
   }
-  localStorage.setItem(
-    game + ":profiles",
-    JSON.stringify([...profiles, profile]),
-  );
   return profile;
 }
 
@@ -209,36 +172,5 @@ export function deleteProfile(game: Game, id: string): void {
   localStorage.setItem(game + ":profiles", JSON.stringify(remaining));
   if (localStorage.getItem(game + ":active") === id) {
     localStorage.setItem(game + ":active", base.id);
-  }
-}
-
-// Leave the original seven keys in place. Create a separately stored recovery copy once.
-export async function backupLegacy() {
-  const data = snapshot("hades2", base);
-  if (!Object.values(data.values).some((v) => v !== null)) return;
-  const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open("hades-companion", 1);
-    req.onupgradeneeded = () => req.result.createObjectStore("backups");
-    req.onsuccess = () => {
-      req.result.onversionchange = () => req.result.close();
-      resolve(req.result);
-    };
-    req.onerror = () => reject(req.error);
-    req.onblocked = () => reject(new Error("Database upgrade blocked."));
-  });
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction("backups", "readwrite");
-      const table = tx.objectStore("backups");
-      const get = table.get("legacy");
-      get.onsuccess = () => {
-        if (!get.result) table.add(data, "legacy");
-      };
-      tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error ?? new Error("Backup aborted."));
-      tx.onerror = () => reject(tx.error ?? new Error("Backup failed."));
-    });
-  } finally {
-    db.close();
   }
 }

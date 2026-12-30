@@ -82,7 +82,6 @@
 <style>
   .offline-status {
     font-size: 0.72rem;
-    color: #d6bc7b;
     text-align: center;
     white-space: nowrap;
   }

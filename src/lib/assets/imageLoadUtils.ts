@@ -30,3 +30,16 @@ export async function loadCachedPicture(
   inFlight.set(fullPath, promise);
   return promise;
 }
+
+export function createImageLoader(
+  loaders: Record<string, PictureLoader>,
+  resolvePath: (key: string) => string = (key) => key,
+) {
+  const cache = new Map<string, Picture>();
+  const inFlight = new Map<string, Promise<Picture | null>>();
+  return {
+    has: (key: string): boolean => Object.hasOwn(loaders, resolvePath(key)),
+    load: (key: string): Promise<Picture | null> =>
+      loadCachedPicture(loaders, cache, inFlight, resolvePath(key)),
+  };
+}

@@ -4,6 +4,14 @@ import {
   H1_GOD_TO_INDEX,
   H1_TYPE_TO_INDEX,
 } from "./boons-filter-registry.ts";
+import {
+  decodeMaskToken,
+  encodeMaskToken,
+  readMaskBits,
+  readTriStateMaskBits,
+  setMaskBits,
+  setTriStateMaskBits,
+} from "../boons-filter-shared.ts";
 
 /** Structured Hades 1 boon filters packed into the compact `?f=` bitmask. */
 export type StructuredH1BoonFilters = {
@@ -38,90 +46,36 @@ const TRI_STATE_KEYS = [
 const TOTAL_BITS = TRISTATE_OFFSET + BigInt(TRI_STATE_KEYS.length * 2);
 export const H1_FILTER_MASK_MAX = (1n << TOTAL_BITS) - 1n;
 
-function triStateToBits(value: boolean | null): bigint {
-  if (value === true) return 1n;
-  if (value === false) return 2n;
-  return 0n;
-}
-
-function triStateFromBits(bits: bigint): boolean | null {
-  if (bits === 1n) return true;
-  if (bits === 2n) return false;
-  return null;
-}
-
 export function h1FilterMaskFromState(
   filters: StructuredH1BoonFilters,
 ): bigint {
   let mask = 0n;
-
-  for (const god of filters.selectedGods) {
-    const index = H1_GOD_TO_INDEX.get(god);
-    if (index !== undefined) mask |= 1n << (GODS_OFFSET + BigInt(index));
-  }
-
-  for (const type of filters.selectedTypes) {
-    const index = H1_TYPE_TO_INDEX.get(type);
-    if (index !== undefined) mask |= 1n << (TYPES_OFFSET + BigInt(index));
-  }
-
-  TRI_STATE_KEYS.forEach((key, index) => {
-    const bits = triStateToBits(filters[key]);
-    mask |= bits << (TRISTATE_OFFSET + BigInt(index * 2));
-  });
-
-  return mask;
+  mask = setMaskBits(mask, GODS_OFFSET, filters.selectedGods, H1_GOD_TO_INDEX);
+  mask = setMaskBits(
+    mask,
+    TYPES_OFFSET,
+    filters.selectedTypes,
+    H1_TYPE_TO_INDEX,
+  );
+  return setTriStateMaskBits(mask, TRISTATE_OFFSET, TRI_STATE_KEYS, filters);
 }
 
 export function h1StateFromFilterMask(mask: bigint): StructuredH1BoonFilters {
-  const selectedGods: string[] = [];
-  H1_BOON_GODS.forEach((god, index) => {
-    if (mask & (1n << (GODS_OFFSET + BigInt(index)))) selectedGods.push(god);
-  });
-
-  const selectedTypes: string[] = [];
-  H1_BOON_TYPES.forEach((type, index) => {
-    if (mask & (1n << (TYPES_OFFSET + BigInt(index)))) selectedTypes.push(type);
-  });
-
-  const triStates = {} as Record<
-    (typeof TRI_STATE_KEYS)[number],
-    boolean | null
-  >;
-  TRI_STATE_KEYS.forEach((key, index) => {
-    const bits = (mask >> (TRISTATE_OFFSET + BigInt(index * 2))) & 3n;
-    triStates[key] = triStateFromBits(bits);
-  });
-
   return {
-    selectedGods,
-    selectedTypes,
-    ...triStates,
+    selectedGods: readMaskBits(mask, GODS_OFFSET, H1_BOON_GODS),
+    selectedTypes: readMaskBits(mask, TYPES_OFFSET, H1_BOON_TYPES),
+    ...readTriStateMaskBits(mask, TRISTATE_OFFSET, TRI_STATE_KEYS),
   };
-}
-
-function base36ToBigInt(token: string): bigint {
-  let result = 0n;
-  for (const char of token) {
-    result = result * 36n + BigInt(parseInt(char, 36));
-  }
-  return result;
 }
 
 /** Base36 bitmask — empty string when no structured filters are active. */
 export function encodeH1FilterMask(filters: StructuredH1BoonFilters): string {
-  const mask = h1FilterMaskFromState(filters);
-  return mask === 0n ? "" : mask.toString(36);
+  return encodeMaskToken(h1FilterMaskFromState(filters));
 }
 
 export function decodeH1FilterMask(
   token: string,
 ): StructuredH1BoonFilters | null {
-  const trimmed = token.trim().toLowerCase();
-  if (!trimmed || !/^[0-9a-z]+$/.test(trimmed)) return null;
-
-  const mask = base36ToBigInt(trimmed);
-  if (mask > H1_FILTER_MASK_MAX) return null;
-
-  return h1StateFromFilterMask(mask);
+  const mask = decodeMaskToken(token, H1_FILTER_MASK_MAX);
+  return mask === null ? null : h1StateFromFilterMask(mask);
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { effectValueColors } from "#lib/stat-colors.ts";
   import ArcanaCardTile from "#lib/components/ArcanaCardTile.svelte";
   import BoonHover from "#lib/components/BoonHover.svelte";
   import Container from "#lib/components/Container.svelte";
@@ -28,16 +29,19 @@
   import { afterNavigate, replaceState } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
+  import type { DescriptionRich } from "#lib/types/hades2.ts";
+  import { copyToClipboard, openShareTarget } from "#lib/share.ts";
   import { onMount, tick } from "svelte";
 
   type UpgradeCostItems = { [resourceName: string]: number };
-  type DescriptionRich =
-    | { type: "text_normal" | "text_bold"; value: string }
-    | { type: "image"; image_file: string };
+  type CardDescriptionRich = Exclude<
+    DescriptionRich,
+    { type: "effect_values" }
+  >;
   type CardDetails = {
     name: string;
     image_file: string;
-    description_rich: DescriptionRich[];
+    description_rich: CardDescriptionRich[];
     effect_values: string[];
     graspCost: string;
     upgradeCosts: UpgradeCostItems[][];
@@ -259,25 +263,18 @@
   }
 
   async function copyShareLink() {
-    try {
-      await navigator.clipboard.writeText(getShareUrl());
-      linkCopied = true;
+    linkCopied = await copyToClipboard(getShareUrl());
+    if (linkCopied) {
       setTimeout(() => {
         linkCopied = false;
       }, 2000);
-    } catch {
-      linkCopied = false;
     }
   }
 
   function shareBuild(platform: "reddit" | "x") {
     const url = getShareUrl();
     const title = buildCardBuildShareSummary(getBuildState(), { graspUsed });
-    const shareUrl =
-      platform === "reddit"
-        ? `https://www.reddit.com/submit?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}`
-        : `https://twitter.com/intent/tweet?text=${encodeURIComponent(`${title} ${url}`)}`;
-    window.open(shareUrl, "_blank", "noopener,noreferrer");
+    openShareTarget(platform, url, title);
   }
 
   function onGraspBudgetInput(event: Event) {
@@ -290,14 +287,7 @@
     return str.toLowerCase().replace(/\s+/g, "_");
   }
 
-  const effectValueColors = [
-    "text-white",
-    "text-[#5bc0eb]",
-    "text-[#c071ff]",
-    "text-[#ff5e7e]",
-  ];
-
-  const tierColors = ["text-white", "text-[#5bc0eb]", "text-[#c071ff]"];
+  const tierColors = effectValueColors.slice(0, 3);
 </script>
 
 {#snippet cardImageOverlays(details: CardDetails)}
@@ -308,7 +298,7 @@
     >
       {#each details.upgradeCosts as tier, tierIndex (tierIndex)}
         <div
-          class="flex max-w-full flex-nowrap items-center justify-end gap-1 rounded-sm border border-[#2d5a3c]/90 bg-black/85 px-1 py-0.5 shadow-[0_0_10px_rgba(70,240,143,0.35)] backdrop-blur-sm sm:gap-1.5 sm:px-1.5 sm:py-1"
+          class="flex max-w-full flex-nowrap items-center justify-end gap-1 rounded-sm border border-[#2d5a3c]/90 art-badge bg-black/85 px-1 py-0.5 shadow-[0_0_10px_rgba(70,240,143,0.35)] backdrop-blur-sm sm:gap-1.5 sm:px-1.5 sm:py-1"
         >
           {#each tier as costObject, costIndex (costIndex)}
             {#each Object.entries(costObject) as [item, amount] (item)}
@@ -316,7 +306,7 @@
                 <span
                   class="font-mono text-[0.6rem] leading-none font-bold sm:text-[0.7rem] md:text-xs {tierColors[
                     tierIndex
-                  ] ?? 'text-white'}"
+                  ] ?? 'text-strong'}"
                 >
                   {amount}
                 </span>
@@ -339,7 +329,7 @@
       aria-label="Effect per rank"
     >
       <div
-        class="mx-auto flex justify-center rounded-sm border border-[#2d5a3c]/90 bg-black/85 px-1 py-0.5 shadow-[0_0_10px_rgba(70,240,143,0.35)] backdrop-blur-sm sm:px-1.5 sm:py-1"
+        class="mx-auto flex justify-center rounded-sm border border-[#2d5a3c]/90 art-badge bg-black/85 px-1 py-0.5 shadow-[0_0_10px_rgba(70,240,143,0.35)] backdrop-blur-sm sm:px-1.5 sm:py-1"
       >
         <div
           class="grid w-full gap-0.5 sm:gap-1"
@@ -350,7 +340,7 @@
             <span
               class="min-w-0 px-0.5 text-center font-mono text-[0.6rem] leading-none font-bold sm:text-[0.7rem] md:text-xs {effectValueColors[
                 index
-              ] ?? 'text-[#b3c2b7]'}"
+              ] ?? 'text-copy'}"
             >
               {effect}
             </span>
@@ -363,20 +353,20 @@
 
 {#snippet cardDetails(card: string, details: CardDetails, showMobileStats = false)}
   <div class="flex min-h-0 flex-1 flex-col gap-2 text-center">
-    <header class="border-b border-white/10 pb-1.5">
+    <header class="border-b border-divider pb-1.5">
       <h2
-        class="m-0 font-serif text-sm leading-tight tracking-wide text-[#ccff90] uppercase xl:text-base"
+        class="m-0 font-serif text-sm leading-tight tracking-wide text-title uppercase xl:text-base"
       >
         {details.name}
       </h2>
     </header>
 
-    <p class="m-0 font-sans text-xs leading-relaxed text-[#9fb5a8] xl:text-sm">
+    <p class="m-0 font-sans text-xs leading-relaxed text-copy xl:text-sm">
       {#each details.description_rich as part, i (i)}
         {#if part.type === "text_normal"}
           <span>{part.value}</span>
         {:else if part.type === "text_bold"}
-          <span class="font-semibold text-[#e5f4e7]">{part.value}</span>
+          <span class="font-semibold text-ink">{part.value}</span>
         {:else if part.type === "image"}
           <LazyMiscImg
             file={part.image_file}
@@ -389,7 +379,7 @@
 
     {#if details.note}
       <p
-        class="m-0 font-sans text-[0.7rem] leading-snug text-[#7b9981] italic xl:text-xs"
+        class="m-0 font-sans text-[0.7rem] leading-snug text-subtle italic xl:text-xs"
       >
         {details.note}
       </p>
@@ -398,7 +388,7 @@
     {#if showMobileStats &&
       ((details.effect_values?.length ?? 0) > 0 ||
         (details.upgradeCosts?.length ?? 0) > 0)}
-      <div class="mt-auto flex flex-col gap-1.5 border-t border-white/10 pt-1.5 lg:hidden">
+      <div class="mt-auto flex flex-col gap-1.5 border-t border-divider pt-1.5 lg:hidden">
         {#if details.effect_values?.length}
           <div
             class="grid gap-0.5"
@@ -408,9 +398,9 @@
           >
             {#each details.effect_values as effect, index (index)}
               <span
-                class="min-w-0 rounded bg-black/60 px-0.5 py-0.5 text-center font-mono text-[0.7rem] leading-tight xl:text-xs {effectValueColors[
+                class="min-w-0 rounded art-badge bg-black/60 px-0.5 py-0.5 text-center font-mono text-[0.7rem] leading-tight xl:text-xs {effectValueColors[
                   index
-                ] ?? 'text-[#b3c2b7]'}"
+                ] ?? 'text-copy'}"
               >
                 {effect}
               </span>
@@ -422,7 +412,7 @@
           <div class="grid grid-cols-3 gap-1" aria-label="Upgrade costs">
             {#each details.upgradeCosts as tier, tierIndex (tierIndex)}
               <div
-                class="flex min-h-11 flex-col items-center justify-center gap-1 rounded border border-[#2d5a3c] bg-[#122818] px-1 py-1.5"
+                class="flex min-h-11 flex-col items-center justify-center gap-1 rounded border border-edge-strong bg-selected px-1 py-1.5"
               >
                 {#each tier as costObject, costIndex (costIndex)}
                   {#each Object.entries(costObject) as [item, amount] (item)}
@@ -430,7 +420,7 @@
                       <span
                         class="font-mono text-sm leading-none font-bold {tierColors[
                           tierIndex
-                        ] ?? 'text-white'}"
+                        ] ?? 'text-strong'}"
                       >
                         {amount}
                       </span>
@@ -451,7 +441,7 @@
 
     {#if isAwakeningCard(card) && awakenedSet.has(card)}
       <p
-        class="m-0 border-t border-[#c071ff]/20 pt-1.5 text-center font-sans text-xs leading-snug text-[#e5a3ff] xl:text-sm"
+        class="m-0 border-t border-magic/20 pt-1.5 text-center font-sans text-xs leading-snug text-awakened-ink xl:text-sm"
       >
         ✦ Awakened
       </p>
@@ -460,15 +450,15 @@
 {/snippet}
 
 <Container>
-  <div class="max-w-300 mx-auto text-[#e5f4e7] p-2 sm:p-3 font-serif">
-    <header class="flex flex-col pb-1.5 border-b border-[#58ffa5]/25 mb-3">
+  <div class="max-w-300 mx-auto text-ink p-2 sm:p-3 font-serif">
+    <header class="flex flex-col pb-1.5 border-b border-edge-soft mb-3">
       <h1
-        class="text-[#ccff90] font-serif text-2xl sm:text-3xl font-normal uppercase tracking-widest m-0 drop-shadow-[0_0_10px_rgba(204,255,144,0.3)]"
+        class="text-title font-serif text-2xl sm:text-3xl font-normal uppercase tracking-widest m-0 drop-shadow-[0_0_10px_rgba(204,255,144,0.3)]"
       >
         Arcana Cards
       </h1>
       <p
-        class="text-[0.7rem] sm:text-xs text-[#8da693] font-sans mt-0.5 tracking-wide leading-snug"
+        class="text-[0.7rem] sm:text-xs text-muted font-sans mt-0.5 tracking-wide leading-snug"
       >
         Plan your arcana build and share it. Cards are shown in their in-game position.
         <span class="lg:hidden">Tap a card for details.</span>
@@ -476,22 +466,22 @@
           >Click cards to add or remove from your build.</span
         >
         Max upgraded rank is achievable by Circe's boon
-        <BoonHover name="Lapis Lazuli Insight" class="font-semibold text-[#a4bea9]"
+        <BoonHover name="Lapis Lazuli Insight" class="font-semibold text-caption"
           >Lapis Lazuli Insight</BoonHover
         >.
       </p>
     </header>
 
     <section
-      class="mb-3 rounded-md border border-[#2d5a3c] bg-linear-to-r from-[#0a140d] to-[#0d1c13] p-2 shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:p-2.5"
+      class="mb-3 rounded-md border border-edge-strong bg-linear-to-r from-card-start to-card-end p-2 shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:p-2.5"
       aria-label="Arcana build planner"
     >
       <div class="flex flex-col gap-2">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <span
             class="inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums {overBudget
-              ? 'border-[#ff5e7e]/50 bg-[#2a1218]/80 text-[#ff5e7e]'
-              : 'border-[#46f08f]/40 bg-[#153320]/60 text-[#ccff90]'}"
+              ? 'border-danger-edge/50 bg-danger-surface text-danger'
+              : 'border-edge-accent/40 bg-tint text-title'}"
           >
             <LazyMiscImg
               file="grasp.webp"
@@ -503,7 +493,7 @@
           </span>
 
           <div
-            class="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full border border-[#2d5a3c] bg-[#0a140d]"
+            class="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full border border-edge-strong bg-surface"
             role="meter"
             aria-valuenow={graspUsed}
             aria-valuemin={0}
@@ -512,14 +502,14 @@
           >
             <div
               class="h-full rounded-full transition-all duration-300 {overBudget
-                ? 'bg-[#ff5e7e]'
-                : 'bg-[#46f08f]'}"
+                ? 'bg-meter'
+                : 'bg-action'}"
               style="width: {graspFillPercent}%"
             ></div>
           </div>
 
           <label
-            class="inline-flex shrink-0 items-center gap-1.5 font-sans text-[0.6rem] tracking-wide text-[#8da693] uppercase"
+            class="inline-flex shrink-0 items-center gap-1.5 font-sans text-[0.6rem] tracking-wide text-muted uppercase"
           >
             <span>Budget</span>
             <input
@@ -529,17 +519,17 @@
               step="1"
               value={graspBudget}
               oninput={onGraspBudgetInput}
-              class="h-1 w-16 cursor-pointer accent-[#46f08f] sm:w-20"
+              class="h-1 w-16 cursor-pointer accent-action sm:w-20"
               aria-label="Grasp budget"
             />
-            <span class="font-mono text-[0.65rem] font-bold text-[#ccff90] tabular-nums"
+            <span class="font-mono text-[0.65rem] font-bold text-title tabular-nums"
               >{graspBudget}</span
             >
           </label>
 
           {#if buildSnapshot.awakened.length > 0}
             <span
-              class="hidden shrink-0 items-center gap-0.5 font-sans text-[0.6rem] text-[#c071ff] uppercase sm:inline-flex"
+              class="hidden shrink-0 items-center gap-0.5 font-sans text-[0.6rem] text-magic uppercase sm:inline-flex"
             >
               <span>✦</span>+{buildSnapshot.awakened.length}
             </span>
@@ -548,7 +538,7 @@
           <div class="ml-auto flex shrink-0 items-center gap-1">
             <button
               type="button"
-              class="{dockBtn} border-[#2d5a3c] bg-[#0d1c13] text-[#46f08f] hover:border-[#46f08f]/50 hover:bg-[#153320]"
+              class="{dockBtn} border-edge-strong bg-inset text-accent hover:border-edge-hover hover:bg-surface-hover"
               onclick={copyShareLink}
             >
               {linkCopied ? "Copied!" : "Copy Link"}
@@ -556,7 +546,7 @@
 
             <button
               type="button"
-              class="{dockBtn} border-[#2d5a3c] bg-[#0d1c13] text-[#46f08f] hover:border-[#46f08f]/50 hover:bg-[#153320]"
+              class="{dockBtn} border-edge-strong bg-inset text-accent hover:border-edge-hover hover:bg-surface-hover"
               onclick={() => shareBuild("x")}
             >
               X
@@ -564,7 +554,7 @@
 
             <button
               type="button"
-              class="{dockBtn} border-[#2d5a3c] bg-[#0d1c13] text-[#46f08f] hover:border-[#46f08f]/50 hover:bg-[#153320]"
+              class="{dockBtn} border-edge-strong bg-inset text-accent hover:border-edge-hover hover:bg-surface-hover"
               onclick={() => shareBuild("reddit")}
             >
               Reddit
@@ -573,8 +563,8 @@
             <button
               type="button"
               class="{dockBtn} {manualCards.length > 0
-                ? 'border-[#5a2d2d]/50 text-[#ff5e7e] hover:border-[#ff5e7e]/50 hover:bg-[#1a0d0d]'
-                : 'cursor-default border-[#1c3623] text-[#4a5a4e] opacity-40'}"
+                ? 'border-excluded-edge/50 text-danger hover:border-danger-edge/50 hover:bg-excluded'
+                : 'cursor-default border-edge text-[#4a5a4e] opacity-40'}"
               disabled={manualCards.length === 0}
               onclick={resetBuild}
             >
@@ -584,13 +574,13 @@
         </div>
 
         {#if overBudget}
-          <p class="m-0 font-sans text-[0.65rem] text-[#ff5e7e]">
+          <p class="m-0 font-sans text-[0.65rem] text-danger">
             Over budget by {overBy} Grasp
           </p>
         {/if}
 
         {#if buildSnapshot.awakened.length > 0}
-          <p class="m-0 font-sans text-[0.65rem] text-[#c071ff] sm:hidden">
+          <p class="m-0 font-sans text-[0.65rem] text-magic sm:hidden">
             ✦ +{buildSnapshot.awakened.length} awakened
           </p>
         {/if}
@@ -598,23 +588,23 @@
 
       {#if hasBuild}
         <div
-          class="mt-2 flex flex-col gap-1.5 border-t border-white/5 pt-2"
+          class="mt-2 flex flex-col gap-1.5 border-t border-hairline pt-2"
         >
           {#if buildSnapshot.manual.length > 0}
             <div class="flex flex-wrap items-center gap-1">
               <span
-                class="shrink-0 font-sans text-[0.55rem] tracking-widest text-[#8da693] uppercase"
+                class="shrink-0 font-sans text-[0.55rem] tracking-widest text-muted uppercase"
                 >Selected</span
               >
               {#each buildSnapshot.manual as card (card)}
                 <button
                   type="button"
-                  class="inline-flex items-center gap-0.5 rounded border border-[#46f08f]/45 bg-[#153320]/70 px-1.5 py-px font-sans text-[0.65rem] text-[#ccff90] hover:border-[#46f08f]"
+                  class="inline-flex items-center gap-0.5 rounded border border-edge-accent/45 bg-tint px-1.5 py-px font-sans text-[0.65rem] text-title hover:border-focus-edge"
                   onclick={() => removeManualCard(card)}
                   title="Remove from build"
                 >
                   {cardTitle(card)}
-                  <span class="text-[#8da693] hover:text-[#ff5e7e]">×</span>
+                  <span class="text-muted hover:text-danger">×</span>
                 </button>
               {/each}
             </div>
@@ -623,15 +613,15 @@
           {#if buildSnapshot.awakened.length > 0}
             <div class="flex flex-wrap items-center gap-1">
               <span
-                class="shrink-0 font-sans text-[0.55rem] tracking-widest text-[#c071ff] uppercase"
+                class="shrink-0 font-sans text-[0.55rem] tracking-widest text-magic uppercase"
                 >Awakened</span
               >
               {#each buildSnapshot.awakened as card (card)}
                 <span
-                  class="inline-flex items-center gap-0.5 rounded border border-[#c071ff]/35 bg-[#1a1530]/70 px-1.5 py-px font-sans text-[0.65rem] text-[#e5c4ff]"
+                  class="inline-flex items-center gap-0.5 rounded border border-magic/35 bg-infusion-surface px-1.5 py-px font-sans text-[0.65rem] text-awakened-ink"
                   title="Auto-activated"
                 >
-                  <span class="text-[#c071ff]">✦</span>
+                  <span class="text-magic">✦</span>
                   {cardTitle(card)}
                 </span>
               {/each}
@@ -673,16 +663,16 @@
       {const isDetailAwakening = $derived(isAwakeningCard(detailCard))}
       {const isDetailManual = $derived(manualSet.has(detailCard))}
       <div
-        class="lg:hidden sticky bottom-2 z-30 mt-3 flex flex-col gap-2 rounded-lg border border-l-4 bg-linear-to-r from-[#0a140d] to-[#0d1c13] p-3 shadow-[0_0_20px_rgba(70,240,143,0.25),0_4px_15px_rgba(0,0,0,0.8)]
+        class="lg:hidden sticky bottom-2 z-30 mt-3 flex flex-col gap-2 rounded-lg border border-l-4 bg-linear-to-r from-card-start to-card-end p-3 shadow-[0_0_20px_rgba(70,240,143,0.25),0_4px_15px_rgba(0,0,0,0.8)]
           {isDetailAwakening && awakenedSet.has(detailCard)
-          ? 'border-[#c071ff]'
-          : 'border-[#46f08f]'}"
+          ? 'border-magic-edge'
+          : 'border-edge-accent'}"
       >
         <div class="absolute top-1.5 right-1.5 flex items-center gap-1">
           <button
             type="button"
             onclick={copyShareLink}
-            class="w-7 h-7 flex items-center justify-center rounded text-[#8da693] hover:text-[#ccff90] hover:bg-white/5 transition-colors cursor-pointer text-xs"
+            class="w-7 h-7 flex items-center justify-center rounded text-muted hover:text-link-hover hover:bg-white/5 transition-colors cursor-pointer text-xs"
             aria-label="Copy build link"
             title="Copy build link"
           >
@@ -691,7 +681,7 @@
           <button
             type="button"
             onclick={() => (detailCard = null)}
-            class="w-7 h-7 flex items-center justify-center rounded text-[#8da693] hover:text-[#ccff90] hover:bg-white/5 transition-colors cursor-pointer"
+            class="w-7 h-7 flex items-center justify-center rounded text-muted hover:text-link-hover hover:bg-white/5 transition-colors cursor-pointer"
             aria-label="Close card details"
           >
             ✕
@@ -705,7 +695,7 @@
             {#if isDetailManual}
               <button
                 type="button"
-                class="flex-1 rounded-md border border-[#5a2d2d] bg-[#1a0d0d] px-3 py-2 text-xs font-sans uppercase tracking-widest text-[#ff5e7e] hover:border-[#ff5e7e]/50 transition-colors"
+                class="flex-1 rounded-md border border-excluded-edge bg-excluded px-3 py-2 text-xs font-sans uppercase tracking-widest text-danger hover:border-danger-edge/50 transition-colors"
                 onclick={() => {
                   removeManualCard(detailCard!);
                 }}
@@ -715,7 +705,7 @@
             {:else}
               <button
                 type="button"
-                class="flex-1 rounded-md border border-[#46f08f]/50 bg-[#153320] px-3 py-2 text-xs font-sans uppercase tracking-widest text-[#ccff90] hover:border-[#46f08f] transition-colors"
+                class="flex-1 rounded-md border border-highlight-edge bg-selected px-3 py-2 text-xs font-sans uppercase tracking-widest text-title hover:border-focus-edge transition-colors"
                 onclick={() => {
                   addToBuild(detailCard!);
                 }}

@@ -5,8 +5,8 @@
 
   let {
     prerequisites,
-    containerClass = "bg-[#0f0f0f] border-[#2a2a2a] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]",
-    labelClass = "text-white",
+    containerClass = "bg-neutral border-neutral-edge shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]",
+    labelClass = "text-strong",
   }: {
     prerequisites: BoonPrerequisites;
     containerClass?: string;
@@ -98,21 +98,21 @@
     class="flex flex-wrap items-center gap-x-1 gap-y-0.5 rounded border border-[#3a3a3a]/80 px-1.5 py-1"
   >
     {#each group as boonName, nameIndex (boonName)}
-      {#if nameIndex > 0}<span class="text-[#555555]">·</span>{/if}
+      {#if nameIndex > 0}<span class="text-disabled">·</span>{/if}
       <BoonHover name={boonName}>{boonName}</BoonHover>
     {/each}
   </div>
 {/snippet}
 
 {#snippet prerequisiteDetails()}
-  <div class="mt-1 space-y-1 pl-3.5 text-[0.7rem] leading-snug text-[#b3c2b7]">
+  <div class="mt-1 space-y-1 pl-3.5 text-[0.7rem] leading-snug text-copy">
     {#if hasCondition(prerequisites)}
       <p class="m-0">{prerequisites.condition}</p>
     {:else if hasBoons(prerequisites)}
       {const groups = $derived(prerequisites.boons)}
       {const label = $derived(boonsLabel(groups))}
       {#if label}
-        <p class="m-0 text-[0.65rem] uppercase tracking-wide text-[#8da693]">
+        <p class="m-0 text-[0.65rem] uppercase tracking-wide text-muted">
           {label}
         </p>
       {/if}
@@ -126,7 +126,7 @@
         </div>
       {/if}
     {:else if hasSatisfyOne(prerequisites)}
-      <p class="m-0 text-[0.65rem] uppercase tracking-wide text-[#8da693]">
+      <p class="m-0 text-[0.65rem] uppercase tracking-wide text-muted">
         One of:
       </p>
       <ul class="m-0 list-disc space-y-0.5 pl-4">
@@ -138,7 +138,7 @@
       {#if prerequisites.satisfy_all.length === 1}
         {@render elementRequirement(prerequisites.satisfy_all[0])}
       {:else}
-        <p class="m-0 text-[0.65rem] uppercase tracking-wide text-[#8da693]">
+        <p class="m-0 text-[0.65rem] uppercase tracking-wide text-muted">
           All of:
         </p>
         <ul class="m-0 list-disc space-y-0.5 pl-4">
@@ -156,20 +156,20 @@
     {#if collapsible}
       <button
         type="button"
-        class="group flex w-full cursor-pointer items-center gap-1.5 rounded-sm border-0 bg-transparent p-0 text-left font-inherit transition-colors hover:text-[#ccff90]"
+        class="group flex w-full cursor-pointer items-center gap-1.5 rounded-sm border-0 bg-transparent p-0 text-left font-inherit transition-colors hover:text-link-hover"
         aria-expanded={expanded}
         title={expanded ? "Collapse prerequisites" : "Expand prerequisites"}
         onclick={toggleExpanded}
       >
         <span
-          class="{labelClass} inline-block w-2.5 text-[0.65rem] transition-transform duration-200 group-hover:text-[#ccff90] {expanded
+          class="{labelClass} inline-block w-2.5 text-[0.65rem] transition-transform duration-200 group-hover:text-title {expanded
             ? 'rotate-90'
             : ''}"
         >
           ▶
         </span>
         <span
-          class="text-[0.65rem] font-sans font-semibold uppercase tracking-widest underline decoration-[#46f08f]/50 underline-offset-2 transition-colors group-hover:decoration-[#ccff90] {labelClass}"
+          class="text-[0.65rem] font-sans font-semibold uppercase tracking-widest underline decoration-accent/50 underline-offset-2 transition-colors group-hover:decoration-title {labelClass}"
         >
           Prerequisites
         </span>

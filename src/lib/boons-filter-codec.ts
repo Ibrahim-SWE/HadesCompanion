@@ -6,6 +6,14 @@ import {
   GOD_TO_INDEX,
   TYPE_TO_INDEX,
 } from "./boons-filter-registry.ts";
+import {
+  decodeMaskToken,
+  encodeMaskToken,
+  readMaskBits,
+  readTriStateMaskBits,
+  setMaskBits,
+  setTriStateMaskBits,
+} from "./boons-filter-shared.ts";
 
 /** Structured boon filters that pack into the compact `?f=` bitmask (no search). */
 export type StructuredBoonFilters = {
@@ -43,99 +51,36 @@ const TRI_STATE_KEYS = [
 const TOTAL_BITS = TRISTATE_OFFSET + BigInt(TRI_STATE_KEYS.length * 2);
 export const FILTER_MASK_MAX = (1n << TOTAL_BITS) - 1n;
 
-function triStateToBits(value: boolean | null): bigint {
-  if (value === true) return 1n;
-  if (value === false) return 2n;
-  return 0n;
-}
-
-function triStateFromBits(bits: bigint): boolean | null {
-  if (bits === 1n) return true;
-  if (bits === 2n) return false;
-  return null;
-}
-
 export function filterMaskFromState(filters: StructuredBoonFilters): bigint {
   let mask = 0n;
-
-  for (const god of filters.selectedGods) {
-    const index = GOD_TO_INDEX.get(god);
-    if (index !== undefined) mask |= 1n << (GODS_OFFSET + BigInt(index));
-  }
-
-  for (const type of filters.selectedTypes) {
-    const index = TYPE_TO_INDEX.get(type);
-    if (index !== undefined) mask |= 1n << (TYPES_OFFSET + BigInt(index));
-  }
-
-  for (const element of filters.selectedElements) {
-    const index = ELEMENT_TO_INDEX.get(element ?? "None");
-    if (index !== undefined) mask |= 1n << (ELEMENTS_OFFSET + BigInt(index));
-  }
-
-  TRI_STATE_KEYS.forEach((key, index) => {
-    const bits = triStateToBits(filters[key]);
-    mask |= bits << (TRISTATE_OFFSET + BigInt(index * 2));
-  });
-
-  return mask;
+  mask = setMaskBits(mask, GODS_OFFSET, filters.selectedGods, GOD_TO_INDEX);
+  mask = setMaskBits(mask, TYPES_OFFSET, filters.selectedTypes, TYPE_TO_INDEX);
+  mask = setMaskBits(
+    mask,
+    ELEMENTS_OFFSET,
+    filters.selectedElements.map((element) => element ?? "None"),
+    ELEMENT_TO_INDEX,
+  );
+  return setTriStateMaskBits(mask, TRISTATE_OFFSET, TRI_STATE_KEYS, filters);
 }
 
 export function stateFromFilterMask(mask: bigint): StructuredBoonFilters {
-  const selectedGods: string[] = [];
-  BOON_GODS.forEach((god, index) => {
-    if (mask & (1n << (GODS_OFFSET + BigInt(index)))) selectedGods.push(god);
-  });
-
-  const selectedTypes: string[] = [];
-  BOON_TYPES.forEach((type, index) => {
-    if (mask & (1n << (TYPES_OFFSET + BigInt(index)))) selectedTypes.push(type);
-  });
-
-  const selectedElements: (string | null)[] = [];
-  BOON_ELEMENTS.forEach((element, index) => {
-    if (mask & (1n << (ELEMENTS_OFFSET + BigInt(index)))) {
-      selectedElements.push(element === "None" ? null : element);
-    }
-  });
-
-  const triStates = {} as Record<
-    (typeof TRI_STATE_KEYS)[number],
-    boolean | null
-  >;
-  TRI_STATE_KEYS.forEach((key, index) => {
-    const bits = (mask >> (TRISTATE_OFFSET + BigInt(index * 2))) & 3n;
-    triStates[key] = triStateFromBits(bits);
-  });
-
   return {
-    selectedGods,
-    selectedTypes,
-    selectedElements,
-    ...triStates,
+    selectedGods: readMaskBits(mask, GODS_OFFSET, BOON_GODS),
+    selectedTypes: readMaskBits(mask, TYPES_OFFSET, BOON_TYPES),
+    selectedElements: readMaskBits(mask, ELEMENTS_OFFSET, BOON_ELEMENTS).map(
+      (element) => (element === "None" ? null : element),
+    ),
+    ...readTriStateMaskBits(mask, TRISTATE_OFFSET, TRI_STATE_KEYS),
   };
-}
-
-function base36ToBigInt(token: string): bigint {
-  let result = 0n;
-  for (const char of token) {
-    result = result * 36n + BigInt(parseInt(char, 36));
-  }
-  return result;
 }
 
 /** Base36 bitmask — empty string when no structured filters are active. */
 export function encodeFilterMask(filters: StructuredBoonFilters): string {
-  const mask = filterMaskFromState(filters);
-  return mask === 0n ? "" : mask.toString(36);
+  return encodeMaskToken(filterMaskFromState(filters));
 }
 
 export function decodeFilterMask(token: string): StructuredBoonFilters | null {
-  const trimmed = token.trim().toLowerCase();
-  if (!trimmed || !/^[0-9a-z]+$/.test(trimmed)) return null;
-
-  const mask = base36ToBigInt(trimmed);
-  if (mask > FILTER_MASK_MAX) return null;
-
-  return stateFromFilterMask(mask);
+  const mask = decodeMaskToken(token, FILTER_MASK_MAX);
+  return mask === null ? null : stateFromFilterMask(mask);
 }

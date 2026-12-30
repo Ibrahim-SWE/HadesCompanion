@@ -162,8 +162,8 @@ test("reject a boon that requires itself", () => {
   expect(() => verifyHades1(rows)).toThrow(/requires itself/);
 });
 
-test("protect Arcana link positions and validate god curse references", () => {
-  const rows: CatalogRow[] = HADES2_SECTIONS.flatMap((section) => {
+function buildHades2Rows(): CatalogRow[] {
+  return HADES2_SECTIONS.flatMap((section) => {
     const path = section === "gods" ? "gods" : "hades2/" + section;
     const entries = JSON.parse(
       readFileSync(`src/lib/data/${path}.json`, "utf8"),
@@ -177,6 +177,10 @@ test("protect Arcana link positions and validate god curse references", () => {
       source: "https://example.com/",
     }));
   });
+}
+
+test("protect Arcana link positions and validate god curse references", () => {
+  const rows = buildHades2Rows();
   verifyCatalogRows(rows);
   const [a, b] = rows.filter((r) => r.section === "arcana_cards");
   [a.position, b.position] = [b.position, a.position];
@@ -188,3 +192,31 @@ test("protect Arcana link positions and validate god curse references", () => {
   god.payload = JSON.stringify(data);
   expect(() => verifyCatalogRows(rows)).toThrow(/Unknown curse/);
 });
+
+test("a god cannot link to a missing Hades II keepsake", () => {
+  const rows = buildHades2Rows();
+  const god = rows.find((r) => r.section === "gods")!;
+  const data = JSON.parse(god.payload);
+  data.hades_2.keepsake = "Missing gift";
+  god.payload = JSON.stringify(data);
+  expect(() => verifyCatalogRows(rows)).toThrow(/Unknown keepsake/);
+});
+
+test.each(["self", "empty", "duplicate"])(
+  "reject invalid Hades II prerequisite groups (%s)",
+  (kind) => {
+    const rows = buildHades2Rows();
+    const [first, second] = rows.filter((r) => r.section === "boons");
+    const boon = JSON.parse(first.payload);
+    const other = JSON.parse(second.payload).name;
+    const options =
+      kind === "self"
+        ? [boon.name]
+        : kind === "duplicate"
+          ? [other, other]
+          : [];
+    boon.prerequisites = { boons: [options] };
+    first.payload = JSON.stringify(boon);
+    expect(() => verifyCatalogRows(rows)).toThrow(/prerequisite/);
+  },
+);

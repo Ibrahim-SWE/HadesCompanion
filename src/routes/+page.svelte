@@ -48,7 +48,7 @@
   .choice {
     width: min(96%, 960px);
     text-align: center;
-    color: #eee4c6;
+    color: light-dark(#211912, #eee4c6);
     padding: clamp(1.6rem, 5vh, 4rem) 1rem 3rem;
   }
   h1,
@@ -65,7 +65,7 @@
     text-transform: uppercase;
     letter-spacing: 0.26em;
     margin: 1rem 0 1.75rem;
-    color: #d6bc7b;
+    color: light-dark(#69470e, #d6bc7b);
   }
   .gates {
     display: grid;
@@ -125,16 +125,16 @@
     min-height: 2.5rem;
     padding: 0.25rem 0.5rem;
     font-size: 0.88rem;
-    color: #c8c6b8;
+    color: light-dark(#3e3328, #c8c6b8);
     cursor: pointer;
   }
   input {
     width: 1rem;
     height: 1rem;
-    accent-color: #d6bc7b;
+    accent-color: var(--brand-accent);
   }
   input:focus-visible {
-    outline: 2px solid #d6bc7b;
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
   @media (max-width: 580px) {

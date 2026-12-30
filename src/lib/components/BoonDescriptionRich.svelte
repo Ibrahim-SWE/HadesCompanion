@@ -5,7 +5,7 @@
   let {
     parts,
     imageClass = "inline-block h-[1.4em] w-auto object-contain align-middle",
-    rangeClass = "font-mono text-[0.95em] font-semibold text-[#e5f4e7] tabular-nums",
+    rangeClass = "font-mono text-[0.95em] font-semibold text-ink tabular-nums",
   }: {
     parts: DescriptionPart[];
     imageClass?: string;
@@ -17,7 +17,7 @@
   {#if part.type === "text_normal"}
     <span>{part.value}</span>
   {:else if part.type === "text_bold"}
-    <strong class="font-semibold text-[#e5f4e7]">{part.value}</strong>
+    <strong class="font-semibold text-ink">{part.value}</strong>
   {:else if part.type === "range"}
     <span class={rangeClass}>{part.value}</span>
   {:else if part.type === "image"}

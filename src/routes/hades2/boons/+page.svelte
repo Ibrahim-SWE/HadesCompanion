@@ -2,6 +2,8 @@
   import Boon from "#lib/components/Boon.svelte";
   import Container from "#lib/components/Container.svelte";
   import FilterCheckbox from "#lib/components/FilterCheckbox.svelte";
+  import ShareMenu from "#lib/components/ShareMenu.svelte";
+  import { clickOutside } from "#lib/actions/click-outside.ts";
   import {
     boonFilterUrlMatchesState,
     buildBoonFilterReplaceHref,
@@ -35,13 +37,12 @@
       id,
       boon: boon as BoonData,
       searchText:
-        `${boon.name} ${boon.description} ${boon.effect}`.toLowerCase(),
+        `${boon.name} ${boon.description} ${boon.effect ?? ""}`.toLowerCase(),
     }),
   );
 
   type MenuKey = "gods" | "type" | "elements" | "share";
   let openMenu = $state<MenuKey | null>(null);
-  let linkCopied = $state(false);
 
   let selectedGods: string[] = $state([]);
   let selectedTypes: string[] = $state([]);
@@ -173,17 +174,6 @@
     };
   });
 
-  function clickOutside(handler: () => void) {
-    return (node: HTMLElement) => {
-      const handleClick = (event: MouseEvent) => {
-        if (!node.contains(event.target as Node)) handler();
-      };
-
-      document.addEventListener("click", handleClick, true);
-      return () => document.removeEventListener("click", handleClick, true);
-    };
-  }
-
   function closeMenus() {
     openMenu = null;
   }
@@ -200,45 +190,12 @@
     return getFilterState(searchQuery);
   }
 
-  let copyError = $state(false);
-
-  async function copyShareLink() {
-    copyError = false;
-    try {
-      await navigator.clipboard.writeText(
-        buildShareUrl(getLiveShareState(), SITE_ORIGIN),
-      );
-      linkCopied = true;
-      closeMenus();
-      setTimeout(() => {
-        linkCopied = false;
-      }, 2000);
-    } catch {
-      copyError = true;
-      setTimeout(() => {
-        copyError = false;
-      }, 3000);
-    }
-  }
-
-  function shareOn(target: "reddit" | "x") {
-    const state = getLiveShareState();
-    const url = buildShareUrl(state, SITE_ORIGIN);
-    const text = buildShareSummary(state, filteredBoons.length);
-    const shareUrl =
-      target === "reddit"
-        ? `https://www.reddit.com/submit?url=${encodeURIComponent(url)}&title=${encodeURIComponent(text)}`
-        : `https://twitter.com/intent/tweet?text=${encodeURIComponent(`${text} ${url}`)}`;
-    window.open(shareUrl, "_blank", "noopener,noreferrer");
-    closeMenus();
-  }
-
   function getToggleStyles(state: boolean | null): string {
     if (state === true)
-      return "bg-[#153320] border-[#46f08f]/70 text-[#ccff90] shadow-[inset_0_1px_0_rgba(70,240,143,0.15)]";
+      return "bg-selected border-edge-accent/70 text-title shadow-[inset_0_1px_0_rgba(70,240,143,0.15)]";
     if (state === false)
-      return "bg-[#1a0d0d] border-[#5a2d2d] text-[#8da693] line-through opacity-70";
-    return "bg-[#0d1c13] border-[#2d5a3c] text-[#b3c2b7] hover:border-[#46f08f]/40";
+      return "bg-excluded border-excluded-edge text-muted line-through opacity-70";
+    return "bg-inset border-edge-strong text-copy hover:border-edge-accent/40";
   }
 
   const filterChip =
@@ -257,7 +214,7 @@
     return boonIndex.filter(({ boon, searchText }) => {
       if (godsSet && !boon.gods.some((god) => godsSet.has(god))) return false;
       if (typesSet && !typesSet.has(boon.type as string)) return false;
-      if (elementsSet && !elementsSet.has(boon.element as string)) return false;
+      if (elementsSet && !elementsSet.has(boon.element ?? null)) return false;
       if (coreFilter !== null && boon.is_core !== coreFilter) return false;
       if (
         olympDmgFilter !== null &&
@@ -394,14 +351,14 @@
       aria-haspopup="true"
       onclick={() => toggleMenu(key)}
       class="{filterChip} {count > 0
-        ? 'bg-[#153320] border-[#46f08f]/60 text-[#ccff90]'
-        : 'bg-[#0d1c13] border-[#2d5a3c] text-[#b3c2b7] hover:border-[#46f08f]/40'}"
+        ? 'bg-selected border-edge-accent/60 text-title'
+        : 'bg-inset border-edge-strong text-copy hover:border-edge-accent/40'}"
     >
-      <span class="text-[0.65rem] uppercase tracking-widest text-[#46f08f]">
+      <span class="text-[0.65rem] uppercase tracking-widest text-accent">
         {label}
       </span>
       {#if count > 0}
-        <span class="text-[#ccff90]">({count})</span>
+        <span class="text-title">({count})</span>
       {/if}
       <span class="text-[0.55rem] opacity-60">
         {openMenu === key ? "▲" : "▼"}
@@ -410,7 +367,7 @@
 
     {#if openMenu === key}
       <div
-        class="absolute left-1/2 z-30 mt-1.5 flex max-h-56 {widthClass} -translate-x-1/2 flex-col overflow-y-auto rounded-md border border-[#2d5a3c] bg-[#0a140d] p-1.5 shadow-[0_4px_24px_rgba(0,0,0,0.7)]"
+        class="absolute left-1/2 z-30 mt-1.5 flex max-h-56 {widthClass} -translate-x-1/2 flex-col overflow-y-auto rounded-md border border-edge-strong bg-surface p-1.5 shadow-[0_4px_24px_rgba(0,0,0,0.7)]"
       >
         {#each options as option (option.label)}
           <FilterCheckbox
@@ -444,31 +401,21 @@
   </button>
 {/snippet}
 
-{#snippet shareItem(label: string, onclick: () => void)}
-  <button
-    type="button"
-    class="rounded-md px-2 py-1.5 text-left text-sm text-[#b3c2b7] transition-colors hover:bg-[#153320] hover:text-[#e5f4e7]"
-    {onclick}
-  >
-    {label}
-  </button>
-{/snippet}
-
 <svelte:window
   onkeydown={(e) => {
     if (e.key === "Escape" && openMenu) closeMenus();
   }}
 />
 <Container>
-  <div class="w-full max-w-300 mx-auto text-[#e5f4e7] p-2 sm:p-3 font-serif">
-    <header class="flex flex-col pb-1.5 border-b border-[#58ffa5]/25 mb-2">
+  <div class="w-full max-w-300 mx-auto text-ink p-2 sm:p-3 font-serif">
+    <header class="flex flex-col pb-1.5 border-b border-edge-soft mb-2">
       <h1
-        class="text-[#ccff90] font-serif text-2xl sm:text-3xl font-normal uppercase tracking-widest m-0 drop-shadow-[0_0_10px_rgba(204,255,144,0.3)]"
+        class="text-title font-serif text-2xl sm:text-3xl font-normal uppercase tracking-widest m-0 drop-shadow-[0_0_10px_rgba(204,255,144,0.3)]"
       >
         Boons
       </h1>
       <p
-        class="text-[0.7rem] sm:text-xs text-[#8da693] font-sans mt-0.5 tracking-wide leading-snug"
+        class="text-[0.7rem] sm:text-xs text-muted font-sans mt-0.5 tracking-wide leading-snug"
       >
         Browse and filter all boons in Hades 2. Use search or filters to narrow
         results.
@@ -477,17 +424,17 @@
 
     <div class="mb-2 flex justify-center">
       <div
-        class="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-md border border-[#1c3623] border-l-[3px] bg-linear-to-r from-[#0a140d] to-[#0d1c13] p-2 shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
+        class="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-md border border-edge border-l-[3px] bg-linear-to-r from-card-start to-card-end p-2 shadow-panel"
         style="border-left-color: #46f08f;"
       >
         {@render filterMenu("gods", "Gods & Characters", "w-44", godOptions)}
 
         <label
-          class="inline-flex min-w-28 items-center gap-2 rounded-md border border-[#2d5a3c] bg-[#153320] px-2.5 py-1.5 shadow-[inset_0_1px_0_rgba(70,240,143,0.08)] focus-within:border-[#46f08f] focus-within:ring-1 focus-within:ring-[#46f08f]/60 sm:min-w-40"
+          class="inline-flex min-w-28 items-center gap-2 rounded-md border border-edge-strong bg-selected px-2.5 py-1.5 shadow-[inset_0_1px_0_rgba(70,240,143,0.08)] focus-within:border-edge-accent focus-within:ring-1 focus-within:ring-action/60 sm:min-w-40"
         >
-          <span class="text-[#46f08f] text-xs" aria-hidden="true">⌕</span>
+          <span class="text-accent text-xs" aria-hidden="true">⌕</span>
           <input
-            class="min-w-0 w-full bg-transparent text-sm text-[#e5f4e7] placeholder:text-[#8da693] focus:outline-none font-sans"
+            class="min-w-0 w-full bg-transparent text-sm text-ink placeholder:text-placeholder focus:outline-none font-sans"
             type="search"
             bind:value={searchQuery}
             placeholder="Search boons..."
@@ -518,62 +465,49 @@
         <button
           type="button"
           class="{filterChip} {hasActiveFilters
-            ? 'border-[#2d5a3c] bg-transparent text-[#46f08f] hover:bg-[#153320] hover:border-[#46f08f]/50'
-            : 'border-[#1c3623] bg-transparent text-[#8da693] opacity-75 cursor-default'}"
+            ? 'border-edge-strong bg-transparent text-accent hover:bg-surface-hover hover:border-edge-hover'
+            : 'border-edge bg-transparent text-muted opacity-75 cursor-default'}"
           disabled={!hasActiveFilters}
           onclick={clearFilters}
         >
           <span class="text-[0.65rem] uppercase tracking-widest">Clear</span>
         </button>
 
-        <div class="relative" {@attach clickOutside(() => closeMenu("share"))}>
-          <button
-            type="button"
-            aria-expanded={openMenu === "share"}
-            aria-haspopup="true"
-            onclick={() => toggleMenu("share")}
-            class="{filterChip} bg-[#0d1c13] border-[#2d5a3c] text-[#b3c2b7] hover:border-[#46f08f]/40"
-          >
-            <span
-              class="text-[0.65rem] uppercase tracking-widest text-[#46f08f]"
-            >
-              {linkCopied ? "Copied!" : copyError ? "Copy failed" : "Share"}
-            </span>
-            <span class="text-[0.55rem] opacity-60">
-              {openMenu === "share" ? "▲" : "▼"}
-            </span>
-          </button>
-
-          {#if openMenu === "share"}
-            <div
-              class="absolute right-0 z-30 mt-1.5 flex w-44 flex-col rounded-md border border-[#2d5a3c] bg-[#0a140d] p-1.5 shadow-[0_4px_24px_rgba(0,0,0,0.7)]"
-            >
-              {@render shareItem("Copy link", copyShareLink)}
-              {@render shareItem("Share on Reddit", () => shareOn("reddit"))}
-              {@render shareItem("Share on X", () => shareOn("x"))}
-            </div>
-          {/if}
-        </div>
+        <ShareMenu
+          open={openMenu === "share"}
+          onToggle={() => toggleMenu("share")}
+          onClose={() => closeMenu("share")}
+          getShareData={() => {
+            const state = getLiveShareState();
+            return {
+              url: buildShareUrl(state, SITE_ORIGIN),
+              summary: buildShareSummary(state, filteredBoons.length),
+            };
+          }}
+          buttonClass="{filterChip} bg-inset border-edge-strong text-copy hover:border-edge-accent/40"
+          menuClass="bg-surface"
+          itemClass="text-copy hover:bg-surface-hover hover:text-ink"
+        />
       </div>
     </div>
 
     <p
-      class="mb-2 text-center text-[0.65rem] uppercase tracking-widest text-[#8da693] font-sans"
+      class="mb-2 text-center text-[0.65rem] uppercase tracking-widest text-muted font-sans"
     >
       Showing {filteredBoons.length} of {boonIndex.length}
     </p>
 
     {#if filteredBoons.length === 0}
       <div
-        class="rounded-md border border-[#1c3623] border-l-[3px] bg-linear-to-r from-[#0a140d] to-[#0d1c13] px-4 py-10 text-center shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
+        class="rounded-md border border-edge border-l-[3px] bg-linear-to-r from-card-start to-card-end px-4 py-10 text-center shadow-panel"
         style="border-left-color: #46f08f;"
       >
         <p
-          class="text-[#ccff90] font-serif text-lg uppercase tracking-wide m-0"
+          class="text-title font-serif text-lg uppercase tracking-wide m-0"
         >
           No boons match
         </p>
-        <p class="mt-1.5 text-sm text-[#8da693] font-sans">
+        <p class="mt-1.5 text-sm text-muted font-sans">
           Try adjusting your search or filters.
         </p>
       </div>

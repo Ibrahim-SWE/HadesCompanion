@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { rankColor } from "#lib/stat-colors.ts";
+  import { curseTheme } from "./curse-theme.ts";
+  import { parseFragment } from "#lib/selection-url.ts";
   import { browser } from "$app/env";
   import { page } from "$app/state";
   import { resolve } from "$app/paths";
@@ -19,111 +22,6 @@
   type BoonEntry = Boon & { id: string };
   type CurseScope = "all" | "core" | "secondary";
 
-  type CurseTheme = {
-    accent: string;
-    text: string;
-    soft: string;
-    glow: string;
-    borderHover: string;
-    badgeBg: string;
-    pillBorder: string;
-    tagline: string;
-  };
-
-  const CURSE_THEMES: Record<string, CurseTheme> = {
-    Weak: {
-      accent: "light-dark(#b01c68, #e0489a)",
-      text: "light-dark(#9a1358, #ff85c0)",
-      soft: "light-dark(#7c1048, #ffc2e0)",
-      glow: "light-dark(rgba(176,28,104,0.14), rgba(224,72,154,0.18))",
-      borderHover: "hover:border-[#ff85c0]/70",
-      badgeBg: "bg-[#220715]",
-      pillBorder: "border-[#6e1b44]",
-      tagline: "Enemy damage reduction",
-    },
-    Doom: {
-      accent: "light-dark(#a81827, #e63946)",
-      text: "light-dark(#941220, #ff6b78)",
-      soft: "light-dark(#750e19, #ffc2c8)",
-      glow: "light-dark(rgba(168,24,39,0.14), rgba(230,57,70,0.2))",
-      borderHover: "hover:border-[#ff6b78]/70",
-      badgeBg: "bg-[#24080b]",
-      pillBorder: "border-[#6e1c24]",
-      tagline: "Delayed burst damage",
-    },
-    Marked: {
-      accent: "light-dark(#157a42, #2ecc71)",
-      text: "light-dark(#0e6334, #5cf09d)",
-      soft: "light-dark(#0c522b, #b8f7d3)",
-      glow: "light-dark(rgba(21,122,66,0.14), rgba(46,204,113,0.16))",
-      borderHover: "hover:border-[#5cf09d]/70",
-      badgeBg: "bg-[#071c10]",
-      pillBorder: "border-[#1b5e38]",
-      tagline: "Critical hit setup",
-    },
-    Exposed: {
-      accent: "light-dark(#9c6b00, #f2b705)",
-      text: "light-dark(#7d5400, #ffe184)",
-      soft: "light-dark(#664400, #fff0bf)",
-      glow: "light-dark(rgba(156,107,0,0.14), rgba(242,183,5,0.17))",
-      borderHover: "hover:border-[#ffe184]/70",
-      badgeBg: "bg-[#211703]",
-      pillBorder: "border-[#73550d]",
-      tagline: "Backstab amplification",
-    },
-    Chill: {
-      accent: "light-dark(#0b6fa4, #38bdf8)",
-      text: "light-dark(#085985, #7dd3fc)",
-      soft: "light-dark(#07496e, #cceeff)",
-      glow: "light-dark(rgba(11,111,164,0.14), rgba(56,189,248,0.18))",
-      borderHover: "hover:border-[#7dd3fc]/70",
-      badgeBg: "bg-[#061824]",
-      pillBorder: "border-[#165273]",
-      tagline: "Stacking slow & shatter",
-    },
-    Hangover: {
-      accent: "light-dark(#6b21a8, #a855f7)",
-      text: "light-dark(#581c87, #d09bff)",
-      soft: "light-dark(#481670, #ebd6ff)",
-      glow: "light-dark(rgba(107,33,168,0.14), rgba(168,85,247,0.18))",
-      borderHover: "hover:border-[#d09bff]/70",
-      badgeBg: "bg-[#160726]",
-      pillBorder: "border-[#4d2078]",
-      tagline: "Stacking damage over time",
-    },
-    Ruptured: {
-      accent: "light-dark(#0f766e, #14b8a6)",
-      text: "light-dark(#0d5c56, #5eead4)",
-      soft: "light-dark(#0a4d48, #bef7ee)",
-      glow: "light-dark(rgba(15,118,110,0.14), rgba(20,184,166,0.17))",
-      borderHover: "hover:border-[#5eead4]/70",
-      badgeBg: "bg-[#061c1a]",
-      pillBorder: "border-[#165c54]",
-      tagline: "Knockback movement hazard",
-    },
-    Jolted: {
-      accent: "light-dark(#8a6100, #eab308)",
-      text: "light-dark(#735000, #fde047)",
-      soft: "light-dark(#5f4200, #fef3a8)",
-      glow: "light-dark(rgba(138,97,0,0.14), rgba(234,179,8,0.18))",
-      borderHover: "hover:border-[#fde047]/70",
-      badgeBg: "bg-[#211a03]",
-      pillBorder: "border-[#6e560d]",
-      tagline: "Attack retaliation burst",
-    },
-  };
-
-  const DEFAULT_THEME: CurseTheme = {
-    accent: "light-dark(#a81827, #e63946)",
-    text: "light-dark(#941220, #ff6b78)",
-    soft: "light-dark(#750e19, #ffc2c8)",
-    glow: "light-dark(rgba(168,24,39,0.14), rgba(230,57,70,0.18))",
-    borderHover: "hover:border-[#ff6b78]/70",
-    badgeBg: "bg-[#1f090e]",
-    pillBorder: "border-[#591d2a]",
-    tagline: "Olympian status curse",
-  };
-
   const SLOT_ORDER = ["Attack", "Special", "Cast", "Dash", "Call"];
 
   const privilegedStatus = mirror.find((m) => m.id === "privileged-status");
@@ -131,7 +29,7 @@
   let scope = $state<CurseScope>("all");
 
   const activeCurse = $derived(
-    browser ? decodeURIComponent(page.url.hash).replace(/^#curse-/, "") : "",
+    browser ? parseFragment(page.url.hash, "#curse-") : "",
   );
 
   $effect(() => {
@@ -172,7 +70,7 @@
           coreBoons.some((b) => b.kind === slot),
         );
         const isCore = coreBoons.length > 0;
-        const theme = CURSE_THEMES[curseName] ?? DEFAULT_THEME;
+        const theme = curseTheme(curseName);
 
         return {
           god: g,
@@ -208,26 +106,14 @@
     }).toString();
   }
 
-  function rarityColorClass(valuesLength: number, index: number): string {
-    if (valuesLength === 1) return "text-[#f5ede0]";
-    return (
-      [
-        "text-[#f5ede0]",
-        "text-[#4da6ff]",
-        "text-[#c76dff]",
-        "text-[#ff4757]",
-      ][index] ?? "text-[#f5ede0]"
-    );
-  }
-
   function pillClass(boon: BoonEntry, fallbackBorder: string): string {
     if (boon.kind === "Duo") {
-      return "border-[#2ecc71]/60 bg-[#081a10] text-[#7df7b4] hover:border-[#5cf09d] hover:bg-[#0d2919]";
+      return "border-duo-edge bg-duo-badge text-duo-ink hover:border-[#5cf09d] hover:bg-duo-hover";
     }
     if (boon.kind === "Legendary") {
-      return "border-[#f2b705]/65 bg-[#1e1504] text-[#ffe184] hover:border-[#ffe184] hover:bg-[#2d2006]";
+      return "border-legendary-outline bg-legendary-badge text-title hover:border-highlight-outline hover:bg-legendary-hover";
     }
-    return `${fallbackBorder} bg-[#0b0709] text-[#f5ede0] hover:border-[#ffd15c]/60 hover:bg-[#1a1014]`;
+    return `${fallbackBorder} bg-well-dark text-ink hover:border-edge-hover-soft hover:bg-chip-hover`;
   }
 
   function kindShort(boon: BoonEntry): string {
@@ -254,8 +140,8 @@
         onclick={() => (scope = value as CurseScope)}
         class="cursor-pointer rounded-md border px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-widest transition-colors {scope ===
         value
-          ? 'border-[#ffd15c]/80 bg-[#4a0e1b] text-[#ffe184] shadow-[inset_0_1px_0_rgba(255,209,92,0.18)]'
-          : 'border-[#591d2a] bg-[#0c070a] text-[#dcd0bf] hover:border-[#ffd15c]/50 hover:text-[#ffe184]'}"
+          ? 'border-highlight-edge bg-selected text-title shadow-[inset_0_1px_0_rgba(255,209,92,0.18)]'
+          : 'border-frame bg-well text-copy hover:border-edge-hover hover:text-link-hover'}"
       >
         {label}
       </button>
@@ -265,15 +151,15 @@
   {#if privilegedStatus}
     <a
       href={resolve("/hades1/[section]", { section: "mirror" })}
-      class="group inline-flex min-w-0 items-center gap-2 rounded-md border border-[#591d2a] bg-[#0b0709] px-2.5 py-1.5 font-sans text-xs transition-colors hover:border-[#ffd15c]/60 hover:bg-[#1c0b12]"
+      class="group inline-flex min-w-0 items-center gap-2 rounded-md border border-frame bg-well-dark px-2.5 py-1.5 font-sans text-xs transition-colors hover:border-edge-hover-soft hover:bg-inset-hover"
     >
       <span
-        class="shrink-0 rounded-sm border border-[#ffd15c]/45 bg-[#2a0c16] px-1.5 py-0.5 text-[0.58rem] font-semibold uppercase tracking-widest text-[#ffe184]"
+        class="shrink-0 rounded-sm border border-selection-ring bg-notice-surface px-1.5 py-0.5 text-[0.58rem] font-semibold uppercase tracking-widest text-title"
       >
         Mirror
       </span>
-      <span class="leading-snug text-[#dcd0bf]">
-        <strong class="font-semibold text-[#ffe184]">{privilegedStatus.name}:</strong>
+      <span class="leading-snug text-copy">
+        <strong class="font-semibold text-title">{privilegedStatus.name}:</strong>
         {privilegedStatus.effect}
       </span>
     </a>
@@ -296,10 +182,10 @@
     <article
       id="curse-{curseName}"
       aria-current={highlighted ? "true" : undefined}
-      class="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-[#3d141f] border-l-4 bg-linear-to-br from-[#130b0f] via-[#0b0709] to-[#060406] p-3.5 shadow-[0_4px_18px_rgba(0,0,0,0.65)] transition-all sm:p-4 {theme.borderHover} {highlighted
+      class="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-edge-muted border-l-4 bg-linear-to-br from-well-start via-well-middle to-card-end p-3.5 shadow-[0_4px_18px_rgba(0,0,0,0.65)] transition-all sm:p-4 hover:border-(--curse-hover) {highlighted
         ? 'curse-highlighted z-10 scale-[1.01]'
         : ''}"
-      style="border-left-color: {theme.accent}; --curse-glow: {theme.glow}; --curse-accent: {theme.accent};"
+      style="border-left-color: {theme.accent}; --curse-glow: {theme.glow}; --curse-accent: {theme.accent}; --curse-hover: color-mix(in srgb, {theme.text} 70%, transparent);"
     >
       <div
         class="pointer-events-none absolute -top-12 -right-12 h-40 w-40 rounded-full opacity-80 blur-2xl transition-opacity duration-300 group-hover:opacity-100"
@@ -311,7 +197,7 @@
       <div class="relative z-10 flex items-start justify-between gap-2 sm:gap-3">
         <div class="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <div
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border bg-black/85 shadow-[inset_0_0_12px_rgba(0,0,0,0.9),0_0_14px_var(--curse-glow)] sm:h-13 sm:w-13"
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border bg-overlay-deep shadow-[inset_0_0_12px_rgba(0,0,0,0.9),0_0_14px_var(--curse-glow)] sm:h-13 sm:w-13"
             style="border-color: {theme.accent}; color: {theme.text};"
             aria-hidden="true"
           >
@@ -382,8 +268,8 @@
               {isCore ? "Core-slot curse" : "Secondary curse"}<span class="hidden sm:inline"> · {theme.tagline}</span>
             </span>
             <h2
-              class="m-0 font-serif text-[1.4rem] leading-none font-normal uppercase tracking-wide sm:text-[2.15rem] sm:tracking-wider"
-              style="color: {theme.text}; text-shadow: 0 0 18px {theme.glow};"
+              class="curse-title m-0 font-serif text-[1.4rem] leading-none font-normal uppercase tracking-wide sm:text-[2.15rem] sm:tracking-wider"
+              style="color: {theme.text};"
             >
               {curseName}
             </h2>
@@ -394,17 +280,17 @@
           href={resolve(`/hades1/[section]?god=${encodeURIComponent(god.name)}`, {
             section: "gods",
           })}
-          class="relative z-10 inline-flex shrink-0 items-center gap-1 rounded-full border border-[#4a1723] bg-black/75 py-0.5 pr-2 pl-0.5 font-sans text-[0.64rem] font-medium text-[#f5ede0] transition-colors hover:border-[#ffd15c]/65 hover:text-[#ffe184] sm:gap-1.5 sm:py-1 sm:pr-2.5 sm:pl-1 sm:text-[0.68rem]"
+          class="relative z-10 inline-flex shrink-0 items-center gap-1 rounded-full border border-edge bg-overlay-strong py-0.5 pr-2 pl-0.5 font-sans text-[0.64rem] font-medium text-ink transition-colors hover:border-edge-hover-bold hover:text-link-hover sm:gap-1.5 sm:py-1 sm:pr-2.5 sm:pl-1 sm:text-[0.68rem]"
           title="View {god.name} on Gods page"
         >
           <div
-            class="h-5 w-5 shrink-0 overflow-hidden rounded-full border border-[#3d141f] bg-[#120b0f] sm:h-6 sm:w-6"
+            class="h-5 w-5 shrink-0 overflow-hidden rounded-full border border-edge-muted bg-surface sm:h-6 sm:w-6"
           >
             <LazyEnhancedImg
               load={() => loadHades1Asset("gods", god.id)}
               alt={god.name}
               class="h-full w-full object-cover object-top"
-              placeholderClass="h-full w-full bg-[#120b0f]"
+              placeholderClass="h-full w-full bg-surface"
               sizes="24px"
             />
           </div>
@@ -414,7 +300,7 @@
 
       <!-- Effect statement -->
       <p
-        class="relative z-10 mt-3 mb-0 font-sans text-[0.95rem] leading-relaxed text-[#f5ede0]"
+        class="relative z-10 mt-3 mb-0 font-sans text-[0.95rem] leading-relaxed text-ink"
       >
         {god.effect}
       </p>
@@ -425,7 +311,7 @@
           {#if activeSlots.length}
             <div class="flex flex-wrap items-center gap-1.5 font-sans">
               <span
-                class="mr-0.5 text-[0.58rem] font-semibold uppercase tracking-widest text-[#b5a395]"
+                class="mr-0.5 text-[0.58rem] font-semibold uppercase tracking-widest text-caption"
               >
                 Slots
               </span>
@@ -440,11 +326,11 @@
             </div>
           {/if}
 
-          <div class="space-y-2 border-t border-white/8 pt-2.5">
+          <div class="space-y-2 border-t border-hairline pt-2.5">
             {#if coreBoons.length}
               <div>
                 <p
-                  class="m-0 mb-1.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest text-[#b5a395]"
+                  class="m-0 mb-1.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest text-caption"
                 >
                   Inflicted by
                 </p>
@@ -463,7 +349,7 @@
                       >
                         <span class="font-medium">{boon.name}</span>
                         <span
-                          class="text-[0.56rem] uppercase tracking-wider text-[#b5a395]"
+                          class="text-[0.56rem] uppercase tracking-wider text-caption"
                         >
                           {kindShort(boon)}
                         </span>
@@ -477,7 +363,7 @@
             {#if supportBoons.length || synergyBoons.length}
               <div>
                 <p
-                  class="m-0 mb-1.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest text-[#b5a395]"
+                  class="m-0 mb-1.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest text-caption"
                 >
                   Enhancers & synergies
                 </p>
@@ -511,9 +397,9 @@
           </div>
         {:else if primaryBoon}
           <!-- Single/secondary trigger spotlight card -->
-          <div class="border-t border-white/8 pt-2.5">
+          <div class="border-t border-hairline pt-2.5">
             <p
-              class="m-0 mb-1.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest text-[#b5a395]"
+              class="m-0 mb-1.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest text-caption"
             >
               Triggered by
             </p>
@@ -523,24 +409,26 @@
                   `/hades1/[section]?q=${encodeURIComponent(primaryBoon.name)}`,
                   { section: "boons" },
                 )}
-                class="flex items-start gap-2.5 rounded-md border bg-black/55 p-2.5 transition-colors hover:border-[#ffd15c]/65 hover:bg-[#140d11] {theme.pillBorder}"
+                class="flex items-start gap-2.5 rounded-md border bg-overlay-soft p-2.5 transition-colors hover:border-edge-hover-bold hover:bg-row-hover {theme.pillBorder}"
               >
                 <BoonImg id={primaryBoon.id} name={primaryBoon.name} />
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span
-                      class="font-serif text-sm uppercase tracking-wide text-[#ffe184]"
+                      class="font-serif text-sm uppercase tracking-wide text-title"
                     >
                       {primaryBoon.name}
                     </span>
-                    <span
-                      class="rounded-sm border border-[#4a1723] bg-[#140b0e] px-1 py-px font-sans text-[0.55rem] uppercase tracking-widest text-[#dcd0bf]"
-                    >
-                      {primaryBoon.kind}
-                    </span>
+                    {#if primaryBoon.kind !== "Other"}
+                      <span
+                        class="rounded-sm border border-edge bg-option px-1 py-px font-sans text-[0.55rem] uppercase tracking-widest text-copy"
+                      >
+                        {primaryBoon.kind}
+                      </span>
+                    {/if}
                   </div>
                   <p
-                    class="mt-0.5 mb-0 font-sans text-xs leading-snug text-[#dcd0bf]"
+                    class="mt-0.5 mb-0 font-sans text-xs leading-snug text-copy"
                   >
                     {primaryBoon.effect}
                   </p>
@@ -561,10 +449,7 @@
                           <span class="text-[0.65rem] text-[#591d2a]">/</span>
                         {/if}
                         <span
-                          class="rounded bg-black px-1 py-px font-mono text-[0.68rem] font-bold {rarityColorClass(
-                            primaryBoon.values.length,
-                            i,
-                          )}"
+                          class="rounded stat-chip bg-black px-1 py-px font-mono text-[0.68rem] font-bold {rankColor(i, 'text-ink')}"
                         >
                           {value}
                         </span>
@@ -579,7 +464,7 @@
           {#if synergyBoons.length}
             <div>
               <p
-                class="m-0 mb-1.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest text-[#b5a395]"
+                class="m-0 mb-1.5 font-sans text-[0.58rem] font-semibold uppercase tracking-widest text-caption"
               >
                 Synergy boons
               </p>
@@ -603,7 +488,7 @@
                         {kindShort(boon)}
                       </span>
                       {#if boon.values.length === 1}
-                        <span class="font-mono text-[0.65rem] text-[#f5ede0]">
+                        <span class="font-mono text-[0.65rem] text-ink">
                           {boon.values[0]}
                         </span>
                       {/if}
@@ -618,9 +503,9 @@
 
       <!-- Footer CTA -->
       <div
-        class="relative z-10 mt-3.5 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5 font-sans"
+        class="relative z-10 mt-3.5 flex items-center justify-between gap-2 border-t border-divider pt-2.5 font-sans"
       >
-        <span class="text-[0.65rem] uppercase tracking-widest text-[#b5a395]">
+        <span class="text-[0.65rem] uppercase tracking-widest text-caption">
           {related.length}
           {related.length === 1 ? "boon" : "boons"}
           {#if synergyBoons.length}
@@ -644,6 +529,9 @@
 </div>
 
 <style>
+  .curse-title {
+    text-shadow: 0 0 18px var(--curse-glow);
+  }
   .curse-highlighted {
     animation: h1-curse-pulse 2s ease-in-out infinite;
   }

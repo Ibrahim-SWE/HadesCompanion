@@ -3,6 +3,14 @@ import {
   encodeFilterMask,
   type StructuredBoonFilters,
 } from "./boons-filter-codec.ts";
+import {
+  arraysEqual,
+  buildFilterReplaceHref,
+  formatBoonShareSummary,
+  joinCapped,
+  serializeFilterSearchParams,
+  triStateLabel,
+} from "./boons-filter-shared.ts";
 
 export type BoonFilterState = StructuredBoonFilters & {
   searchQuery: string;
@@ -31,7 +39,6 @@ export function parseBoonFiltersFromSearchParams(
   params: URLSearchParams,
 ): BoonFilterState {
   const token = params.get(FILTER_URL_PARAM);
-
   return {
     ...EMPTY_BOON_FILTER_STATE,
     ...(token ? decodeFilterMask(token) : null),
@@ -42,15 +49,12 @@ export function parseBoonFiltersFromSearchParams(
 export function serializeBoonFiltersToSearchParams(
   state: BoonFilterState,
 ): URLSearchParams {
-  const params = new URLSearchParams();
-
-  const code = encodeFilterMask(state);
-  if (code) params.set(FILTER_URL_PARAM, code);
-
-  const search = state.searchQuery.trim();
-  if (search) params.set(SEARCH_URL_PARAM, search);
-
-  return params;
+  return serializeFilterSearchParams(
+    FILTER_URL_PARAM,
+    SEARCH_URL_PARAM,
+    encodeFilterMask(state),
+    state.searchQuery,
+  );
 }
 
 /** Href for replaceState — pathname-only when empty so params are actually cleared. */
@@ -58,8 +62,10 @@ export function buildBoonFilterReplaceHref(
   state: BoonFilterState,
   pathname: string,
 ): string {
-  const query = serializeBoonFiltersToSearchParams(state).toString();
-  return query ? `${pathname}?${query}` : pathname;
+  return buildFilterReplaceHref(
+    pathname,
+    serializeBoonFiltersToSearchParams(state),
+  );
 }
 
 export function buildBoonFilterPath(state: BoonFilterState): string {
@@ -77,18 +83,7 @@ export function boonFilterUrlMatchesState(
 }
 
 export function buildShareUrl(state: BoonFilterState, origin: string): string {
-  const path = buildBoonFilterPath(state);
-  return `${origin.replace(/\/$/, "")}${path}`;
-}
-
-function triStateLabel(name: string, value: boolean | null): string | null {
-  if (value === null) return null;
-  return value ? name : `not ${name}`;
-}
-
-function joinCapped(values: string[], max = 3): string {
-  if (values.length <= max) return values.join(", ");
-  return `${values.slice(0, max).join(", ")} ...`;
+  return `${origin.replace(/\/$/, "")}${buildBoonFilterPath(state)}`;
 }
 
 export function buildShareSummary(
@@ -97,9 +92,7 @@ export function buildShareSummary(
 ): string {
   const parts: string[] = [];
 
-  if (state.selectedGods.length > 0) {
-    parts.push(joinCapped(state.selectedGods));
-  }
+  if (state.selectedGods.length > 0) parts.push(joinCapped(state.selectedGods));
   if (state.selectedTypes.length > 0) {
     parts.push(joinCapped(state.selectedTypes));
   }
@@ -119,15 +112,12 @@ export function buildShareSummary(
     if (label) parts.push(label);
   }
 
-  const search = state.searchQuery.trim();
-  if (search) parts.push(`search: ${search}`);
-
-  const filterText = parts.length > 0 ? parts.join(" — ") : "filtered list";
-
-  const countText =
-    resultCount !== undefined ? ` — ${resultCount} results` : "";
-
-  return `Hades 2 Boons — ${filterText}${countText}`;
+  return formatBoonShareSummary(
+    "Hades 2 Boons",
+    parts,
+    state.searchQuery,
+    resultCount,
+  );
 }
 
 export function boonFilterStatesEqual(
@@ -145,9 +135,4 @@ export function boonFilterStatesEqual(
     arraysEqual(a.selectedTypes, b.selectedTypes) &&
     arraysEqual(a.selectedElements, b.selectedElements)
   );
-}
-
-function arraysEqual<T>(a: T[], b: T[]): boolean {
-  if (a.length !== b.length) return false;
-  return a.every((value, index) => value === b[index]);
 }

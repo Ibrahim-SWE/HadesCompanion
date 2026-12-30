@@ -404,8 +404,14 @@ export function verifyCatalogRows(rows: CatalogRow[]) {
     assert(records(section).length, "Missing " + section);
   const gods = new Set(records("gods").map((r) => r.slug));
   const curses = new Set(records("curses").map((r) => r.slug));
+  const keepsakes = new Set(
+    records("keepsakes").map((r) => JSON.parse(r.payload).name),
+  );
   for (const { slug, payload } of records("gods")) {
     const god = JSON.parse(payload);
+    const gift = god.hades_2?.keepsake;
+    if (gift)
+      assert(keepsakes.has(gift), `Unknown keepsake ${gift} for ${slug}`);
     for (const curse of strings(god.hades_2?.curses, `${slug}.curses`)) {
       assert(curses.has(curse), `Unknown curse ${curse} for ${slug}`);
     }
@@ -437,9 +443,22 @@ export function verifyCatalogRows(rows: CatalogRow[]) {
       ),
       b.name,
     );
-    if (b.prerequisites && "boons" in b.prerequisites)
-      for (const name of b.prerequisites.boons.flat())
-        assert(names.has(name), b.name + " requires " + name);
+    if (b.prerequisites && "boons" in b.prerequisites) {
+      const groups = b.prerequisites.boons;
+      const label = `Invalid prerequisite group for ${b.name}`;
+      assert(Array.isArray(groups) && groups.length, label);
+      for (const group of groups) {
+        const options = strings(group, label);
+        assert(
+          options.length && new Set(options).size === options.length,
+          label,
+        );
+        for (const name of options) {
+          assert.notEqual(name, b.name, label);
+          assert(names.has(name), b.name + " requires " + name);
+        }
+      }
+    }
     if (b.prerequisites && "satisfy_all" in b.prerequisites)
       for (const req of b.prerequisites.satisfy_all)
         if (typeof req === "string")

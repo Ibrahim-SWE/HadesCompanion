@@ -144,12 +144,12 @@
 
   // Rank value colors: Common, Rare, Epic, Heroic, Legendary, Max
   const rankColors = [
-    "text-white",
-    "text-[#5bc0eb]",
-    "text-[#c071ff]",
-    "text-[#ff5e7e]",
+    "text-strong",
+    "text-water",
+    "text-magic",
+    "text-danger",
     "text-[#ffb454]",
-    "text-[#46f08f]",
+    "text-accent",
   ];
 
   const rankLabels = [
@@ -167,7 +167,7 @@
     {#if part.type === "text_normal"}
       <span>{part.value}</span>
     {:else if part.type === "text_bold"}
-      <span class="font-semibold text-[#e5f4e7]">{part.value}</span>
+      <span class="font-semibold text-ink">{part.value}</span>
     {:else if part.type === "image"}
       {#if part.img_path}
         <LazyMiscImg
@@ -182,15 +182,15 @@
 
 {#snippet costChips(cost: Record<string, number> | string)}
   {#if typeof cost === "string"}
-    <span class="text-[#8da693] italic">{cost}</span>
+    <span class="text-muted italic">{cost}</span>
   {:else}
     <div class="flex flex-wrap gap-1">
       {#each Object.entries(cost) as [resName, amt] (resName)}
         <div
-          class="flex items-center gap-1 bg-[#1a3a25] px-1.5 py-0.5 rounded border border-[#2d5a3c]"
+          class="flex items-center gap-1 bg-active px-1.5 py-0.5 rounded border border-edge-strong"
           title={resName}
         >
-          <span class="text-xs font-bold text-[#ccff90] font-mono leading-none">
+          <span class="text-xs font-bold text-title font-mono leading-none">
             {amt}
           </span>
           <LazyMiscImg
@@ -206,12 +206,12 @@
 
 {#snippet weaponArticle(weapon: WeaponDetails, eagerImages: boolean)}
   <article
-    class="flex flex-col gap-4 bg-linear-to-r from-[#0a140d] to-[#0d1c13] border border-[#1c3623] border-l-4 rounded-xl p-3 sm:p-4 shadow-[0_4px_15px_rgba(0,0,0,0.5)] relative overflow-hidden"
+    class="flex flex-col gap-4 bg-linear-to-r from-card-start to-card-end border border-edge border-l-4 rounded-xl p-3 sm:p-4 shadow-[0_4px_15px_rgba(0,0,0,0.5)] relative overflow-hidden"
     style="border-left-color: #46f08f;"
   >
     <header class="flex items-start gap-3 sm:gap-4">
       <div
-        class="relative w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-black rounded-lg border border-[#1a3a25] flex items-center justify-center p-2 shadow-[0_0_15px_rgba(0,0,0,0.8)]"
+        class="relative w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-black rounded-lg border border-edge-muted flex items-center justify-center p-2 shadow-[0_0_15px_rgba(0,0,0,0.8)]"
       >
         <LazyEnhancedImg
           load={() => loadWeaponImage(weapon.image_path)}
@@ -227,16 +227,16 @@
       </div>
       <div class="flex-1 min-w-0">
         <span
-          class="text-[0.6rem] uppercase tracking-widest text-[#46f08f] block leading-tight mb-0.5"
+          class="text-[0.6rem] uppercase tracking-widest text-accent block leading-tight mb-0.5"
           >Nocturnal Arm</span
         >
         <h2
-          class="text-lg sm:text-2xl font-serif text-[#ccff90] uppercase tracking-wider m-0 drop-shadow-sm"
+          class="text-lg sm:text-2xl font-serif text-title uppercase tracking-wider m-0 drop-shadow-sm"
         >
           {weapon.name}
         </h2>
         <p
-          class="text-[0.75rem] sm:text-xs text-[#8da693] font-sans italic leading-snug mt-1 whitespace-pre-line"
+          class="text-[0.75rem] sm:text-xs text-muted font-sans italic leading-snug mt-1 whitespace-pre-line"
         >
           {weapon.book_of_shadows}
         </p>
@@ -245,18 +245,18 @@
 
     <section aria-label="Aspects">
       <h3
-        class="text-sm font-bold uppercase tracking-widest text-[#46f08f] border-b border-[#1c3623] pb-1.5 mb-3"
+        class="text-sm font-bold uppercase tracking-widest text-accent border-b border-edge pb-1.5 mb-3"
       >
         Aspects
       </h3>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
         {#each weapon.aspects as aspect (aspect.name)}
           <div
-            class="flex flex-col gap-2.5 bg-black/20 border border-white/5 rounded-lg p-3"
+            class="flex flex-col gap-2.5 bg-overlay-soft border border-hairline rounded-lg p-3"
           >
             <div class="flex items-start gap-3">
               <div
-                class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 bg-black rounded-lg border border-[#2a4030] flex items-center justify-center p-1.5 shadow-inner"
+                class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 bg-black rounded-lg border border-frame flex items-center justify-center p-1.5 shadow-inner"
               >
                 <LazyEnhancedImg
                   load={() => loadWeaponImage(aspect.image_path)}
@@ -268,30 +268,30 @@
               </div>
               <div class="min-w-0">
                 <h4
-                  class="text-base font-medium text-[#e5f4e7] tracking-wide m-0"
+                  class="text-base font-medium text-ink tracking-wide m-0"
                 >
                   {aspect.name}
                 </h4>
                 <p
-                  class="text-xs text-[#a4bea9] font-sans leading-snug mt-1"
+                  class="text-xs text-caption font-sans leading-snug mt-1"
                 >
                   {@render richText(aspect.description_rich)}
                 </p>
               </div>
             </div>
 
-            <div class="mt-auto pt-2 border-t border-white/5">
+            <div class="mt-auto pt-2 border-t border-hairline">
               <div
-                class="text-xs text-[#46f08f] font-sans font-semibold mb-1"
+                class="text-xs text-accent font-sans font-semibold mb-1"
               >
                 {aspect.effect}
               </div>
               <table
-                class="w-full text-xs text-left text-[#b3c2b7] font-sans"
+                class="w-full text-xs text-left text-copy font-sans"
               >
                 <thead>
                   <tr
-                    class="border-b border-white/5 text-[#8da693] text-[0.65rem] uppercase tracking-wider"
+                    class="border-b border-hairline text-muted text-[0.65rem] uppercase tracking-wider"
                   >
                     <th class="py-1 font-normal w-16">Rank</th>
                     <th class="py-1 font-normal w-18">Value</th>
@@ -300,14 +300,14 @@
                 </thead>
                 <tbody>
                   {#each aspect.effect_ranks as rank, rankIdx (rankIdx)}
-                    <tr class="border-b border-white/5 last:border-0">
-                      <td class="py-1 text-[#8da693] text-[0.65rem] uppercase tracking-wide">
+                    <tr class="border-b border-hairline last:border-0">
+                      <td class="py-1 text-muted text-[0.65rem] uppercase tracking-wide">
                         {rankLabels[rankIdx] ?? `Rank ${rankIdx + 1}`}
                       </td>
                       <td
                         class="py-1 font-bold font-mono {rankColors[
                           rankIdx
-                        ] || 'text-white'}"
+                        ] || 'text-strong'}"
                       >
                         {rank.effect_value}
                       </td>
@@ -326,7 +326,7 @@
 
     <section aria-label="Daedalus Hammer upgrades">
       <h3
-        class="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-[#ccff90] border-b border-[#1c3623] pb-1.5 mb-3"
+        class="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-title border-b border-edge pb-1.5 mb-3"
       >
         <LazyMiscImg
           file="daedalus_hammer.webp"
@@ -338,10 +338,10 @@
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
         {#each weapon.upgrades as upgrade (upgrade.name)}
           <div
-            class="flex gap-2.5 bg-black/20 border border-white/5 rounded-lg p-2.5 transition-colors hover:border-[#46f08f]/30"
+            class="flex gap-2.5 bg-overlay-soft border border-hairline rounded-lg p-2.5 transition-colors hover:border-edge-accent/30"
           >
             <div
-              class="w-10 h-10 shrink-0 bg-black rounded border border-[#2a4030] flex items-center justify-center p-1 shadow-inner"
+              class="w-10 h-10 shrink-0 bg-black rounded border border-frame flex items-center justify-center p-1 shadow-inner"
             >
               <LazyEnhancedImg
                 load={() => loadWeaponImage(upgrade.image_path)}
@@ -353,11 +353,11 @@
             </div>
             <div class="min-w-0">
               <h4
-                class="text-sm font-medium text-[#e5f4e7] tracking-wide leading-tight m-0"
+                class="text-sm font-medium text-ink tracking-wide leading-tight m-0"
               >
                 {upgrade.name}
               </h4>
-              <p class="text-xs text-[#a4bea9] font-sans leading-snug mt-0.5">
+              <p class="text-xs text-caption font-sans leading-snug mt-0.5">
                 {@render richText(upgrade.description_rich)}
               </p>
             </div>
@@ -369,15 +369,15 @@
 {/snippet}
 
 <Container>
-  <div class="max-w-300 mx-auto text-[#e5f4e7] p-2 sm:p-3 font-serif">
-    <header class="flex flex-col pb-1.5 border-b border-[#58ffa5]/25 mb-2">
+  <div class="max-w-300 mx-auto text-ink p-2 sm:p-3 font-serif">
+    <header class="flex flex-col pb-1.5 border-b border-edge-soft mb-2">
       <h1
-        class="text-[#ccff90] font-serif text-2xl sm:text-3xl font-normal uppercase tracking-widest m-0 drop-shadow-[0_0_10px_rgba(204,255,144,0.3)]"
+        class="text-title font-serif text-2xl sm:text-3xl font-normal uppercase tracking-widest m-0 drop-shadow-[0_0_10px_rgba(204,255,144,0.3)]"
       >
         Nocturnal Arms
       </h1>
       <p
-        class="text-[0.7rem] sm:text-xs text-[#8da693] font-sans mt-0.5 tracking-wide leading-snug"
+        class="text-[0.7rem] sm:text-xs text-muted font-sans mt-0.5 tracking-wide leading-snug"
       >
         The weapons of Melinoë, their Aspects, and Daedalus Hammer upgrades.
       </p>
@@ -386,10 +386,10 @@
     <nav class="flex gap-2 mb-4 flex-wrap" aria-label="Select weapon">
       <button
         type="button"
-        class="bg-[#0d1a12] border px-2.5 py-1 rounded text-xs sm:text-sm uppercase tracking-wider cursor-pointer transition-all duration-200 {activeTab ===
+        class="bg-panel border px-2.5 py-1 rounded text-xs sm:text-sm uppercase tracking-wider cursor-pointer transition-all duration-200 {activeTab ===
         ALL_WEAPONS_KEY
-          ? 'border-[#46f08f] text-[#ccff90] shadow-[0_0_8px_rgba(77,252,142,0.2)] bg-[#153320]'
-          : 'border-[#1a3a25] text-[#8da693] hover:bg-[#153320] hover:text-[#ccff90] hover:border-[#46f08f]'}"
+          ? 'border-edge-accent text-title shadow-[0_0_8px_rgba(77,252,142,0.2)] bg-selected'
+          : 'border-edge-muted text-muted hover:bg-surface-hover hover:text-link-hover hover:border-focus-edge'}"
         onclick={() => selectWeapon(ALL_WEAPONS_KEY)}
       >
         All
@@ -397,10 +397,10 @@
       {#each weapons as [weaponKey, weapon] (weaponKey)}
         <button
           type="button"
-          class="bg-[#0d1a12] border px-2.5 py-1 rounded text-xs sm:text-sm uppercase tracking-wider cursor-pointer transition-all duration-200 {activeTab ===
+          class="bg-panel border px-2.5 py-1 rounded text-xs sm:text-sm uppercase tracking-wider cursor-pointer transition-all duration-200 {activeTab ===
           weaponKey
-            ? 'border-[#46f08f] text-[#ccff90] shadow-[0_0_8px_rgba(77,252,142,0.2)] bg-[#153320]'
-            : 'border-[#1a3a25] text-[#8da693] hover:bg-[#153320] hover:text-[#ccff90] hover:border-[#46f08f]'}"
+            ? 'border-edge-accent text-title shadow-[0_0_8px_rgba(77,252,142,0.2)] bg-selected'
+            : 'border-edge-muted text-muted hover:bg-surface-hover hover:text-link-hover hover:border-focus-edge'}"
           onclick={() => selectWeapon(weaponKey)}
         >
           {weapon.name}
