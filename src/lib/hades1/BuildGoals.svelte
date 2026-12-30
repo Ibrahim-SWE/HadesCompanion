@@ -257,7 +257,7 @@
             {#if !concealed}
               <div class="mb-0.5 flex flex-wrap items-center gap-1.5">
                 <span
-                  class="font-sans text-[0.58rem] uppercase tracking-widest text-accent"
+                  class="font-god text-xs uppercase tracking-wide text-accent"
                 >
                   {boon.gods.join(" · ")}
                 </span>

@@ -5,9 +5,9 @@ const worker = self as unknown as ServiceWorkerGlobalScope;
 const prefix = "companion-offline-";
 const cacheName = prefix + version;
 const paths = new Set(
-  [...immutable, ...assets, ...prerendered].map(
-    ({ path }) => "/" + path.replace(/^\//, ""),
-  ),
+  [...immutable, ...assets, ...prerendered]
+    .map(({ path }) => "/" + path.replace(/^\//, ""))
+    .filter((path) => !path.startsWith("/og/")),
 );
 
 async function install() {

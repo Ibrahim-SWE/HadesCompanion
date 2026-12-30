@@ -1,8 +1,7 @@
 <script lang="ts">
   import { browser } from "$app/env";
   import "./layout.css";
-  import "#lib/fonts/roboto.css";
-  import robotoLatin from "@fontsource-variable/roboto/files/roboto-latin-wght-normal.woff2?url";
+  import latoLatin from "@fontsource/lato/files/lato-latin-400-normal.woff2?url";
   import SeoHead from "#lib/components/SeoHead.svelte";
   import {onMount} from "svelte";
   import { backupLegacy } from "#lib/profile-storage.ts";
@@ -21,7 +20,7 @@
     };
   });
   import Offline from "#lib/components/Offline.svelte";
-  import { FAVICON_PATH, HADES1_FAVICON_PATH } from "#lib/seo.ts";
+  import { FAVICON_PATH, HADES1_FAVICON_PATH, HOME_FAVICON_PATH } from "#lib/seo.ts";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
@@ -36,7 +35,11 @@
   import { sectionKeys, sections, switchGame } from "#lib/games.ts";
   let first = $derived(page.url.pathname.startsWith("/hades1"));
   let onGame = $derived(first || page.url.pathname.startsWith("/hades2"));
-  let activeFavicon = $derived(first ? HADES1_FAVICON_PATH : FAVICON_PATH);
+  let headerLogo = $derived(
+    page.url.pathname === "/"
+      ? HOME_FAVICON_PATH
+      : first ? HADES1_FAVICON_PATH : FAVICON_PATH,
+  );
   const firstLinks: { href: ResolvedPathname; label: string; shortLabel: string }[] = [
     { href: resolve("/hades1"), label: "Home", shortLabel: "Home" },
     ...sectionKeys.map((key) => ({
@@ -177,12 +180,10 @@
 {/if}
 
 <svelte:head>
-  {#key activeFavicon}
-    <link rel="icon" href={activeFavicon} type="image/png" />
-  {/key}
+  <link rel="icon" href={HOME_FAVICON_PATH} type="image/png" />
   <link
     rel="preload"
-    href={robotoLatin}
+    href={latoLatin}
     as="font"
     type="font/woff2"
     crossorigin="anonymous"
@@ -194,7 +195,7 @@
 >
   <a
     href="#main-content"
-    class="skip-link sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-100 focus:rounded-md focus:border focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-widest focus:shadow-[0_4px_20px_rgba(0,0,0,0.6)] focus:outline-none"
+    class="skip-link sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-100 focus:rounded-md focus:border focus:px-4 focus:py-2 focus:font-bold focus:text-xs focus:uppercase focus:tracking-widest focus:shadow-[0_4px_20px_rgba(0,0,0,0.6)] focus:outline-none"
   >
     Skip to content
   </a>
@@ -216,7 +217,7 @@
             class="brand-glow absolute inset-0 rounded-full blur-sm opacity-0 group-hover:opacity-40 transition-opacity"
           ></div>
           <img
-            src={activeFavicon}
+            src={headerLogo}
             alt=""
             width="24"
             height="24"
@@ -347,7 +348,7 @@
             href={link.href}
             aria-current={isActive(link.href) ? "page" : undefined}
             onclick={(e) => handleNavClick(e, link.href)}
-            class="shrink-0 whitespace-nowrap px-2.5 xl:px-3 py-1.5 text-[0.65rem] xl:text-xs font-mono uppercase tracking-widest transition-colors duration-200 rounded-sm"
+            class="shrink-0 whitespace-nowrap px-2.5 xl:px-3 py-1.5 text-[0.65rem] xl:text-xs font-bold uppercase tracking-widest transition-colors duration-200 rounded-sm"
           >
             <span class="xl:hidden">{link.shortLabel ?? link.label}</span>
             <span class="hidden xl:inline">{link.label}</span>
@@ -366,7 +367,7 @@
               <a
                 href={link.href}
                 aria-current={isActive(link.href) ? "page" : undefined}
-                class="drawer-link block px-3 py-2.5 rounded-md text-xs font-mono uppercase tracking-widest transition-all text-center border"
+                class="drawer-link block px-3 py-2.5 rounded-md text-xs font-bold uppercase tracking-widest transition-all text-center border"
                 onclick={(e) => {
                   handleNavClick(e, link.href);
                   closeMobileMenu();

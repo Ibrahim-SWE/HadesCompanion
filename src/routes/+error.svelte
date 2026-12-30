@@ -35,7 +35,7 @@
       </p>
       <a
         href={resolve(isHades1 ? "/hades1" : "/")}
-        class="mt-2 text-sm font-mono uppercase tracking-[0.25em] transition-colors underline underline-offset-8 {isHades1
+        class="mt-2 text-sm font-bold uppercase tracking-[0.25em] transition-colors underline underline-offset-8 {isHades1
           ? 'text-[#ffbe70] hover:text-[#ffe5ab] decoration-[#6b4934] hover:decoration-[#ffbe70]'
           : 'text-[#46f08f] hover:text-[#ccff90] decoration-[#1c3623] hover:decoration-[#46f08f]'}"
       >
@@ -56,7 +56,7 @@
       </p>
       <a
         href={resolve(isHades1 ? "/hades1" : "/")}
-        class="mt-2 text-sm font-mono uppercase tracking-[0.25em] transition-colors {isHades1
+        class="mt-2 text-sm font-bold uppercase tracking-[0.25em] transition-colors {isHades1
           ? 'text-[#ffbe70] hover:text-[#ffe5ab]'
           : 'text-[#46f08f] hover:text-[#ccff90]'}"
       >

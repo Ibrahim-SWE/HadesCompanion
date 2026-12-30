@@ -1,11 +1,17 @@
 @import "tailwindcss";
+@import "@fontsource/lato/latin-400.css";
+@import "@fontsource/lato/latin-400-italic.css";
+@import "@fontsource/lato/latin-700.css";
+@import "@fontsource/spectral-sc/latin-500.css";
+@import "@fontsource/caesar-dressing/latin-400.css";
 @import "./palette.css";
 @import "./theme.css";
 @plugin '@tailwindcss/typography';
 
 @theme {
-  --font-sans: "Roboto", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: Georgia, "Times New Roman", serif;
+  --font-sans: "Lato", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Spectral SC", Georgia, serif;
+  --font-god: "Caesar Dressing", var(--font-sans);
 }
 
 @layer base {
@@ -163,7 +169,7 @@ footer a:focus-visible,
   color: var(--guide-ink);
 }
 .guide :is(h1, h2, h3) {
-  font-family: Georgia, serif;
+  font-family: var(--font-serif);
   letter-spacing: 0.035em;
   color: var(--guide-title);
   line-height: 1.25;
@@ -183,7 +189,7 @@ footer a:focus-visible,
   margin: 0.4rem 0;
 }
 .guide small {
-  font: 0.73rem monospace;
+  font: 700 0.73rem var(--font-sans);
   text-transform: uppercase;
   letter-spacing: 0.09em;
   color: var(--guide-mark);

@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 vi.mock("$app/manifest", () => ({
   immutable: [{ path: "/chunk.js" }],
-  assets: [],
+  assets: [{ path: "/og/home.jpg" }],
   prerendered: [{ path: "/hades1" }, { path: "/hades2" }],
 }));
 vi.mock("$app/env", () => ({ version: "new" }));

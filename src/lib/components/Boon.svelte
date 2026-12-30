@@ -73,7 +73,7 @@
 
     <div class="flex-1 min-w-0">
       <span
-        class="text-[0.65rem] uppercase tracking-widest text-accent block leading-tight mb-0.5 truncate"
+        class="font-god text-xs uppercase tracking-wide text-accent block leading-tight mb-0.5 text-balance"
       >
         {#if onGodFilter}
           {#each boon.gods as god, i (god)}

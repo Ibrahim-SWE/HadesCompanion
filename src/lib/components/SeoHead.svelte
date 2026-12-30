@@ -2,7 +2,7 @@
   import { serializeJsonLd } from "#lib/json-ld.ts";
   import {
     absoluteUrl,
-    FAVICON_PATH,
+    sharingCard,
     SITE_NAME,
     type SeoMeta,
   } from "#lib/seo.ts";
@@ -11,13 +11,12 @@
     title,
     description,
     canonicalPath,
-    ogImage,
     noindex = false,
     jsonLd,
   }: SeoMeta = $props();
 
   let canonical = $derived(absoluteUrl(canonicalPath));
-  let image = $derived(ogImage ?? absoluteUrl(FAVICON_PATH));
+  let image = $derived(sharingCard(canonicalPath));
   let jsonLdSchemas = $derived(
     jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [],
   );
@@ -35,11 +34,16 @@
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
   <meta property="og:url" content={canonical} />
-  <meta property="og:image" content={image} />
+  <meta property="og:image" content={image.url} />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content={image.alt} />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content={title} />
   <meta name="twitter:description" content={description} />
-  <meta name="twitter:image" content={image} />
+  <meta name="twitter:image" content={image.url} />
+  <meta name="twitter:image:alt" content={image.alt} />
   {#each jsonLdSchemas as schema, index (index)}
     <!-- eslint-disable-next-line svelte/no-at-html-tags -- serializeJsonLd escapes "<" to prevent script breakouts -->
     {@html `<script type="application/ld+json">${serializeJsonLd(schema)}</script>`}

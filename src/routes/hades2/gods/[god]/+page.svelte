@@ -23,7 +23,7 @@
 </script>
 
 <Container>
-  <div class="max-w-300 mx-auto text-ink p-2 sm:p-4 font-serif">
+  <div class="max-w-300 mx-auto text-ink p-2 sm:p-4">
     <nav aria-label="breadcrumb">
       <a
         href={resolve('/hades2/gods')}
@@ -80,7 +80,7 @@
             >{getGodTypeLabel(godData)}</span
           >
           <h1
-            class="text-4xl sm:text-5xl font-serif text-title uppercase tracking-wider m-0 drop-shadow-[0_0_10px_rgba(204,255,144,0.3)]"
+            class="text-4xl sm:text-5xl font-god text-title uppercase tracking-wider m-0 drop-shadow-[0_0_10px_rgba(204,255,144,0.3)]"
           >
             {godName}
           </h1>

@@ -26,7 +26,7 @@
 </script>
 
 <Container>
-  <div class="max-w-300 mx-auto text-ink p-2 sm:p-3 font-serif">
+  <div class="max-w-300 mx-auto text-ink p-2 sm:p-3">
     <header class="flex flex-col pb-1.5 border-b border-edge-soft mb-2">
       <h1
         class="text-title font-serif text-2xl sm:text-3xl font-normal uppercase tracking-widest m-0 drop-shadow-[0_0_10px_rgba(204,255,144,0.3)]"
@@ -73,7 +73,7 @@
 
           <div class="flex flex-col flex-1 min-w-0 h-full z-10 relative">
             <span
-              class="text-xs uppercase tracking-widest text-accent block leading-tight mb-0.5 truncate"
+              class="font-god text-xs uppercase tracking-wide text-accent block leading-tight mb-0.5 truncate"
               >{details.source}</span
             >
             <h2

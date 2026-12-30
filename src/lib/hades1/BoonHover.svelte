@@ -47,7 +47,7 @@
         <div class="min-w-0 flex-1">
           <div class="mb-0.5 flex flex-wrap items-center gap-1.5">
             <span
-              class="truncate font-sans text-[0.6rem] uppercase tracking-widest text-accent"
+              class="font-god text-balance text-xs uppercase tracking-wide text-accent"
             >
               {resolvedBoon.gods.join(" · ")}
             </span>

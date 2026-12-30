@@ -1,16 +1,28 @@
 export const SITE_ORIGIN = "https://hadescompanion.com";
 export const SITE_NAME = "Hades Companion";
 export const FAVICON_PATH = "/favicon.png";
+export const HOME_FAVICON_PATH = "/home-favicon.png";
 export const HADES1_FAVICON_PATH = "/hades1-favicon.png";
 
 export type SeoMeta = {
   title: string;
   description: string;
   canonicalPath: string;
-  ogImage?: string;
   noindex?: boolean;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 };
+
+export function sharingCard(path: string) {
+  const section = path.split("/")[1];
+  const card = section === "hades1" || section === "hades2" ? section : "home";
+  const alt = {
+    home: "Hades Companion with Zagreus and Melinoë",
+    hades1: "Hades Companion with Zagreus",
+    hades2: "Hades II Companion with Melinoë",
+  };
+  const origin = import.meta.env.VITE_PREVIEW_ORIGIN || SITE_ORIGIN;
+  return { url: new URL(`/og/${card}.jpg`, origin).href, alt: alt[card] };
+}
 
 export function absoluteUrl(path: string): string {
   if (path.startsWith("http://") || path.startsWith("https://")) {
@@ -107,19 +119,13 @@ export const PAGE_SEO = {
   },
 } satisfies Record<string, SeoMeta>;
 
-export function godPageSeo(
-  godName: string,
-  subtitle: string,
-  description: string,
-  ogImage?: string,
-): SeoMeta {
+export function godPageSeo(godName: string, description: string): SeoMeta {
   const truncated =
     description.length > 155 ? description.slice(0, 152) + "..." : description;
   return {
     title: seoTitle(godName, "Gods & Characters"),
     description: truncated,
     canonicalPath: `/hades2/gods/${encodeURIComponent(godName)}`,
-    ogImage,
   };
 }
 

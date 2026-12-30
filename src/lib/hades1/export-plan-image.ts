@@ -33,7 +33,8 @@ export async function exportPlanImage(
     const maxTextWidth = width - pad * 2;
     const measure = document.createElement("canvas").getContext("2d");
     if (!measure) return "Canvas export is unavailable in this browser.";
-    measure.font = "24px sans-serif";
+    const fonts = getComputedStyle(document.documentElement);
+    measure.font = `24px ${fonts.getPropertyValue("--font-sans")}`;
     const wrappedLines = lines
       .slice(1)
       .flatMap((line) => wrapText(measure, line, maxTextWidth));
@@ -53,7 +54,7 @@ export async function exportPlanImage(
     ctx.lineWidth = 3;
     ctx.strokeRect(18, 18, width - 36, height - 36);
     ctx.fillStyle = "#ffe184";
-    ctx.font = "bold 36px Georgia, serif";
+    ctx.font = `500 36px ${fonts.getPropertyValue("--font-serif")}`;
     ctx.fillText("HADES   /   ESCAPE PLAN", pad, 76);
     ctx.fillStyle = "#ff5f6d";
     ctx.font = "18px monospace";
@@ -64,7 +65,7 @@ export async function exportPlanImage(
     ctx.moveTo(pad, 130);
     ctx.lineTo(width - pad, 130);
     ctx.stroke();
-    ctx.font = "24px sans-serif";
+    ctx.font = measure.font;
     ctx.fillStyle = "#faf3e6";
     wrappedLines.forEach((text, i) => ctx.fillText(text, pad, 174 + i * 38));
     const a = document.createElement("a");

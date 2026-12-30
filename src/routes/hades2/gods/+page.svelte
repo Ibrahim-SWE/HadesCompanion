@@ -14,7 +14,7 @@
 </script>
 
 <Container>
-  <div class="w-full max-w-300 mx-auto text-ink p-2 sm:p-3 font-serif">
+  <div class="w-full max-w-300 mx-auto text-ink p-2 sm:p-3">
     <header class="flex flex-col pb-1.5 border-b border-edge-soft mb-2">
       <h1
         class="text-title font-serif text-2xl sm:text-3xl font-normal uppercase tracking-widest m-0 drop-shadow-[0_0_10px_rgba(204,255,144,0.3)]"
@@ -74,7 +74,7 @@
                 {getGodTypeLabel(godData)}
               </span>
               <h2
-                class="text-base sm:text-lg font-serif text-title uppercase tracking-wide m-0 drop-shadow-sm leading-tight"
+                class="text-base sm:text-lg font-god text-title uppercase tracking-wide m-0 drop-shadow-sm leading-tight"
               >
                 {god}
               </h2>

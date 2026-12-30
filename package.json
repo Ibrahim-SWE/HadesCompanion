@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "npm run catalog -- check && npm run generate:sitemap && vite build",
+    "build:preview": "node scripts/preview-catalog.ts && CLOUDFLARE_PREVIEW_BUILD=true npm run build",
     "generate:sitemap": "node scripts/generate-sitemap.ts",
     "preview": "vite preview",
     "prepare": "svelte-kit sync",
@@ -49,7 +50,9 @@
   "dependencies": {
     "@emnapi/core": "^1.11.3",
     "@emnapi/runtime": "^1.11.3",
-    "@fontsource-variable/roboto": "^6.0.0",
+    "@fontsource/caesar-dressing": "^6.0.0",
+    "@fontsource/lato": "^6.0.2",
+    "@fontsource/spectral-sc": "^6.0.2",
     "drizzle-orm": "^0.45.4"
   },
   "imports": {

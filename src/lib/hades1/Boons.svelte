@@ -524,7 +524,7 @@
 
           <div class="min-w-0 flex-1 pr-8">
             <span
-              class="mb-0.5 block truncate text-[0.65rem] leading-tight uppercase tracking-widest text-accent"
+              class="font-god mb-0.5 block text-balance text-xs leading-tight uppercase tracking-wide text-accent"
             >
               {#each b.gods as g, i (g)}
                 {#if i}<span class="opacity-60"> · </span>{/if}

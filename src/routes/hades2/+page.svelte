@@ -147,13 +147,13 @@
     border-radius: 6px 6px 0 0;
   }
   .hero small {
-    font: 0.73rem monospace;
+    font: 700 0.73rem var(--font-sans);
     text-transform: uppercase;
     letter-spacing: 0.09em;
     color: light-dark(#7ee8aa, #46f08f);
   }
   .hero h1 {
-    font-family: Georgia, serif;
+    font-family: var(--font-serif);
     letter-spacing: 0.035em;
     color: light-dark(#eef6ef, #ccff90);
     line-height: 1.25;
@@ -233,7 +233,7 @@
     box-shadow: 0 0 15px rgba(0, 0, 0, 0.75);
   }
   .tile-title {
-    font-family: Georgia, serif;
+    font-family: var(--font-serif);
     letter-spacing: 0.035em;
     color: light-dark(#0a4f29, #ccff90);
     line-height: 1.25;

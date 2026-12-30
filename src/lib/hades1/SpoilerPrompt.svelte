@@ -88,14 +88,14 @@
   }
   .spoiler-eyebrow {
     margin: 0;
-    font: 0.7rem monospace;
+    font: 700 0.7rem var(--font-sans);
     text-transform: uppercase;
     letter-spacing: 0.1em;
     color: var(--guide-mark);
   }
   .spoiler-title {
     margin: 0.35rem 0 0.65rem;
-    font-family: Georgia, serif;
+    font-family: var(--font-serif);
     font-size: 1.45rem;
     line-height: 1.25;
     letter-spacing: 0.03em;

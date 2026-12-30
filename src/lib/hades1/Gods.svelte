@@ -76,7 +76,7 @@
             {isChaos ? "Primordial" : "Olympian"}
           </span>
           <h2
-            class="m-0 font-serif text-base leading-tight uppercase tracking-wide text-title drop-shadow-sm sm:text-lg"
+            class="m-0 font-god text-base leading-tight uppercase tracking-wide text-title drop-shadow-sm sm:text-lg"
           >
             {g.name}
           </h2>

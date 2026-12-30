@@ -354,7 +354,7 @@
     flex-shrink: 0;
   }
   .spoiler-switch-state {
-    font: 0.72rem monospace;
+    font: 700 0.72rem var(--font-sans);
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--guide-title);

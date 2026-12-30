@@ -294,7 +294,7 @@
               sizes="24px"
             />
           </div>
-          <span>{god.name}</span>
+          <span class="font-god text-xs font-normal">{god.name}</span>
         </a>
       </div>
 

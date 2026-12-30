@@ -51,7 +51,7 @@
         <BoonImgElemIcon boon={resolvedBoon} />
         <div class="min-w-0 flex-1">
           <span
-            class="mb-0.5 block truncate text-[0.6rem] uppercase tracking-widest text-accent"
+            class="font-god mb-0.5 block text-balance text-xs uppercase tracking-wide text-accent"
           >
             {godLabel}
           </span>

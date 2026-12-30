@@ -53,7 +53,7 @@
   }
   h1,
   strong {
-    font-family: Georgia, serif;
+    font-family: var(--font-serif);
     text-transform: uppercase;
     letter-spacing: 0.1em;
     font-size: clamp(1.8rem, 4vw, 3rem);
@@ -61,7 +61,7 @@
   }
   p,
   span {
-    font: 0.75rem monospace;
+    font: 700 0.75rem var(--font-sans);
     text-transform: uppercase;
     letter-spacing: 0.26em;
     margin: 1rem 0 1.75rem;

@@ -203,7 +203,7 @@
     class="mx-auto mt-2 flex w-full max-w-300 flex-col items-center border border-frame bg-shell p-1"
     inert={!ready}
   >
-    <div class="mx-auto w-full max-w-300 p-2 font-serif text-strong sm:p-3">
+    <div class="mx-auto w-full max-w-300 p-2 text-strong sm:p-3">
       <header
         class="mb-2 flex flex-wrap items-end justify-between gap-2 border-b border-[#ffd15c]/25 pb-1.5"
       >
