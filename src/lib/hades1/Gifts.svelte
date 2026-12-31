@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { slug } from "#lib/reference.ts";
   import { resolve } from "$app/paths";
   import ArtImg from "./ArtImg.svelte";
   import BoonHover from "./BoonHover.svelte";
@@ -128,6 +129,7 @@
     )}
     {const canToggle = $derived(isRevealed && !unlockDisabled)}
     <article
+      id={isRevealed ? "keepsake-" + slug(gift.name) : undefined}
       class={[
         "tile unlock-tile transition-all",
         canToggle && "cursor-pointer",
@@ -171,6 +173,19 @@
               toggle={() => onToggleUnlock(gift.id)}
             />
             <p>{gift.effect}</p>
+            {#if !gift.hidden && !gift.companion}
+              <a
+                class="relative z-10 text-xs underline underline-offset-2"
+                href={resolve("/[game]/[category]/[slug]", {
+                  game: "hades1",
+                  category: "keepsakes",
+                  slug: slug(gift.name),
+                })}
+                aria-label={"Compare " + gift.name}
+              >
+                Compare keepsakes ↗
+              </a>
+            {/if}
           </div>
         </div>
         {#if interactions.length}

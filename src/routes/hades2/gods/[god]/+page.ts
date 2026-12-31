@@ -11,7 +11,7 @@ export const entries: EntryGenerator = () =>
 export const load: PageLoad = ({ params }) => {
   const godName = params.god;
 
-  if (!(godName in godsData)) {
+  if (!Object.hasOwn(godsData, godName)) {
     error(404, "Lost in the Underworld");
   }
 

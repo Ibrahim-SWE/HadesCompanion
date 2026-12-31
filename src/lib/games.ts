@@ -14,24 +14,21 @@ export type Section = keyof typeof sections;
 export const sectionKeys = Object.keys(sections) as Section[];
 
 export function switchGame(path: string) {
-  const [, game, section, god] = path.split("/");
+  const [, game, section, id] = path.split("/");
   const next = game === "hades1" ? "/hades2" : "/hades1";
-  if (
-    section === "gods" &&
-    god &&
-    [
-      "Aphrodite",
-      "Ares",
-      "Artemis",
-      "Athena",
-      "Chaos",
-      "Demeter",
-      "Dionysus",
-      "Hermes",
-      "Poseidon",
-      "Zeus",
-    ].includes(god)
-  ) {
+  const god = [
+    "Aphrodite",
+    "Ares",
+    "Artemis",
+    "Athena",
+    "Chaos",
+    "Demeter",
+    "Dionysus",
+    "Hermes",
+    "Poseidon",
+    "Zeus",
+  ].find((name) => name.toLowerCase() === id?.toLowerCase());
+  if (section === "gods" && god) {
     return next === "/hades2"
       ? next + "/gods/" + god
       : next + "/gods?god=" + god;

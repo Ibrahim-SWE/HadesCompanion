@@ -1,3 +1,4 @@
+import { paths } from "./server/reference/index.ts";
 import { sectionKeys } from "./games.ts";
 import godsData from "./data/gods.json" with { type: "json" };
 
@@ -24,6 +25,7 @@ export const SITEMAP_PATHS = [
   "/hades2/animals",
   "/hades2/tools",
   "/hades2/cauldron",
+  ...paths.keys(),
 ] as const;
 
 export function buildSitemapXml(): string {

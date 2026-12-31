@@ -1,3 +1,4 @@
+import type { Section } from "./games.ts";
 // Social crawlers read prerendered HTML, so resolve the origin at build time.
 const previewOrigin = import.meta.env.VITE_PREVIEW_ORIGIN;
 export const SITE_ORIGIN = previewOrigin
@@ -42,67 +43,73 @@ export function seoTitle(...parts: string[]): string {
 
 export const PAGE_SEO = {
   home: {
-    title: SITE_NAME,
+    title: "Hades Companion – Hades 1 & 2 Build Planners and Boons",
     description:
-      "Everything you need to plan and optimize your Hades and Hades II runs. Discover boons, weapons, arcana cards, keepsakes, and more.",
+      "Plan a Hades or Hades II run. Check Duo boon requirements, compare weapons, calculate Heat and share Arcana builds.",
     canonicalPath: "/",
   },
-  hades2Home: {
-    title: seoTitle("Hades II"),
+  hades1Home: {
+    title: "Hades 1 Build Planner, Boons & Infernal Arms | Hades Companion",
     description:
-      "Everything you need to plan and optimize your Hades II runs. Discover boons, weapons, arcana cards, keepsakes, familiars, tools, and the Cauldron.",
+      "Build a loadout for Zagreus. Check boon combinations and Hammer conflicts, budget Darkness at the Mirror and plan your Pact of Punishment.",
+    canonicalPath: "/hades1",
+  },
+  hades2Home: {
+    title: seoTitle("Hades 2 Boons, Weapons & Arcana Planner"),
+    description:
+      "Plan a run for Melinoë with a shareable Arcana build, searchable boons, Nocturnal Arms, keepsakes and Cauldron recipes.",
     canonicalPath: "/hades2",
   },
   gods: {
-    title: seoTitle("Gods & Characters"),
+    title: seoTitle("Hades 2 Gods, Characters & Boons"),
     description:
       "Gods and characters who grant boons and offerings in Hades 2. Browse keepsakes, curses, and every boon they offer.",
     canonicalPath: "/hades2/gods",
   },
   boons: {
-    title: seoTitle("Boons"),
+    title: seoTitle("Hades 2 Boons – Duos, Legendaries & Infusions"),
     description:
       "Browse and filter all boons in Hades 2. Use search or filters to narrow results by god, type, element, and rarity.",
     canonicalPath: "/hades2/boons",
   },
   weapons: {
-    title: seoTitle("Weapons"),
+    title: seoTitle("Hades 2 Weapons, Aspects & Hammer Upgrades"),
     description:
       "The weapons of Melinoë, their Aspects, and Daedalus Hammer upgrades in Hades 2.",
     canonicalPath: "/hades2/weapons",
   },
   cards: {
-    title: seoTitle("Arcana Cards"),
+    title: seoTitle("Hades 2 Arcana Cards & Grasp Planner"),
     description:
-      "View all Arcana Cards from the Altar of Ashes in Hades 2, their effects, and upgrade requirements.",
+      "Plan and share a Hades 2 Arcana build. Set your Grasp budget, check which cards awaken and compare rank effects and upgrade costs.",
     canonicalPath: "/hades2/cards",
   },
   keepsakes: {
-    title: seoTitle("Keepsakes"),
+    title: seoTitle("Hades 2 Keepsakes, Effects & Ranks"),
     description:
       "Gifts from allies in Hades 2 that grow stronger as you complete runs. Find every keepsake and who gifts it.",
     canonicalPath: "/hades2/keepsakes",
   },
   curses: {
-    title: seoTitle("Curses"),
+    title: seoTitle("Hades 2 Curses & Status Effects"),
     description:
       "A list of all curses and status effects in Hades 2. Find boons that apply each curse.",
     canonicalPath: "/hades2/curses",
   },
   animals: {
-    title: seoTitle("Animal Familiars"),
+    title: seoTitle("Hades 2 Animal Familiars & Upgrades"),
     description:
       "Animal familiars in Hades 2. See how to unlock and upgrade each pet and the bonuses they grant.",
     canonicalPath: "/hades2/animals",
   },
   tools: {
-    title: seoTitle("Gathering Tools"),
+    title: seoTitle("Hades 2 Gathering Tools & Unlock Costs"),
     description:
       "Unlock and upgrade gathering tools in Hades 2 to collect resources from the Underworld and Surface.",
     canonicalPath: "/hades2/tools",
   },
   cauldron: {
-    title: seoTitle("The Cauldron"),
+    title: seoTitle("Hades 2 Cauldron – Incantations & Alchemy"),
     description:
       "Alchemy recipes and incantations at the Crossroads in Hades 2. See costs, effects, unlock requirements, and prerequisites.",
     canonicalPath: "/hades2/cauldron",
@@ -126,10 +133,60 @@ export function godPageSeo(godName: string, description: string): SeoMeta {
   const truncated =
     description.length > 155 ? description.slice(0, 152) + "..." : description;
   return {
-    title: seoTitle(godName, "Gods & Characters"),
+    title: seoTitle(`Hades 2 ${godName} – Boons & Gifts`),
     description: truncated,
     canonicalPath: `/hades2/gods/${encodeURIComponent(godName)}`,
   };
 }
 
-export { SITEMAP_PATHS, buildSitemapXml } from "./sitemap";
+const hades1Pages: Record<Section, [string, string]> = {
+  gods: [
+    "Gods, Boons & Status Curses",
+    "Compare Hades gods by their boons, keepsakes and curses. Find the Olympians you need for your next Duo boon.",
+  ],
+  boons: [
+    "Boons – Duo & Legendary Requirements",
+    "Filter Hades boons by god or slot. Check Duo and Legendary prerequisites, conflicts and what each choice unlocks for Zagreus.",
+  ],
+  weapons: [
+    "Infernal Arms, Aspects & Titan Blood Costs",
+    "Choose a Hades weapon, compare its Aspects at each rank and check the Titan Blood cost and compatible Daedalus Hammers.",
+  ],
+  hammers: [
+    "Daedalus Hammer Upgrades & Compatibility",
+    "Find compatible Hammer upgrades for each Infernal Arm and Aspect. Check conflicting upgrades before adding them to a build.",
+  ],
+  keepsakes: [
+    "Keepsakes & Gift Effects",
+    "Compare Hades keepsake effects and find who gives each one. Track unlocks and equip a keepsake in your build.",
+  ],
+  companions: [
+    "Companions & Ambrosia Upgrades",
+    "Compare Companion summons and Ambrosia costs in Hades. Track your unlocks and choose a Companion for your run.",
+  ],
+  curses: [
+    "Status Curses & Related Boons",
+    "Find the gods and boons behind Doom, Weak, Chill and other Hades status curses. Check what applies or strengthens each effect.",
+  ],
+  mirror: [
+    "Mirror of Night – Darkness Calculator",
+    "Calculate Darkness costs for Mirror of Night talents, compare both sides of each row and see how Routine Inspection affects your build.",
+  ],
+  pact: [
+    "Pact of Punishment – Heat Calculator",
+    "Choose Pact conditions and calculate Heat in Hades. Start with an 8, 16 or 32 Heat preset and adjust each rank for your run.",
+  ],
+  build: [
+    "Build Planner & Loadout Builder",
+    "Plan and share a Hades build with weapons, boons, Hammers, keepsakes, Mirror talents and Pact conditions. Check missing prerequisites.",
+  ],
+};
+
+export function hades1Seo(section: Section): SeoMeta {
+  const [topic, description] = hades1Pages[section];
+  return {
+    title: seoTitle(`Hades 1 ${topic}`),
+    description,
+    canonicalPath: `/hades1/${section}`,
+  };
+}

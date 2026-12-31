@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { slug, hasBoonGuide } from "#lib/reference.ts";
+  import { resolve } from "$app/paths";
   import { boonTheme } from "#lib/boon-theme.ts";
   import { rarityColors } from "#lib/stat-colors.ts";
   import BoonImgElemIcon from "./BoonImg_ElemIcon.svelte";
@@ -93,7 +95,16 @@
       <h2
         class="text-sm sm:text-base font-serif text-title uppercase tracking-wide m-0 drop-shadow-sm leading-tight"
       >
-        {boon.name}
+        {#if hasBoonGuide(boon.type)}<a
+            class="hover:underline underline-offset-4 hover:text-link-hover"
+            href={resolve("/[game]/[category]/[slug]", {
+              game: "hades2",
+              category: "boons",
+              slug: slug(boon.name),
+            })}
+          >
+            {boon.name}
+          </a>{:else}{boon.name}{/if}
       </h2>
       <p class="text-xs text-copy font-sans leading-snug mt-1">
         <BoonDescriptionRich parts={boon.description_rich} />

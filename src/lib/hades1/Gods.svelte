@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { slug } from "#lib/reference.ts";
   import { resolve } from "$app/paths";
   import { loadHades1Asset } from "#lib/assets/hades1Assets.ts";
   import LazyEnhancedImg from "#lib/components/LazyEnhancedImg.svelte";
@@ -23,7 +24,9 @@
   class="grid w-full grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
 >
   {#each gods.filter((g) => !god || god === g.name) as g (g.id)}
-    {const gift = $derived(gifts.find((x) => x.giver === g.name))}
+    {const gift = $derived(
+      gifts.find((x) => x.giver === g.name && (spoilers || !x.hidden)),
+    )}
     {const count = $derived(
       boons.filter(
         (b) => b.gods.includes(g.name) && (spoilers || !isHiddenBoon(b)),
@@ -78,7 +81,16 @@
           <h2
             class="m-0 font-god text-base leading-tight uppercase tracking-wide text-title drop-shadow-sm sm:text-lg"
           >
-            {g.name}
+            <a
+              class="relative z-20 pointer-events-auto hover:underline underline-offset-4"
+              href={resolve("/[game]/[category]/[slug]", {
+                game: "hades1",
+                category: "gods",
+                slug: slug(g.name),
+              })}
+            >
+              {g.name}
+            </a>
           </h2>
           <p
             class="mt-0.5 mb-0 line-clamp-2 font-sans text-xs leading-snug text-copy"
@@ -92,9 +104,15 @@
         <div class="pointer-events-auto flex flex-col gap-1">
           {#if gift}
             <a
-              href={resolve("/hades1/[section]", {
-                section: gift.companion ? "companions" : "keepsakes",
-              })}
+              href={gift.hidden || gift.companion
+                ? resolve("/hades1/[section]", {
+                    section: gift.companion ? "companions" : "keepsakes",
+                  })
+                : resolve("/[game]/[category]/[slug]", {
+                    game: "hades1",
+                    category: "keepsakes",
+                    slug: slug(gift.name),
+                  })}
               class="relative z-20 flex min-w-0 items-center justify-between gap-1.5 rounded border border-edge bg-inset px-2 py-1 shadow-[inset_0_1px_0_rgba(255,209,92,0.06)] transition-colors hover:border-edge-hover-soft hover:bg-panel-hover"
             >
               <span

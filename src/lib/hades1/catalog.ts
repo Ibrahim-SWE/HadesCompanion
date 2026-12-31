@@ -1,10 +1,10 @@
-import b from "#lib/data/hades1/boons.json";
-import w from "#lib/data/hades1/weapons.json";
-import h from "#lib/data/hades1/hammers.json";
-import g from "#lib/data/hades1/gods.json";
-import k from "#lib/data/hades1/keepsakes.json";
-import m from "#lib/data/hades1/mirror.json";
-import p from "#lib/data/hades1/pact.json";
+import b from "#lib/data/hades1/boons.json" with { type: "json" };
+import w from "#lib/data/hades1/weapons.json" with { type: "json" };
+import h from "#lib/data/hades1/hammers.json" with { type: "json" };
+import g from "#lib/data/hades1/gods.json" with { type: "json" };
+import k from "#lib/data/hades1/keepsakes.json" with { type: "json" };
+import m from "#lib/data/hades1/mirror.json" with { type: "json" };
+import p from "#lib/data/hades1/pact.json" with { type: "json" };
 
 function list<T extends { name: string }>(obj: Record<string, T>) {
   return Object.entries(obj).map(([id, value]) => ({ id, ...value }));

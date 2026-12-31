@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { slug } from "#lib/reference.ts";
   import { effectValueColors } from "#lib/stat-colors.ts";
   import ArcanaCardTile from "#lib/components/ArcanaCardTile.svelte";
   import BoonHover from "#lib/components/BoonHover.svelte";
@@ -460,15 +461,19 @@
       <p
         class="text-[0.7rem] sm:text-xs text-muted font-sans mt-0.5 tracking-wide leading-snug"
       >
-        Plan your arcana build and share it. Cards are shown in their in-game position.
+        Set your Grasp budget, choose Arcana Cards and see which cards awaken.
+        Share a link to your build.
         <span class="lg:hidden">Tap a card for details.</span>
-        <span class="hidden lg:inline"
-          >Click cards to add or remove from your build.</span
-        >
+        <span class="hidden lg:inline">
+          Click cards to add or remove from your build.
+        </span>
         Max upgraded rank is achievable by Circe's boon
-        <BoonHover name="Lapis Lazuli Insight" class="font-semibold text-caption"
-          >Lapis Lazuli Insight</BoonHover
-        >.
+        <BoonHover
+          name="Lapis Lazuli Insight"
+          class="font-semibold text-caption"
+        >
+          Lapis Lazuli Insight
+        </BoonHover>.
       </p>
     </header>
 
@@ -656,10 +661,29 @@
       {/each}
     </div>
 
+    <details class="mt-4 rounded-md border border-edge bg-surface p-3">
+      <summary class="cursor-pointer text-title font-serif">
+        Arcana effects, Awakening &amp; upgrade costs
+      </summary>
+      <div class="mt-2 grid grid-cols-2 gap-x-3 sm:grid-cols-3 lg:grid-cols-5">
+        {#each cards as [key, c] (key)}
+          <a
+            class="py-2 text-sm text-accent hover:underline underline-offset-4"
+            href={resolve("/[game]/[category]/[slug]", {
+              game: "hades2",
+              category: "cards",
+              slug: slug(c.name),
+            })}
+          >
+            {c.name}
+          </a>
+        {/each}
+      </div>
+    </details>
     {#if detailCard}
-      {const details = $derived(cardsData[
-        detailCard as keyof typeof cardsData
-      ] as CardDetails)}
+      {const details = $derived(
+        cardsData[detailCard as keyof typeof cardsData] as CardDetails,
+      )}
       {const isDetailAwakening = $derived(isAwakeningCard(detailCard))}
       {const isDetailManual = $derived(manualSet.has(detailCard))}
       <div

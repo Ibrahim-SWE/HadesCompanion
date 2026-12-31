@@ -201,7 +201,7 @@
 {#if section === "boons" || section === "build" || section === "gods" || section === "curses"}
   <section
     class="mx-auto mt-2 flex w-full max-w-300 flex-col items-center border border-frame bg-shell p-1"
-    inert={!ready}
+    inert={browser && !ready}
   >
     <div class="mx-auto w-full max-w-300 p-2 text-strong sm:p-3">
       <header
@@ -331,9 +331,12 @@
     </div>
   </section>
 {:else}
-<section class="guide" inert={!ready}>
+<section class="guide" inert={browser && !ready}>
   <small>Hades · Zagreus</small>
   <h1>{sections[section][0]}</h1>
+  {#if section === "pact" || section === "mirror" || section === "hammers"}
+    <p class="max-w-prose text-sm">{data.seo.description}</p>
+  {/if}
   <div class="bar">
     <a
       href={resolve(

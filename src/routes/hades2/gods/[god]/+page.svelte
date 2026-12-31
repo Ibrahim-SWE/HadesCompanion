@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { slug } from "#lib/reference.ts";
   import Boon from "#lib/components/Boon.svelte";
   import Container from "#lib/components/Container.svelte";
   import LazyEnhancedImg from "#lib/components/LazyEnhancedImg.svelte";
@@ -100,12 +101,15 @@
               <div class="flex-1">
                 <span
                   class="text-muted uppercase text-xs tracking-wider block mb-1 font-sans"
-                  >Keepsake</span
                 >
+                  Keepsake
+                </span>
                 <a
-                  href={resolve(
-                    `/hades2/keepsakes#keepsake-${encodeURIComponent(godData.hades_2.keepsake)}` as `/hades2/keepsakes#${string}`,
-                  )}
+                  href={resolve("/[game]/[category]/[slug]", {
+                    game: "hades2",
+                    category: "keepsakes",
+                    slug: slug(godData.hades_2.keepsake),
+                  })}
                   class="text-ink hover:text-accent-hover transition-colors font-medium flex items-center justify-center md:justify-start gap-2 group"
                 >
                   {godData.hades_2.keepsake}

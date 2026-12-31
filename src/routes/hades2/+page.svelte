@@ -52,7 +52,7 @@
     {
       title: "Arcana Cards",
       route: "/hades2/cards",
-      desc: "View cards, effects, and upgrade requirements.",
+      desc: "Plan Arcana builds and check Grasp and Awakening.",
       load: () => loadCardImage("death.webp"),
     },
     {

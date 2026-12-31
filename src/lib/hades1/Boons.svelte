@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { slug, hasBoonGuide } from "#lib/reference.ts";
   import { boonTheme } from "#lib/boon-theme.ts";
   import { rankColor } from "#lib/stat-colors.ts";
   import { browser } from "$app/env";
@@ -540,7 +541,16 @@
             <h2
               class="m-0 font-serif text-sm leading-tight uppercase tracking-wide text-title drop-shadow-sm sm:text-base"
             >
-              {b.name}
+              {#if hasBoonGuide(b.kind) && !isHiddenBoon(b)}<a
+                  class="hover:underline underline-offset-4 hover:text-link-hover"
+                  href={resolve("/[game]/[category]/[slug]", {
+                    game: "hades1",
+                    category: "boons",
+                    slug: slug(b.name),
+                  })}
+                >
+                  {b.name}
+                </a>{:else}{b.name}{/if}
             </h2>
             <p class="mt-1 font-sans text-xs leading-snug text-copy">
               {b.effect}

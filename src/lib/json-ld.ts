@@ -82,6 +82,9 @@ function listPageJsonLd(
   return [
     breadcrumbJsonLd([
       { name: "Home", path: "/" },
+      ...(section.path.startsWith("/hades2/")
+        ? [{ name: "Hades II", path: "/hades2" }]
+        : []),
       { name: section.breadcrumbName, path: section.path },
     ]),
     itemListJsonLd({
@@ -140,9 +143,8 @@ export function jsonLdForHades1Home(): JsonLd[] {
     {
       breadcrumbName: "Hades",
       path: "/hades1",
-      title: "Hades Companion | Zagreus",
-      description:
-        "Prepare an escape with the Mirror, Pact, boons, gifts and Infernal Arms.",
+      title: PAGE_SEO.hades1Home.title,
+      description: PAGE_SEO.hades1Home.description,
     },
     hades1SectionKeys.map((key) => ({
       name: hades1Sections[key][0],
@@ -155,6 +157,7 @@ export function jsonLdForHades1Section(
   section: string,
   name: string,
   description: string,
+  title = name,
 ): JsonLd[] {
   return [
     breadcrumbJsonLd([
@@ -163,7 +166,7 @@ export function jsonLdForHades1Section(
       { name, path: `/hades1/${section}` },
     ]),
     withContext("WebPage", {
-      name: `${name} | Hades Companion`,
+      name: title,
       description,
       url: absoluteUrl(`/hades1/${section}`),
     }),

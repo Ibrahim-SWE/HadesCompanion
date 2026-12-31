@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { slug } from "#lib/reference.ts";
   import Container from "#lib/components/Container.svelte";
   import LazyEnhancedImg from "#lib/components/LazyEnhancedImg.svelte";
   import LazyMiscImg from "#lib/components/LazyMiscImg.svelte";
@@ -228,12 +229,22 @@
       <div class="flex-1 min-w-0">
         <span
           class="text-[0.6rem] uppercase tracking-widest text-accent block leading-tight mb-0.5"
-          >Nocturnal Arm</span
         >
+          Nocturnal Arm
+        </span>
         <h2
           class="text-lg sm:text-2xl font-serif text-title uppercase tracking-wider m-0 drop-shadow-sm"
         >
-          {weapon.name}
+          <a
+            class="hover:underline underline-offset-4 hover:text-link-hover"
+            href={resolve("/[game]/[category]/[slug]", {
+              game: "hades2",
+              category: "weapons",
+              slug: slug(weapon.name),
+            })}
+          >
+            {weapon.name}
+          </a>
         </h2>
         <p
           class="text-[0.75rem] sm:text-xs text-muted font-sans italic leading-snug mt-1 whitespace-pre-line"

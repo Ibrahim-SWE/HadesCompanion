@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { slug } from "#lib/reference.ts";
   import { effectValueColors } from "#lib/stat-colors.ts";
   import { parseFragment } from "#lib/selection-url.ts";
   import {
@@ -78,10 +79,7 @@
     unlockedKeepsakes = [];
   }
 
-
-  let activeKeepsake = $derived(
-    parseFragment(page.url.hash, "#keepsake-"),
-  );
+  let activeKeepsake = $derived(parseFragment(page.url.hash, "#keepsake-"));
 
   $effect(() => {
     if (activeKeepsake) {
@@ -386,7 +384,16 @@
                     ? 'text-strong drop-shadow-[0_0_10px_rgba(204,255,144,0.7)]'
                     : 'text-title drop-shadow-sm'}"
                 >
-                  {details.name}
+                  <a
+                    class="relative z-20 pointer-events-auto hover:underline underline-offset-4"
+                    href={resolve("/[game]/[category]/[slug]", {
+                      game: "hades2",
+                      category: "keepsakes",
+                      slug: slug(details.name),
+                    })}
+                  >
+                    {details.name}
+                  </a>
                 </h2>
                 <p class="text-xs text-caption font-sans leading-snug">
                   {@render descriptionRich(

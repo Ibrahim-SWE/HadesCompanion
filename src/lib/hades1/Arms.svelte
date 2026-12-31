@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { slug } from "#lib/reference.ts";
   import UnlockHeading from "#lib/hades1/UnlockHeading.svelte";
   import { browser } from "$app/env";
   import { weapons, hammers, reverse } from "./catalog.ts";
@@ -193,7 +194,19 @@
         bgClass="bg-overlay"
         sizes="64px"
       />
-      <h2>{w.name} · {w.code}</h2>
+      <h2>
+        <a
+          class="hover:underline underline-offset-4 hover:text-link-hover"
+          href={resolve("/[game]/[category]/[slug]", {
+            game: "hades1",
+            category: "weapons",
+            slug: slug(w.name),
+          })}
+        >
+          {w.name}
+        </a>
+        · {w.code}
+      </h2>
       <small>{w.unlock}</small><a
         href={resolve(`/hades1/[section]?weapon=${encodeURIComponent(w.id)}`, {
           section: "hammers",

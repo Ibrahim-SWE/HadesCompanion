@@ -145,13 +145,40 @@ test("all sitemap pages load in the mobile light theme", async ({ page }) => {
     ([, url]) => new URL(url).pathname,
   );
   expect(paths.length).toBeGreaterThan(20);
+  const titles = new Set<string>();
+  const descriptions = new Set<string>();
   for (const path of paths) {
     const response = await page.goto(path);
     expect.soft(response?.status(), path).toBe(200);
     await expect(
       page.getByRole("button", { name: "Switch to dark theme" }),
     ).toBeVisible();
-    await expect(page.locator("h1").first()).toBeVisible();
+    await expect(page.locator("h1")).toBeVisible();
+    const metadata = await page.evaluate(() => ({
+      title: document.title,
+      description:
+        document.querySelector<HTMLMetaElement>('meta[name="description"]')
+          ?.content ?? "",
+      canonical: document.querySelector<HTMLLinkElement>(
+        'link[rel="canonical"]',
+      )?.href,
+      socialUrl: document.querySelector<HTMLMetaElement>(
+        'meta[property="og:url"]',
+      )?.content,
+    }));
+    expect.soft(metadata.title && !titles.has(metadata.title), path).toBe(true);
+    expect
+      .soft(
+        metadata.description && !descriptions.has(metadata.description),
+        path,
+      )
+      .toBe(true);
+    expect
+      .soft(metadata.canonical, path)
+      .toBe(new URL(path, metadata.socialUrl).href);
+    expect.soft(metadata.socialUrl, path).toBe(metadata.canonical);
+    titles.add(metadata.title);
+    descriptions.add(metadata.description);
     expect
       .soft(
         await page.evaluate(() => document.documentElement.scrollWidth),

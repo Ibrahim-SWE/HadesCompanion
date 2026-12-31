@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { guides } from "#lib/reference.ts";
   import { browser } from "$app/env";
   import "./layout.css";
   import latoLatin from "@fontsource/lato/files/lato-latin-400-normal.woff2?url";
   import SeoHead from "#lib/components/SeoHead.svelte";
-  import {onMount} from "svelte";
+  import { onMount } from "svelte";
   import { backupLegacy } from "#lib/profile-storage.ts";
   import { appearance } from "#lib/appearance.svelte.ts";
   import { spoilerPrefs } from "#lib/spoilers.svelte.ts";
@@ -117,6 +118,13 @@
     }
   }
 
+  const relatedGuides = $derived(
+    guides.filter(
+      (g) =>
+        page.url.pathname === "/" + g.game ||
+        g.sections.some((s) => page.url.pathname === "/" + g.game + "/" + s),
+    ),
+  );
   let navLinks = $derived(first ? firstLinks : onGame ? secondLinks : []);
   let mobileMenuOpen = $state(false);
   let headerEl = $state<HTMLElement | undefined>();
@@ -384,9 +392,29 @@
 
   <main id="main-content" class="flex flex-1 w-full flex-col items-center">
     {@render children()}
+    {#if relatedGuides.length}
+      <aside
+        aria-label="Build guides"
+        class="mx-auto my-5 flex max-w-full flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4 text-sm"
+      >
+        <span class="font-serif text-[var(--header-muted)]">Build guides</span>
+        {#each relatedGuides as guide (guide.slug)}
+          <a
+            class="py-2 text-[var(--brand)] underline underline-offset-4 hover:text-[var(--brand-accent)]"
+            href={resolve("/[game]/[category]/[slug]", {
+              game: guide.game,
+              category: "guides",
+              slug: guide.slug,
+            })}
+          >
+            {guide.name} ↗
+          </a>
+        {/each}
+      </aside>
+    {/if}
   </main>
 
-  {#if first}
+  {#if first && !page.params.slug}
     <SpoilerPrompt />
   {/if}
 
